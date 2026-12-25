@@ -4,7 +4,7 @@ export const V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V3(0, 1,
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), dampA = (a, b, k, dt) => a + wrap(b - a) * (1 - Math.exp(-k * dt)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const e = new T.Euler(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3();
 export const G = { clips: null, height: () => 0 }; const geoCache = new Map(); let baseMat;
-const mat = () => { baseMat ||= flatMat({}); const m = baseMat.clone(); m.uniforms = { ...baseMat.uniforms, uBlush: { value: 0 }, uFade: { value: 1 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) } }; return m; };
+const mat = () => { baseMat ||= flatMat({}); const m = baseMat.clone(); m.uniforms = { ...baseMat.uniforms, uBlush: { value: 0 }, uFade: { value: 1 }, uFill: { value: 1 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) } }; return m; };
 export function model(def) { const k = JSON.stringify(def); if (!geoCache.has(k)) geoCache.set(k, def.breed ? (def.breed === 'hare' ? buildHare(def.gold) : buildDog(def.breed, def.o || {})) : buildHuman(def)); return geoCache.get(k); }
 class Base {
   constructor(def) {

@@ -33,7 +33,7 @@ vec3 flatN(vec3 w){ vec3 n=normalize(cross(dFdx(w),dFdy(w))); return dot(n,uCam-
 // ---- one material for everything that is coloured per vertex; variants by defines ----
 export function flatMat(o = {}) {
   const m = new T.ShaderMaterial({
-    glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: withU({ uBlush: { value: 0 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) }, uWet: { value: 0 }, uFade: { value: 1 }, ...(o.uniforms || {}) }), defines: o.defines || {},
+    glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: withU({ uBlush: { value: 0 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) }, uWet: { value: 0 }, uFade: { value: 1 }, uFill: { value: 0 }, ...(o.uniforms || {}) }), defines: o.defines || {},
     vertexShader: `#include <common>
 #include <skinning_pars_vertex>
 in vec4 aC; in vec4 aM; out vec3 vC; out vec4 vM; out vec3 vW; out vec3 vP; uniform float uTime; uniform vec3 uCam; ${o.vp || ''}
@@ -46,9 +46,9 @@ void main(){ vC=aC.rgb; vM=vec4(aM.xyz,aC.a); vec3 transformed=position; vP=posi
 #include <skinning_vertex>
 #endif
  ${o.v || ''} vec4 w=M*vec4(transformed,1.); ${o.vw || ''} vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: PARS + `in vec3 vC; in vec4 vM; in vec3 vW; in vec3 vP; out vec4 oC; uniform float uBlush,uWet,uFade; uniform vec4 uFlash; ${o.fp || ''}
+    fragmentShader: PARS + `in vec3 vC; in vec4 vM; in vec3 vW; in vec3 vP; out vec4 oC; uniform float uBlush,uWet,uFade,uFill; uniform vec4 uFlash; ${o.fp || ''}
 void main(){ if(uFade<.99&&h21(floor(gl_FragCoord.xy))>uFade) discard; vec3 n=flatN(vW); vec3 c=vC; ${o.f || ''} float g=vn3(vP*${o.ns || '26.'})*.6+vn3(vP*${o.ns || '26.'}*2.7)*.4; c*=.90+.20*g; c=mix(c,vec3(.62,.045,.03),vM.z*uBlush);
- float sh=shadowAt(vW,n); vec3 L=light(vW,n,vM.w,sh,${o.wrap || '.12'}); vec3 r=c*L; vec3 v=normalize(uCam-vW),hv=normalize(v+uSun); r+=vM.x*(pow(max(0.,dot(n,hv)),46.)*uSunC*sh*1.2+pow(max(0.,dot(reflect(-v,n),normalize(vec3(.3,1.,.2)))),12.)*uSky*.6); r+=c*vM.y*3.2; r=mix(r,uFlash.rgb,uFlash.a); ${o.fe || ''} oC=outC(r,vW); }`
+ float sh=shadowAt(vW,n); vec3 L=light(vW,n,vM.w,sh,${o.wrap || '.12'}); vec3 r=c*L; vec3 v=normalize(uCam-vW),hv=normalize(v+uSun); r+=vM.x*(pow(max(0.,dot(n,hv)),46.)*uSunC*sh*1.2+pow(max(0.,dot(reflect(-v,n),normalize(vec3(.3,1.,.2)))),12.)*uSky*.6); r+=c*vM.y*3.2; if(uFill>0.){ float nv=max(0.,dot(n,v)); r+=uFill*(1.-uNight*.6)*(c*vec3(.42,.44,.50)*nv+vec3(.030,.036,.052)*(pow(1.-nv,2.)+.35*max(0.,n.y))); } r=mix(r,uFlash.rgb,uFlash.a); ${o.fe || ''} oC=outC(r,vW); }`
   }); return m;
 }
 export function depthMat(vp = '', v = '', defines = {}, extra = {}) {
