@@ -1,5 +1,5 @@
 // Finding your way: big map, a marker with metres, glowing paw prints along the path, and a director that sends trouble to you.
-import * as T from 'three'; import { V3, clamp } from './actors.js'; import { toGeo, lin } from './lp.js'; import { flatMat, U } from './gfx.js'; import { fx, every, sample } from './audio.js'; import { MISS, L, GUNS } from './data.js'; import { play } from './play.js';
+import * as T from 'three'; import { V3, clamp } from './actors.js'; import { toGeo, lin } from './lp.js'; import { flatMat, U } from './gfx.js'; import { fx, every, sample } from './audio.js'; import { L, GUNS } from './data.js'; import { play } from './play.js';
 const hyp = Math.hypot, pick = a => a[Math.floor(Math.random() * a.length)]; const M = new T.Matrix4(), Q = new T.Quaternion(), P = V3(), S = V3(), UP = V3(0, 1, 0), Q2 = new T.Quaternion(); const PN = 20;
 export const guide = {
   // ---------- places ----------
@@ -10,12 +10,7 @@ export const guide = {
   },
   place_(id) { return this.places().find(p => p.id === id); },
   setWay(p) { this.wp = p ? { x: p.x, z: p.z, i: p.i || '📍', name: p.name || 'Značka', id: p.id } : null; this.trT = 0; fx('klik'); if (p) this.ui.toast('Sleduj tlapky: ' + this.wp.name); },
-  way() { if (this.duel) return null; if (this.wp) return this.wp; const g = this.goal; if (!g) return null; const w = this.gw_ ||= {}; w.x = g.x; w.z = g.z; w.i = this.goalI || '🎯'; w.name = this.goalN || 'Cíl úkolu'; w.goal = 1; return w; },
-  // ---------- where the current quest wants you ----------
-  missions(dt) {
-    if (!every('mis', .3)) return; const t = this.team0, m = MISS[t.m]; const go = (id, i) => { const p = this.place_(id); if (!p) return; this.goal = V3(p.x, 0, p.z); this.goalI = i || p.i; this.goalN = p.name; }; this.goal = null; if (!m) return; if (m.at) { go(m.at); const p = this.W.poi(m.at); if (!(this.info && this.info.mate) && t.owner.dist(p) < m.n && t.dog.dist(p) < m.n + 10) this.missionDone(); return; }
-    if (m.k === 'liga') go('liga'); else if (m.k === 'jehla') go('bouda', '🧤'); else if (m.k === 'zajic') { if (t.dog.carry) go('hospoda'); else { let b = null, d = 1e9; for (const n of this.npcs) if (n.type === 'hare' && !n.carried) { const q = t.dog.dist(n); if (q < d) { d = q; b = n; } } if (b) { this.goal = V3(b.pos.x, 0, b.pos.z); this.goalI = '🐇'; this.goalN = 'Zajíc'; } } } else if (m.k === 'win') { const b = this.npcs.find(n => n.type === 'boss' && !n.beat); if (b) go('alfa_' + b.b.id); else go('hospoda'); }
-  },
+  way() { if (this.duel) { const D = this.duel; return D.kind === 'race' ? D.way ||= { x: D.goal.x, z: D.goal.z, i: '🍺', name: 'Hospoda' } : null; } if (this.wp) return this.wp; const g = this.goal; if (!g) return null; const w = this.gw_ ||= {}; w.x = g.x; w.z = g.z; w.i = this.goalI || '🎯'; w.name = this.goalN || 'Cíl úkolu'; w.goal = 1; return w; },
   // ---------- paw prints on the ground ----------
   guideStep(dt) {
     const w = this.paused ? null : this.way(), me = this.me; if (!this.paw) { const g = toGeo(q => { const c = lin(0xffb01f), m = [0, 1.1, 0], disc = (x, z, r, n = 6) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; q.tri([x, 0, z], [x + Math.sin(a) * r, 0, z + Math.cos(a) * r], [x + Math.sin(b) * r, 0, z + Math.cos(b) * r], c, undefined, m); } }; disc(0, -.03, .115, 7); disc(-.115, .085, .045); disc(-.042, .135, .048); disc(.042, .135, .048); disc(.115, .085, .045); }, 9); this.paw = new T.InstancedMesh(g, flatMat({ ns: '60.', wrap: '.9' }), PN); this.paw.frustumCulled = false; this.scene.add(this.paw); this.tr = []; }

@@ -13,8 +13,8 @@ export const STORY = [
   q(1, 'peta', 'Pes vykope 5 věcí.', 'Vykopej 5 věcí.', { k: 'nalez', c: 5, r: 250, xp: 180 }),
   q(1, 'joga3', 'Ať pes zaštěká na jógu. Tři cvičenky musí začít štěkat taky.', 'Zaštěkej na jógu. Tři cvičenky se přidají ke smečce.', { k: 'joga', c: 3, go: 'joga', r: 260, xp: 190 }),
   q(1, 'strom', 'Pes označkuje 8 stromů.', 'Označkuj 8 stromů.', { k: 'mark', c: 8, r: 220, xp: 170 }),
-  q(1, 'voditko', 'Kup si lepší vodítko.', 'Přemluv páníčka na lepší vodítko.', { k: 'leash', c: 1, go: 'voditka', r: 120, xp: 120 }),
-  q(1, 'kradez', 'Pes ukradne steak z grilu nebo pizzu kurýrovi.', 'Ukradni steak z grilu nebo pizzu kurýrovi.', { k: 'krade', c: 1, go: 'gril', r: 280, xp: 200 }),
+  q(1, 'voditko', 'Kup si lepší vodítko.', 'Přemluv páníčka na lepší vodítko.', { st: 'n:leash', c: 1, go: 'voditka', r: 120, xp: 120 }),
+  q(1, 'kradez', 'Ať pes něco ukradne. Steak, pizzu, foťák, cokoliv.', 'Něco ukradni. Steak, pizzu, foťák, cokoliv.', { k: 'krade', c: 1, go: 'gril', r: 280, xp: 200 }),
   q(1, 'lv5', 'Dostaň se na level 5.', null, { st: 'lvl', c: 5, r: 200, xp: 0 }),
   q(1, 'gril', 'Poraz Grilmistra. Louka je jeho.', null, { st: 'tag:gril', c: 1, go: 'alfa_gril', r: 900, xp: 500 }),
   q(2, 'pivo', 'Dojdi do Hospody Parukářka na jedno.', 'Doveď páníčka do Hospody Parukářka.', { at: 'hospoda', n: 13, r: 300, xp: 220 }),
@@ -29,7 +29,7 @@ export const STORY = [
   q(3, 'vystekat', 'Pes třikrát zažene feťáky štěkáním.', 'Třikrát zažeň feťáky štěkáním.', { k: 'fetrun', c: 3, go: 'bouda', r: 550, xp: 420 }),
   q(3, 'lv10', 'Dostaň se na level 10.', null, { st: 'lvl', c: 10, r: 600, xp: 0 }),
   q(3, 'krepelka', 'Poraz Kinga Křepelku. Les je jeho.', null, { st: 'tag:krepelka', c: 1, go: 'alfa_krepelka', r: 2000, xp: 1100 }),
-  q(4, 'zbran', 'Kup si první kanón.', 'Přemluv páníčka na první kanón.', { k: 'gun', c: 1, go: 'voditka', r: 400, xp: 380 }),
+  q(4, 'zbran', 'Kup si první kanón.', 'Přemluv páníčka na první kanón.', { st: 'n:gun', c: 1, go: 'voditka', r: 400, xp: 380 }),
   q(4, 'burty', 'Tref 6 lidí buřtem.', 'Pomoz páníčkovi trefit 6 lidí buřtem.', { k: 'hit:burt', c: 6, r: 700, xp: 520 }),
   q(4, 'liga4', 'Dostaň se v Psí lize přes 4 soupeře.', null, { st: 'lg', c: 4, go: 'liga', r: 1200, xp: 700 }),
   q(4, 'koule', 'Vykrm 2 lidi knedlíkama tak, že se kutálí.', null, { k: 'ball', c: 2, r: 1200, xp: 800 }),
@@ -55,6 +55,7 @@ export const SIDE = [
   { id: 'socha2', who: 'statue', w: 'Zlatej Zdeněk', i: '🗽', lv: 9, need: 'socha1', t: 'Pravý zlato', say: 'Ta barva už je sprej za čtyřicet. Seženete mi něco opravdu zlatýho?', k: 'gold', c: 1, o: 'Najdi zlatou verzi čehokoliv', r: 1500, xp: 700 },
   { id: 'dira1', who: 'work', w: 'Karel z čety', i: '🚧', lv: 2, t: 'Školení BOZP', say: 'Potřebuju do papírů tři pracovní úrazy. Spadněte nám do tý díry, my to jistíme odsud.', k: 'dira', c: 3, o: 'Spadni do díry', r: 330, xp: 170 },
   { id: 'dira2', who: 'work', w: 'Karel z čety', i: '🚧', lv: 6, need: 'dira1', t: 'Nářadí', say: 'Máme jednu lopatu na pět lidí. Najděte lopatičku, to nás posune.', k: 'find:lopatka', c: 1, o: 'Najdi lopatičku na písku', r: 600, xp: 300 },
+  { id: 'dira3', who: 'work', w: 'Karel z čety', i: '🚧', lv: 8, need: 'dira2', t: 'Konkurenční díra', say: 'Slyšel jsem, že kopeš taky. Ukaž mi pár děr, ale ať v nich někdo je. Jinak je to jen jáma.', k: 'past', c: 4, o: 'Chyť lidi do pasti', r: 850, xp: 420 },
   { id: 'cop1', tel: 1, w: 'Strážník Vomáčka', i: '👮', lv: 4, t: 'Čistá louka', say: 'Tady keř. Pardon, tady strážník. Za každej sáček vám odpustím jednu pokutu.', k: 'sacek', c: 6, o: 'Ukliď po psovi', r: 450, xp: 240 },
   { id: 'cop2', tel: 1, w: 'Strážník Vomáčka', i: '👮', lv: 9, need: 'cop1', t: 'Důkazní materiál', say: 'U boudy se povalujou jehly. Já tam nemůžu, píchá mě v zádech.', k: 'jehla', c: 6, o: 'Posbírej stříkačky', r: 900, xp: 480 },
   { id: 'fet1', tel: 1, w: 'Pepa s Rudou', i: '💉', lv: 6, t: 'Prozvoň nás', say: 'Čau, tady Pepa. Máme žízeň. Přines pivo a dneska nepícháme, slibujem. Ruda má překřížený prsty.', k: 'fetbeer', c: 3, o: 'Dej feťákům pivo', r: 550, xp: 300 },
@@ -73,7 +74,7 @@ export const SIDE = [
   { id: 'milan4', who: 'parky', w: 'Štamgast Milan', i: '🍺', lv: 8, t: 'Protéza', say: 'Děda Standa kejchnul a protéza letěla. Bez ní objednává jen kaši.', k: 'find:protez', c: 1, o: 'Najdi zubní protézu', r: 800, xp: 420 }
 ];
 export const DAILY = [
-  ['nalez', 'Vykopej %n věcí', 6, 11], ['sacek', 'Ukliď %n× po psovi', 3, 5], ['mark', 'Označkuj %n stromů', 10, 18], ['recall', 'Přivolej psa cinknutím %n×', 3, 5], ['zajic', 'Dones do hospody %n zajíce', 1, 2], ['liga', 'Vyhraj %n zápasy v Psí lize', 2, 3], ['hit', 'Poraz %n lidí', 14, 28], ['sonic', 'Dej %n× plný kombo tlapek', 2, 3], ['trick', 'Předveď trik %n lidem', 4, 8], ['jehla', 'Seber %n stříkačky', 3, 4], ['fetrun', 'Zažeň feťáky %n×', 2, 3], ['mops', 'Setřes mopse %n×', 1, 2], ['rar2', 'Vykopej %n vzácný věci', 1, 2], ['cink', 'Cinkni %n×', 10, 18], ['drag', 'Nech se %n× vláčet po břiše', 4, 7], ['krade', 'Ukradni %n× jídlo', 2, 3], ['joga', 'Přidej %n cvičenky do smečky', 3, 6], ['tourpub', 'Doveď %n turisty do hospody', 3, 5]
+  ['nalez', 'Vykopej %n věcí', 6, 11], ['sacek', 'Ukliď %n× po psovi', 3, 5], ['mark', 'Označkuj %n stromů', 10, 18], ['recall', 'Přivolej psa cinknutím %n×', 3, 5], ['zajic', 'Dones do hospody %n zajíce', 1, 2], ['liga', 'Vyhraj %n zápasy v Psí lize', 2, 3], ['hit', 'Poraz %n lidí', 14, 28], ['sonic', 'Dej %n× plný kombo tlapek', 2, 3], ['trick', 'Předveď trik %n lidem', 4, 8], ['jehla', 'Seber %n stříkačky', 3, 4], ['fetrun', 'Zažeň feťáky %n×', 2, 3], ['mops', 'Setřes mopse %n×', 1, 2], ['rar2', 'Vykopej %n vzácný věci', 1, 2], ['cink', 'Cinkni %n×', 10, 18], ['drag', 'Nech se %n× vláčet po břiše', 4, 7], ['krade', 'Ukradni %n× jídlo', 2, 3], ['joga', 'Přidej %n cvičenky do smečky', 3, 6], ['tourpub', 'Doveď %n turisty do hospody', 3, 5], ['past', 'Chyť %n lidi do pasti', 2, 4], ['loup', 'Ukradni lidem %n věci', 3, 5], ['stomp', 'Skoč %n× někomu na hlavu', 5, 9]
 ];
 export const RANK = ['Štěně', 'Čokl', 'Ořech', 'Toulavej', 'Podvraťák', 'Čmuchal', 'Hrabal', 'Rafan', 'Postrach holubů', 'Vlčák', 'Rváč z louky', 'Kápo hřiště', 'Noční můra kurýrů', 'Buřtovej baron', 'Alfa', 'Vládce kopce', 'Žižkovskej zabiják', 'Hrabě Hrabal', 'Pán vodítek', 'Legenda Žižkova'];
 export const xpFor = l => Math.round(70 * (l - 1) * (l - 1) * 1.05 + 90 * (l - 1)); // total XP needed for level l
