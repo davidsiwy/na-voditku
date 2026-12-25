@@ -20,7 +20,6 @@ export const crew = {
   // ---------- hooks over the solo rules ----------
   earn(t, n, why, q) { if (!this.cr) return play.earn.call(this, t, n, why, q); if (!n || t !== this.team0) return; this.crewIn(); const c = this.cr, e = c.led[this.net.id] ||= [0, 0, 0], d = n < 0 ? -Math.min(-n, crewSum(c)) : n; e[0]++; e[1] += d; if (n > 0) e[2] += n; this.crewOut(); this.ui.money(t.money, d, why); if (!q || n > 20) fx('mince', { vol: .5 }); this.save(); },
   prog(t, k) { play.prog.call(this, t, k); if (this.cr && t === this.team0 && MISS[t.m]) { this.crewIn(); this.crDirty ??= this.time + .5; } },
-  missions(dt) { if (this.cr && this.info && this.info.mate) { const t = this.team0, m = MISS[t.m]; this.goal = m && m.at ? this.W.poi(m.at) : this.goal; return; } play.missions.call(this, dt); },
   save() { if (!this.cr) return play.save.call(this); const t = this.team0; t.ver = (t.ver || 0) + 1; this.crewIn(); this.crDirty ??= this.time + .35; this.store(); },
   store() { clearTimeout(this.sr_); this.sr_ = setTimeout(() => { if (!this.cr) return; try { const R = rooms(), t = this.team0, n = this.net; R[this.crRoom] = { t: Date.now(), n: n ? [...n.peers.values()].map(p => p.me.n).slice(0, 5) : [], cr: this.cr, ver: t.ver || 0, gear: gear(t) }; const old = Object.entries(R).sort((a, b) => b[1].t - a[1].t).slice(6); for (const [k] of old) delete R[k]; localStorage.setItem(KEY, JSON.stringify(R)); } catch { } }, 500); },
   // gear of a pair is shared by its two players: the higher version wins
