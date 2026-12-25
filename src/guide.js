@@ -1,5 +1,5 @@
 // Finding your way: big map, a marker with metres, glowing paw prints along the path, and a director that sends trouble to you.
-import * as T from 'three'; import { V3, clamp } from './actors.js'; import { toGeo, lin } from './lp.js'; import { flatMat, U } from './gfx.js'; import { fx, every, sample } from './audio.js'; import { MISS, L } from './data.js'; import { play } from './play.js';
+import * as T from 'three'; import { V3, clamp } from './actors.js'; import { toGeo, lin } from './lp.js'; import { flatMat, U } from './gfx.js'; import { fx, every, sample } from './audio.js'; import { MISS, L, GUNS } from './data.js'; import { play } from './play.js';
 const hyp = Math.hypot, pick = a => a[Math.floor(Math.random() * a.length)]; const M = new T.Matrix4(), Q = new T.Quaternion(), P = V3(), S = V3(), UP = V3(0, 1, 0), Q2 = new T.Quaternion(); const PN = 20;
 export const guide = {
   // ---------- places ----------
@@ -26,6 +26,10 @@ export const guide = {
       while (i < pts.length && out.length < PN) { const [bx, bz] = pts[i], l = hyp(bx - cx, bz - cz); if (l < left) { left -= l; cx = bx; cz = bz; i++; continue; } cx += (bx - cx) / l * left; cz += (bz - cz) / l * left; left = st; out.push([cx, cz, Math.atan2(bx - cx, bz - cz)]); } this.tr = out; }
     const H = (x, z) => this.W.height(x, z); for (let i = 0; i < PN; i++) { const q = this.tr[i]; if (!q) { M.makeScale(0, 0, 0); this.paw.setMatrixAt(i, M); continue; } const s = i % 2 ? .26 : -.26, x = q[0] + Math.cos(q[2]) * s, z = q[1] - Math.sin(q[2]) * s, e = .4; S.set(H(x - e, z) - H(x + e, z), .8, H(x, z - e) - H(x, z + e)).normalize(); Q.setFromUnitVectors(UP, S).multiply(Q2.setFromAxisAngle(UP, q[2])); const wv = .72 + .55 * Math.max(0, Math.sin(this.time * 5 - i * .75)), near = clamp((hyp(x - me.pos.x, z - me.pos.z) - .9) / 1.2); M.compose(P.set(x, H(x, z) + .07, z), Q, S.setScalar(2.0 * wv * near * (i > PN - 5 ? (PN - i) / 5 : 1) + .0001)); this.paw.setMatrixAt(i, M); } this.paw.instanceMatrix.needsUpdate = true;
   },
+  // ---------- weapon wheel ----------
+  nextGun(d) { const t = this.team0, l = [null, ...['burt', 'knedlik', 'hovno', 'wapka'].filter(k => t.guns[k])]; if (l.length < 2) return; this.setGun(l[(l.indexOf(t.gun) + d + l.length) % l.length]); },
+  pickGun(i) { const t = this.team0, l = ['burt', 'knedlik', 'hovno', 'wapka'].filter(k => t.guns[k]); if (i < l.length) this.setGun(t.gun === l[i] ? null : l[i]); },
+  setGun(k) { const t = this.team0; if (t.gun === k || this.role === 'dog') return; t.gun = k; if (!k) t.owner.a.clink = 0; fx('klik'); const G = GUNS.find(q => q.id === k); this.ui.toast(G ? `${G.n}, náboje ${Math.ceil(t.ammo[k] || 0)}` : 'Zbraň schovaná'); this.save(); },
   // ---------- director: something always happens near you ----------
   director(dt) {
     if (this.paused || this.duel || this.tug || (this.net && !this.net.isHost)) return; this.dT = (this.dT ?? 30) - dt; const seen = this.seen_ ||= {}; if (every('dsee', 1)) for (const n of this.npcs) if (n.a && this.ents.some(e => e.dist(n) < 15)) seen[n.type === 'dog' && n.o.mops ? 'mops' : n.type] = this.time; if (this.dT > 0) return; this.dT = 30 + Math.random() * 22; const t = pick(this.teams), e = t.owner; if (!e) return; const far = n => this.ents.every(q => q.dist(n) > 48), age = k => this.time - (seen[k] ?? -400) + Math.random() * 60;
