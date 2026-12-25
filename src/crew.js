@@ -1,6 +1,6 @@
 // Co-op: one crew per room, up to three pairs. Money, missions, finds and tags belong to everyone.
 // Every phone keeps its own counter and sends the whole ledger, so nothing is lost or counted twice when messages drop.
-import { fx, every } from './audio.js'; import { MISS } from './data.js'; import { play } from './play.js'; import { bots } from './bots.js';
+import { fx, every } from './audio.js'; import { MISS } from './data.js'; import { play } from './play.js'; import { bots } from './bots.js'; import { lootMesh } from './dogfun.js';
 export const PAIRS = 3, KEY = 'navoditkuR', START = 100;
 const max = Math.max, other = r => r === 'dog' ? 'owner' : 'dog'; const fresh = () => ({ led: {}, got: {}, m: 0, mc: 0, tags: [], lg: 0, pub: 0 });
 export const rooms = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
@@ -71,6 +71,8 @@ export const crew = {
     if (o.k === 'ev' && o.t === 'swapok') { if ((this.info.mate || this.info.mt) === id) this.swapSeats(o.r); return; }
     if (o.k === 'ev' && o.t === 'tug') { if ((this.info.mate || this.info.mt) === id) { this.helpT = o.on ? this.time + 30 : 0; if (o.on) this.ui.toast('Pes táhne! Ťukej POMOZ'); } return; }
     if (o.k === 'ev' && o.t === 'pull') { const g = this.tug; if (g && (this.info.mate || this.info.mt) === id) { g.p = Math.min(1, g.p + .035); g.w = Math.min(.36, g.w + .008); fx('bongo', { p: .7 + g.p, vol: .4 }); } return; }
+    if (o.k === 'ev' && o.t === 'loot') { const t = this.teams.find(q => q.id === id || q.mate === id || (q === t0 && (this.info.mate || this.info.mt) === id)); if (!t) return; const d = t.dog; if (d.loot) { d.loot.m.removeFromParent(); d.loot = null; } if (o.v) { d.loot = { m: lootMesh(o.v), rem: 1, t: 0, i: -1 }; this.scene.add(d.loot.m); } return; }
+    if (o.k === 'x' && ['hon', 'hon0', 'howl'].includes(o.t) && this.net.isHost) { const t = this.teams.find(q => q.id === id || q.mate === id || (q === t0 && (this.info.mate || this.info.mt) === id)), n = this.npcs[o.i]; if (!t) return; if (o.t === 'hon' && n) { n.lost = 75; this.hunt(n, t.dog); } else if (o.t === 'hon0') { for (const q of this.npcs) if (q.hon && q.hon.e === t.dog) { q.hon = null; q.bk = 1; } } else for (const q of this.npcs.filter(z => z.type === 'dog' && !z.pet && !z.master && !z.latch && !z.o.mops).slice(0, 4)) { q.pack = t.dog; q.packT = 45; } return; }
     if (o.k === 'ev' && ['duelgo', 'liga', 'spot'].includes(o.t)) { if ((this.info.mate || this.info.mt) !== id) return; if (o.t === 'duelgo') { const b = this.npcs[o.i]; if (b && !b.beat && t0.dog.ctl === 'me') play.challenge.call(this, b); } else if (o.t === 'liga') { if (t0.dog.ctl === 'me') play.league.call(this, o.i, o.bet); } else { play.setSpot.call(this, t0, o.x, o.z); this.snap = 1; } return; }
     return bots.onMsg.call(this, id, o, p);
   },
