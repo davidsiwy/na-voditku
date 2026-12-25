@@ -234,7 +234,6 @@ export const guide = {
       age = k => this.time - (seen[k] ?? -400) + Math.random() * 60;
     const ev = [
       ['fet', age('fet') * 1.35],
-      ['mops', age('mops')],
       ['kuryr', age('kuryr')],
       ['hare', age('hare') * 0.9],
       ['smecka', age('smecka_') * 0.8],
@@ -283,18 +282,6 @@ export const guide = {
         l[0].say(['Hele, čerstvý maso.', 'Šéfe, nemáš pětku? A žílu?', 'Ten pes vypadá klidně. To spravíme.'], { force: 1 });
         sample('kasel', { x: s.x, z: s.z, vol: 0.8 });
       }, 900);
-      return 1;
-    }
-    if (k === 'mops') {
-      const n = N.find(q => q.o.mops);
-      if (!n || !far(n)) return 0;
-      const s = this.spotNear(e, 11, 15);
-      if (!s) return 0;
-      mv(n, s);
-      n.home.set(s.x, 0, s.z);
-      n.cool = 0;
-      n.latch = null;
-      n.rush = e;
       return 1;
     }
     if (k === 'kuryr') {

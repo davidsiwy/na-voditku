@@ -109,3 +109,8 @@ html.dlg #bts,html.dlg .stick,html.dlg #st,html.dlg #mis,html.dlg #wp,html.dlg #
 .tch #ghost,.tch #ghost2{transform:scale(.8);opacity:.3}.tch .stick{background:#24150d40;border-color:#fff1cf66}.tch .stick i{background:#fff1cfbb}.tch .stick.edge{border-color:var(--a)}
 .tch #wp{scale:.82;opacity:.85}html.tch:not(.port) #st{top:calc(52px + var(--sat));width:130px}.tch .m u{width:48px;height:10px}.tch .m u i{height:6px}.tch .m{font-size:13px;height:18px}
 .port.tch #map{transform:scale(.8)!important}
+/* OKNO: blackout of Žblebe (module povahy) */
+#okno{position:absolute;inset:0;background:#070608;opacity:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f3ead8;text-align:center;padding:0 8vw}
+#okno b{font-size:clamp(30px,9vh,64px);font-variant-numeric:tabular-nums;opacity:.55}
+#okno p{margin:0;font-size:clamp(17px,5vh,30px)}
+#st .prom{background:#24150dd9;color:#ffd23e;border-radius:9px;padding:2px 9px;width:max-content;height:auto;font-size:15px;line-height:1.35;text-shadow:none}

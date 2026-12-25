@@ -537,26 +537,6 @@ export const AI = {
   },
   dog(n, dt, g) {
     // strays play, follow the pack leader and love sausages
-    if (n.latch) return AI.latch(n, dt, g);
-    if (n.rush) {
-      const e = n.rush;
-      n.rT = (n.rT || 0) + dt;
-      if (!e.a || n.rT > 8) {
-        n.rush = null;
-        n.rT = 0;
-      } else {
-        if (n.go(e.pos.x, e.pos.z, 6.2, dt, 0.8)) {
-          n.rush = null;
-          n.rT = 0;
-          n.latch = e;
-          n.lt = 8 + Math.random() * 4;
-          fx('kvik', { x: n.pos.x, z: n.pos.z });
-          g.bubble(e, pick(L.mops));
-          if (e.team && n.o.mops) g.note(e.team, 'Mops Přísavka se chytil nohy');
-        }
-        return;
-      }
-    }
     const f = g.foodNear(n.pos, 26);
     if (f) {
       if (n.go(f.pos.x, f.pos.z, 7.5, dt, 0.5)) {
@@ -610,47 +590,6 @@ export const AI = {
       n.met = 1;
       n.wag = 1;
       g.sniffed(n, p.e);
-    }
-    if (n.o.mops && n.cool < 0) {
-      const t = g.legNear(n, 7);
-      if (t) {
-        n.latch = t;
-        n.lt = 7 + Math.random() * 5;
-        n.cool = 14;
-        fx('kvik', { x: n.pos.x, z: n.pos.z });
-        if (t.say) t.say(t.type === 'joga' ? ['Nádech… mám mopse… výdech.', 'Přijímám toho mopse.'] : L.mops, { force: 1 });
-        else g.bubble(t, pick(L.mops));
-      }
-    }
-  },
-  latch(n, dt, g) {
-    const t = n.latch;
-    n.lt -= dt;
-    const s = Math.sin(t.yaw),
-      c = Math.cos(t.yaw),
-      k = t.type === 'joga' ? -0.62 : 0.05;
-    n.pos.x = t.pos.x + c * 0.17 + s * k;
-    n.pos.z = t.pos.z - s * 0.17 + c * k;
-    n.yaw = t.yaw + (t.type === 'joga' ? 0 : -1.3);
-    n.v = 0;
-    if (n.a) {
-      if (n.a.actn !== 'beg') n.a.do('beg', 30);
-      n.a.face.tongue = 0.8;
-      n.a.face.jaw = 0.5;
-      n.a.wag = 1;
-    }
-    t.slow = 0.5;
-    if (every('mops' + n.i, 1.1)) g.parts.add(n.pos.x, n.pos.y + 0.7, n.pos.z, 0, 0.8, 0, { c: [1, 0.15, 0.3], s: 0.05, g: -0.4, d: 1.1 });
-    if (n.lt < 0 || t.shake > 3) {
-      if (t.shake > 3 && t.team) g.prog(t.team, 'mops');
-      t.shake = 0;
-      t.slow = 1;
-      n.latch = null;
-      if (n.a) n.a.actn = null;
-      n.pos.x -= s * 0.8;
-      n.pos.z -= c * 0.8;
-      n.fall(1.2, -s * 3, -c * 3);
-      n.cool = 12;
     }
   },
   hare(n, dt, g) {

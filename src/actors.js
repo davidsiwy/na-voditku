@@ -5,7 +5,8 @@ export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a
 const e = new T.Euler(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3();
 export const G = { clips: null, height: () => 0 }; const geoCache = new Map(); let baseMat;
 const mat = () => { baseMat ||= flatMat({}); const m = baseMat.clone(); m.uniforms = { ...baseMat.uniforms, uBlush: { value: 0 }, uFade: { value: 1 }, uFill: { value: 1 }, uFlash: { value: new T.Vector4(1, 1, 1, 0) } }; return m; };
-export function model(def) { const k = JSON.stringify(def); if (!geoCache.has(k)) geoCache.set(k, def.breed ? (def.breed === 'hare' ? buildHare(def.gold) : buildDog(def.breed, def.o || {})) : buildHuman(def)); return geoCache.get(k); }
+export const MK = {}; // own body builders of modules: def.mk = key (walking trousers)
+export function model(def) { const k = JSON.stringify(def); if (!geoCache.has(k)) geoCache.set(k, def.mk ? MK[def.mk](def) : def.breed ? (def.breed === 'hare' ? buildHare(def.gold) : buildDog(def.breed, def.o || {})) : buildHuman(def)); return geoCache.get(k); }
 class Base {
   constructor(def) {
     this.def = def; const H = this.H = model(def); this.rig = new Rig(H.defs); this.ix = H.ix; this.mesh = new T.SkinnedMesh(H.geo, mat()); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.bindMode = 'detached'; this.mesh.bind(this.rig.skel, I4); this.mesh.layers.enable(2); this.big = 1;

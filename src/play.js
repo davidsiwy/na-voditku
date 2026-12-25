@@ -589,9 +589,9 @@ export const play = {
     for (const n of this.npcs) {
       const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
       if (n.type === 'fet' && d < 7) {
-        n.sc = (n.sc || 0) + 1;
-        if (n.sc >= 3) {
-          n.sc = 0;
+        n.hafu = (n.hafu || 0) + 1; // not n.sc, that is the scooter
+        if (n.hafu >= 3) {
+          n.hafu = 0;
           this.prog(e.team, 'fetrun');
           n.st = 'flee';
           n.ft = 7;

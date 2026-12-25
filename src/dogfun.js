@@ -30,7 +30,7 @@ const ring = (r, y, n = 9) =>
     const a = (i / (n - 1)) * 6.283;
     return [Math.sin(a) * r, y, Math.cos(a) * r];
   });
-const SH = {
+export const SH = {
   fotak: q => {
     const c = lin(0x24252a);
     q.box([0, 0, 0], [0.16, 0.1, 0.06], c, W1, { m: [0.5, 0, 0] });

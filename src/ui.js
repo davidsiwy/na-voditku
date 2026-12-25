@@ -511,7 +511,7 @@ export class UI {
     }
     if (b.bark) {
       const z = (d.zm || 0) >= 1;
-      set(b.bark, z ? '⚡' : '📢', z ? 'ZBĚSILOST' : 'HAF');
+      set(b.bark, z ? '⚡' : '📢', z ? 'ZBĚSILOST' : g.pov?.(d).haf || 'HAF'); // povahy: every dog has his own bark
       b.bark.classList.toggle('hl', z);
     }
     if (b.gun) {
@@ -531,6 +531,7 @@ export class UI {
       add = (e, v, c) => S.push(`<div class="m hot">${e}<u><i style="transform:scaleX(${clamp(v).toFixed(2)});background:${c}"></i></u></div>`);
     if (g.role !== 'dog' && t.beer < 0.3) add('🍺', t.beer, '#ffb01f');
     if (g.role !== 'owner' && d.tired > 0.5) add('👅', 1 - d.tired, '#ff7f9a');
+    if (g.pov && g.pov(d).id === 'zblebe' && d.drunk >= 0.06) S.push(`<div class="m prom">🥴 ${(d.drunk * 5).toFixed(1).replace('.', ',')} ‰</div>`); // povahy
     if (d.zt > 0) add('⚡', d.zt / 9, '#ff5a24');
     const h = S.join('');
     if (h !== this._st) this.el.st.innerHTML = this._st = h;
