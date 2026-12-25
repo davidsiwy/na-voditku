@@ -4,7 +4,7 @@ export const Q = { mobile: /iPhone|iPad|Android|Mobile/i.test(navigator.userAgen
 const qp = new URLSearchParams(location.search);
 export function pickQuality(l) {
   const lvl = l ?? (qp.get('q') ? +qp.get('q') : Q.mobile ? 1 : 2);
-  Object.assign(Q, [{ px: .60e6, grass: .35, sN: 1024, sF: 2048, msaa: 0, lod: 42, view: 420 }, { px: 1.05e6, grass: .62, sN: 1536, sF: 2048, msaa: 4, lod: 62, view: 650 }, { px: 2.2e6, grass: 1, sN: 2048, sF: 4096, msaa: 4, lod: 100, view: 900 }][lvl]); Q.level = lvl; return Q;
+  Object.assign(Q, [{ px: .60e6, grass: .35, sN: 1024, sF: 2048, msaa: 0, lod: 42, view: 420 }, { px: .86e6, grass: .5, sN: 1024, sF: 2048, msaa: 4, lod: 52, view: 560 }, { px: 2.2e6, grass: 1, sN: 2048, sF: 4096, msaa: 4, lod: 100, view: 900 }][lvl]); Q.level = lvl; return Q;
 }
 const C = (r, g, b) => new T.Color(r, g, b);
 export const U = {
@@ -97,7 +97,7 @@ export class Gfx {
   time(n) { const p = TIMES[n], a = p.az * Math.PI / 180, e = p.el * Math.PI / 180; U.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); U.uSunC.value.setRGB(...p.sun); U.uSky.value.setRGB(...p.sky); U.uGnd.value.setRGB(...p.gnd); U.uFogA.value.setRGB(...p.fa); U.uFogB.value.setRGB(...p.fb); U.uZen.value.setRGB(...p.zen); U.uFogD.value = p.fog; U.uNight.value = p.night; this.mFinal.uniforms.ex.value = p.ex; this.tod = n; }
   pass(mat, rt) { this.fsq.material = mat; this.r.setRenderTarget(rt); this.r.render(this.fss, this.fsCam); }
   resize() {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2.5), cw = Math.round(w * dpr), ch = Math.round(h * dpr); this.r.setPixelRatio(1); this.r.setSize(cw, ch, false);
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, this.eco > 1 ? 1.6 : Q.mobile ? 2 : 2.5), cw = Math.round(w * dpr), ch = Math.round(h * dpr); const key = cw + 'x' + ch + 'x' + this.scaleK.toFixed(3) + (this.eco || 0); if (key === this.rkey) return; this.rkey = key; if (this.r.domElement.width !== cw || this.r.domElement.height !== ch) { this.r.setPixelRatio(1); this.r.setSize(cw, ch, false); }
     const s = Math.min(1, Math.sqrt(Q.px * this.scaleK / (cw * ch))), W = Math.max(320, Math.round(cw * s)), H = Math.max(200, Math.round(ch * s)); const o = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false };
     ['rt', 'q1', 'q2', 'e1', 'e2', 'ry', 'f1', 'ft', 'f2', 'g2'].forEach(k => this[k] && this[k].dispose()); this.rt = new T.WebGLRenderTarget(W, H, { ...o, depthBuffer: true, samples: Q.msaa }); const q = k => new T.WebGLRenderTarget(Math.max(8, W / k | 0), Math.max(8, H / k | 0), o); this.q1 = q(4); this.q2 = q(4); this.e1 = q(10); this.e2 = q(10); this.ry = q(6); this.f1 = q(3); this.ft = q(3); this.f2 = q(7); this.g2 = q(7);
     this.cam.aspect = w / h; this.baseFov = w > h ? 52 : 66; this.cam.fov = this.baseFov; this.cam.updateProjectionMatrix(); this.W = W; this.H = H; this.mFinal.uniforms.asp.value.set(Math.min(1, w / h) * 1.1, Math.min(1, h / w) * 1.1);
@@ -117,13 +117,14 @@ export class Gfx {
   farShadow(c, ex, ey) { this.aim(this.camF, c, ex, ey, 900, this.rtF); this.shadow(this.camF, this.rtF, U.uMF, 4, 5); }
   frame(target, dt, fx) {
     const r = this.r; r.info.reset(); U.uTime.value += dt; this.cam.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(this.cam.matrixWorld); const f = new T.Vector3(0, 0, -1).applyQuaternion(this.cam.quaternion); f.y = 0; f.normalize(); const E = fx.shExt || 19;
-    this.aim(this.camN, target.clone().addScaledVector(f, E * .42), E, E, 70, this.rtN); this.shadow(this.camN, this.rtN, U.uMN, 2, 3);
+    // phones draw the shadows of people every second frame, nobody can tell
+    const eco = this.eco ?? (this.eco = Q.mobile ? 1 : 0); this.fn = (this.fn || 0) + 1; if (!eco || this.fn % (eco > 1 ? 3 : 2) === 0 || this.fn < 4) { this.aim(this.camN, target.clone().addScaledVector(f, E * .42), E, E, 70, this.rtN); this.shadow(this.camN, this.rtN, U.uMN, 2, 3); }
     r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(true, true, false); this.cam.layers.set(0); r.render(this.scene, this.cam);
     const bl = (a, t, x, y) => { this.mBlur.uniforms.t.value = a.texture; this.mBlur.uniforms.d.value.set(x / a.width, y / a.height); this.pass(this.mBlur, t); };
-    const dw = this.mDown.uniforms; dw.t.value = this.rt.texture; dw.px.value.set(.75 / this.W, .75 / this.H); this.pass(this.mDown, this.f1); bl(this.f1, this.ft, 1, 0); bl(this.ft, this.f1, 0, 1); bl(this.f1, this.f2, 1.5, 0); bl(this.f2, this.g2, 0, 1); bl(this.g2, this.f2, 1.9, 0); bl(this.f2, this.g2, 0, 1.9);
+    const dw = this.mDown.uniforms; dw.t.value = this.rt.texture; dw.px.value.set(.75 / this.W, .75 / this.H); if (eco < 2) { this.pass(this.mDown, this.f1); bl(this.f1, this.ft, 1, 0); bl(this.ft, this.f1, 0, 1); bl(this.f1, this.f2, 1.5, 0); bl(this.f2, this.g2, 0, 1.5); if (!eco) { bl(this.g2, this.f2, 1.9, 0); bl(this.f2, this.g2, 0, 1.9); } }
     const b = this.mBright.uniforms; b.t.value = this.rt.texture; b.px.value.set(1 / this.W, 1 / this.H); this.pass(this.mBright, this.q1);
-    this.sun2.copy(U.uSun.value).multiplyScalar(1000).add(this.cam.position).project(this.cam); const vis = this.sun2.z < 1 && Math.abs(this.sun2.x) < 1.7 && Math.abs(this.sun2.y) < 1.8 && f.dot(U.uSun.value) > 0; const y = this.mRays.uniforms; y.t.value = this.q1.texture; y.s.value.set(this.sun2.x * .5 + .5, this.sun2.y * .5 + .5); y.k.value = vis ? .8 : 0; this.pass(this.mRays, this.ry);
-    bl(this.q1, this.q2, 1, 0); bl(this.q2, this.q1, 0, 1); bl(this.q1, this.e1, 1.3, 0); bl(this.e1, this.e2, 0, 1.3); bl(this.e2, this.e1, 2.4, 0); bl(this.e1, this.e2, 0, 2.4);
-    const u = this.mFinal.uniforms; u.t.value = this.rt.texture; u.b1.value = this.q1.texture; u.b2.value = this.e2.texture; u.ry.value = this.ry.texture; u.f1.value = this.f1.texture; u.f2.value = this.g2.texture; u.tm.value = U.uTime.value % 100; u.drunk.value = fx.drunk || 0; u.trip.value = fx.trip || 0; u.snf.value = fx.snf || 0; u.fade.value = fx.fade ?? 1; u.rc.value.copy(U.uFogB.value).multiplyScalar(.24 * (1 - U.uNight.value * .7)); if (fx.dof) this.dof.value.set(...fx.dof, 0); this.pass(this.mFinal, null);
+    this.sun2.copy(U.uSun.value).multiplyScalar(1000).add(this.cam.position).project(this.cam); const vis = this.sun2.z < 1 && Math.abs(this.sun2.x) < 1.7 && Math.abs(this.sun2.y) < 1.8 && f.dot(U.uSun.value) > 0; const y = this.mRays.uniforms; y.t.value = this.q1.texture; y.s.value.set(this.sun2.x * .5 + .5, this.sun2.y * .5 + .5); y.k.value = vis ? .8 : 0; if (eco < 2 && (vis || !this.ryz)) { this.pass(this.mRays, this.ry); this.ryz = !vis; }
+    if (eco < 2) { bl(this.q1, this.q2, 1, 0); bl(this.q2, this.q1, 0, 1); bl(this.q1, this.e1, 1.3, 0); bl(this.e1, this.e2, 0, 1.3); if (!eco) { bl(this.e2, this.e1, 2.4, 0); bl(this.e1, this.e2, 0, 2.4); } }
+    const u = this.mFinal.uniforms; u.t.value = this.rt.texture; u.b1.value = this.q1.texture; u.b2.value = this.e2.texture; u.ry.value = this.ry.texture; u.f1.value = this.f1.texture; u.f2.value = this.g2.texture; u.tm.value = U.uTime.value % 100; u.drunk.value = fx.drunk || 0; u.trip.value = fx.trip || 0; u.snf.value = fx.snf || 0; u.fade.value = fx.fade ?? 1; u.rc.value.copy(U.uFogB.value).multiplyScalar(.24 * (1 - U.uNight.value * .7)); if (fx.dof) this.dof.value.set(...fx.dof, 0); if (eco > 1) this.dof.value.z = 0; this.pass(this.mFinal, null);
   }
 }

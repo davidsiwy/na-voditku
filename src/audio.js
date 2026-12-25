@@ -3,10 +3,54 @@ let on0 = true; try { on0 = localStorage.getItem('navoditkuS') !== '0'; } catch 
 export const audio = S;
 // iPhones mute web audio with the ring switch unless a media element plays; every touch also wakes a sleeping context
 let med; const silent = () => { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
-export function unlock() { if (!S.ctx) return; if (S.ctx.state !== 'running') { const p = S.ctx.resume(); p && p.catch && p.catch(() => { }); } if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))) { if (!med) { med = document.createElement('audio'); med.src = silent(); med.loop = true; med.preload = 'auto'; med.setAttribute('playsinline', ''); med.setAttribute('x-webkit-airplay', 'deny'); } if (med.paused && S.on) { const p = med.play(); p && p.catch && p.catch(() => { }); } } if (!S.woke && S.ctx.state === 'running') { S.woke = 1; try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch { } const s = S.ctx.createBufferSource(); s.buffer = S.ctx.createBuffer(1, 1, 22050); s.connect(S.ctx.destination); s.start(0); } }
+let uT = -9e9,
+  uN = 0;
+export function unlock() {
+  if (!S.ctx) return;
+  const now = performance.now(),
+    ok = S.ctx.state === 'running',
+    ph = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  if (ok && !S.woke) {
+    S.woke = 1;
+    const s = S.ctx.createBufferSource();
+    s.buffer = S.ctx.createBuffer(1, 1, 22050);
+    s.connect(S.ctx.destination);
+    s.start(0);
+  }
+  if (ok && (!ph || S.amb || (med && !med.paused))) return;
+  // waking the sound costs a lot on an iPhone, so at most once in a while
+  if (now - uT < (uN > 3 ? 6000 : 900)) return;
+  uT = now;
+  uN++;
+  // a running phone call owns the sound: mix into it instead of fighting for it
+  if (!ok && uN > 1 && !S.amb && navigator.audioSession)
+    try {
+      navigator.audioSession.type = 'ambient';
+      S.amb = 1;
+      if (med) med.pause();
+    } catch {}
+  if (!ok) {
+    const p = S.ctx.resume();
+    p && p.catch && p.catch(() => {});
+  }
+  if (ph && !S.amb && S.on) {
+    if (!med) {
+      med = document.createElement('audio');
+      med.src = silent();
+      med.loop = true;
+      med.preload = 'auto';
+      med.setAttribute('playsinline', '');
+      med.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (med.paused) {
+      const p = med.play();
+      p && p.catch && p.catch(() => {});
+    }
+  }
+}
 for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => { if (S.ctx) unlock(); }, { capture: true, passive: true }); document.addEventListener('visibilitychange', () => { if (med) document.hidden ? med.pause() : S.on && med.play().catch(() => { }); });
 export async function initAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } if (S.ctx) { unlock(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = S.ctx = new A(); try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } S.comp = c.createDynamicsCompressor(); S.comp.threshold.value = -14; S.comp.ratio.value = 5; S.comp.connect(c.destination); S.main = c.createGain(); S.main.gain.value = S.on ? .9 : 0; S.main.connect(S.comp);
+  if (S.ctx) { unlock(); return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = S.ctx = new A(); S.comp = c.createDynamicsCompressor(); S.comp.threshold.value = -14; S.comp.ratio.value = 5; S.comp.connect(c.destination); S.main = c.createGain(); S.main.gain.value = S.on ? .9 : 0; S.main.connect(S.comp);
   const n = c.sampleRate * 1.5, b = S.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const ir = c.createBuffer(2, c.sampleRate * .9, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } S.rev = c.createConvolver(); S.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .22; S.rev.connect(rg); rg.connect(S.main); c.resume(); unlock();
   const [ab, ix] = await Promise.all([fetch('snd/s.mp3').then(r => r.arrayBuffer()), fetch('snd/s.json').then(r => r.json())]); S.idx = ix; S.buf = await new Promise((r, j) => { const p = c.decodeAudioData(ab, r, j); if (p && p.catch) p.catch(j); }).catch(() => null); ambience(); pickVoice();
 }
