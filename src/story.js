@@ -8,6 +8,7 @@ export const STORY = [
   q(0, 'prodej', 'Prodej nález ve stánku s párkama.', 'Doveď páníčka ke stánku, ať to prodá.', { k: 'sell', c: 1, go: 'parky2', r: 60, xp: 50 }),
   q(0, 'spin', 'Nech se psem strhnout na břicho.', 'Drž BĚŽ, protoč tlapky a strhni páníčka.', { k: 'drag', c: 1, r: 90, xp: 70 }),
   q(0, 'volnost', 'Pusť psa a přivolej ho cinknutím piva.', 'Uteč z vodítka a nech se přivolat pivem.', { k: 'recall', c: 1, r: 120, xp: 80 }),
+  q(0, 'hod', 'Drž HODIT, roztoč psa na vodítku a pusť. Aspoň 8 metrů.', 'Nech se páníčkem roztočit a hodit. Tlačítko HODIT u něj.', { k: 'hod', c: 1, r: 150, xp: 90 }),
   q(0, 'sacek', 'Počkej, až se pes vykadí, a ukliď to.', 'Vykaď se. Páníček to uklidí.', { k: 'sacek', c: 1, r: 90, xp: 60 }),
   q(0, 'liga1', 'Vyhraj první zápas v Psí lize.', 'Vyhraj první přetahovanou v Psí lize.', { st: 'lg', c: 1, go: 'liga', r: 200, xp: 140 }),
   q(1, 'peta', 'Pes vykope 5 věcí.', 'Vykopej 5 věcí.', { k: 'nalez', c: 5, r: 250, xp: 180 }),
@@ -15,6 +16,7 @@ export const STORY = [
   q(1, 'strom', 'Pes označkuje 8 stromů.', 'Označkuj 8 stromů.', { k: 'mark', c: 8, r: 220, xp: 170 }),
   q(1, 'voditko', 'Kup si lepší vodítko.', 'Přemluv páníčka na lepší vodítko.', { st: 'n:leash', c: 1, go: 'voditka', r: 120, xp: 120 }),
   q(1, 'kradez', 'Ať pes něco ukradne. Steak, pizzu, foťák, cokoliv.', 'Něco ukradni. Steak, pizzu, foťák, cokoliv.', { k: 'krade', c: 1, go: 'gril', r: 280, xp: 200 }),
+  q(1, 'vozik', 'Sedni do nákupního vozejku a srazte 5 lidí.', 'Nalož páníčka do vozejku a srazte 5 lidí.', { k: 'cart', c: 5, go: 'vozik', r: 320, xp: 220 }),
   q(1, 'lv5', 'Dostaň se na level 5.', null, { st: 'lvl', c: 5, r: 200, xp: 0 }),
   q(1, 'gril', 'Poraz Grilmistra. Louka je jeho.', null, { st: 'tag:gril', c: 1, go: 'alfa_gril', r: 900, xp: 500 }),
   q(2, 'pivo', 'Dojdi do Hospody Parukářka na jedno.', 'Doveď páníčka do Hospody Parukářka.', { at: 'hospoda', n: 13, r: 300, xp: 220 }),
@@ -24,7 +26,7 @@ export const STORY = [
   q(2, 'vydelek', 'Vydělej celkem 8 000 Kč.', null, { st: 'earned', c: 8000, r: 400, xp: 250 }),
   q(2, 'stanek', 'Kup první podnik. Vydělává, i když spíš.', null, { st: 'biz', c: 1, go: 'parky2', r: 500, xp: 400 }),
   q(3, 'jehly', 'Posbírej v lese u boudy 3 stříkačky.', 'Vyčmuchej u boudy 3 stříkačky, páníček je sebere.', { k: 'jehla', c: 3, go: 'bouda', r: 500, xp: 350 }),
-  q(3, 'kryt', 'Vykopejte 3 věci u krytu.', 'Vykopej 3 věci u krytu.', { k: 'reg:k', c: 3, go: 'kryt', r: 600, xp: 420 }),
+  q(3, 'kryt', 'Vykopejte 3 věci v lese.', 'Vykopej 3 věci v lese.', { k: 'reg:s', c: 3, go: 'bouda', r: 600, xp: 420 }),
   q(3, 'pivopepa', 'Dej feťákům dvakrát pivo, ať daj pokoj.', 'Ať dá páníček feťákům dvakrát pivo.', { k: 'fetbeer', c: 2, go: 'bouda', r: 450, xp: 360 }),
   q(3, 'vystekat', 'Pes třikrát zažene feťáky štěkáním.', 'Třikrát zažeň feťáky štěkáním.', { k: 'fetrun', c: 3, go: 'bouda', r: 550, xp: 420 }),
   q(3, 'lv10', 'Dostaň se na level 10.', null, { st: 'lvl', c: 10, r: 600, xp: 0 }),
@@ -74,7 +76,7 @@ export const SIDE = [
   { id: 'milan4', who: 'parky', w: 'Štamgast Milan', i: '🍺', lv: 8, t: 'Protéza', say: 'Děda Standa kejchnul a protéza letěla. Bez ní objednává jen kaši.', k: 'find:protez', c: 1, o: 'Najdi zubní protézu', r: 800, xp: 420 }
 ];
 export const DAILY = [
-  ['nalez', 'Vykopej %n věcí', 6, 11], ['sacek', 'Ukliď %n× po psovi', 3, 5], ['mark', 'Označkuj %n stromů', 10, 18], ['recall', 'Přivolej psa cinknutím %n×', 3, 5], ['zajic', 'Dones do hospody %n zajíce', 1, 2], ['liga', 'Vyhraj %n zápasy v Psí lize', 2, 3], ['hit', 'Poraz %n lidí', 14, 28], ['sonic', 'Dej %n× plný kombo tlapek', 2, 3], ['trick', 'Předveď trik %n lidem', 4, 8], ['jehla', 'Seber %n stříkačky', 3, 4], ['fetrun', 'Zažeň feťáky %n×', 2, 3], ['mops', 'Setřes mopse %n×', 1, 2], ['rar2', 'Vykopej %n vzácný věci', 1, 2], ['cink', 'Cinkni %n×', 10, 18], ['drag', 'Nech se %n× vláčet po břiše', 4, 7], ['krade', 'Ukradni %n× jídlo', 2, 3], ['joga', 'Přidej %n cvičenky do smečky', 3, 6], ['tourpub', 'Doveď %n turisty do hospody', 3, 5], ['past', 'Chyť %n lidi do pasti', 2, 4], ['loup', 'Ukradni lidem %n věci', 3, 5], ['stomp', 'Skoč %n× někomu na hlavu', 5, 9]
+  ['nalez', 'Vykopej %n věcí', 6, 11], ['sacek', 'Ukliď %n× po psovi', 3, 5], ['mark', 'Označkuj %n stromů', 10, 18], ['recall', 'Přivolej psa cinknutím %n×', 3, 5], ['zajic', 'Dones do hospody %n zajíce', 1, 2], ['liga', 'Vyhraj %n zápasy v Psí lize', 2, 3], ['hit', 'Poraz %n lidí', 14, 28], ['sonic', 'Dej %n× plný kombo tlapek', 2, 3], ['trick', 'Předveď trik %n lidem', 4, 8], ['jehla', 'Seber %n stříkačky', 3, 4], ['fetrun', 'Zažeň feťáky %n×', 2, 3], ['mops', 'Setřes mopse %n×', 1, 2], ['rar2', 'Vykopej %n vzácný věci', 1, 2], ['cink', 'Cinkni %n×', 10, 18], ['drag', 'Nech se %n× vláčet po břiše', 4, 7], ['krade', 'Ukradni %n× jídlo', 2, 3], ['joga', 'Přidej %n cvičenky do smečky', 3, 6], ['tourpub', 'Doveď %n turisty do hospody', 3, 5], ['past', 'Chyť %n lidi do pasti', 2, 4], ['loup', 'Ukradni lidem %n věci', 3, 5], ['hod', 'Hoď psem %n×', 3, 6], ['cart', 'Sraz vozejkem %n lidí', 6, 12], ['hod25', 'Hoď psem 25 metrů, %n×', 1, 2], ['stomp', 'Skoč %n× někomu na hlavu', 5, 9]
 ];
 export const RANK = ['Štěně', 'Čokl', 'Ořech', 'Toulavej', 'Podvraťák', 'Čmuchal', 'Hrabal', 'Rafan', 'Postrach holubů', 'Vlčák', 'Rváč z louky', 'Kápo hřiště', 'Noční můra kurýrů', 'Buřtovej baron', 'Alfa', 'Vládce kopce', 'Žižkovskej zabiják', 'Hrabě Hrabal', 'Pán vodítek', 'Legenda Žižkova'];
 export const xpFor = l => Math.round(70 * (l - 1) * (l - 1) * 1.05 + 90 * (l - 1)); // total XP needed for level l
@@ -86,7 +88,8 @@ export const BIZ = [
   { id: 'parky2', n: 'Stánek Párky u louky', i: '🌭', p: 4000, lv: 6, inc: 6 }, { id: 'parky', n: 'Párky u Milana', i: '🌭', p: 7000, lv: 8, inc: 10 }, { id: 'voditka', n: 'Vodítka a kanóny', i: '🪢', p: 12000, lv: 10, inc: 17 }, { id: 'liga', n: 'Psí liga', i: '🏆', p: 22000, lv: 13, inc: 31 }, { id: 'hospoda', n: 'Hospoda Parukářka', i: '🍺', p: 80000, lv: 15, inc: 110, tags: 3 }
 ];
 export const CAPH = 12; // hours of income kept while away
-export const ACH = [ // id, icon, name, text, state key, goal, reward
+export const ACH = [
+  ['a_hod', '🥏', 'Kladivář', 'Hoď psem 60 metrů', 'hod', 60, 1500], ['a_cart', '🛒', 'Nákupní horečka', 'Sraz vozejkem 40 lidí', 'n:cart', 40, 1200], // id, icon, name, text, state key, goal, reward
   ['a_n10', '🐾', 'Hrabal', 'Vykopej 10 věcí', 'n:nalez', 10, 200], ['a_n50', '⛏️', 'Bagr', 'Vykopej 50 věcí', 'n:nalez', 50, 1000], ['a_n200', '🚜', 'Povrchový důl', 'Vykopej 200 věcí', 'n:nalez', 200, 5000], ['a_k10', '📖', 'Sběratel', '10 různejch nálezů', 'kinds', 10, 300], ['a_k30', '🏛️', 'Muzeum', '30 různejch nálezů', 'kinds', 30, 3000], ['a_r4', '👑', 'Legenda', 'Najdi legendu', 'n:rar4', 1, 2500], ['a_gold', '✨', 'Zlatokop', '3 zlatý nálezy', 'n:gold', 3, 2500],
   ['a_drag', '🛝', 'Skluzavka', '25× na břiše', 'n:drag', 25, 700], ['a_mark', '💦', 'Pán lesa', 'Označkuj 60 stromů', 'n:mark', 60, 900], ['a_sac', '🛍️', 'Zelenej pas', 'Ukliď 25×', 'n:sacek', 25, 900], ['a_hit', '🎳', 'Bowling', 'Poraz 150 lidí', 'n:hit', 150, 1500], ['a_dom', '🁢', 'Domino', '15× tři v řadě', 'n:domino', 15, 1200], ['a_trip', '🍄', 'Cestovatel', '10 píchanců', 'n:trip', 10, 800], ['a_liga', '🏆', 'Mistr ligy', 'Poraz všech 8', 'lg', 8, 4000], ['a_tag', '🏅', 'Alfa samec', 'Všechny tři známky', 'tags', 3, 3000], ['a_son', '⚡', 'Nadzvukovej', '20× plný kombo', 'n:sonic', 20, 1200], ['a_zaj', '🐇', 'Myslivec', '15 zajíců', 'n:zajic', 15, 2000], ['a_cin', '🥂', 'Zvoník od piva', 'Cinkni 100×', 'n:cink', 100, 700], ['a_ball', '🥟', 'Knedlíkárna', '10 kutálejících se lidí', 'n:ball', 10, 1800], ['a_str', '📅', 'Pravidelnej pes', '5 dní v řadě', 'streak', 5, 3000]
 ];
