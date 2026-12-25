@@ -1,0 +1,1 @@
+{ "name": "Na vodítku", "short_name": "Na vodítku", "start_url": "./", "display": "fullscreen", "background_color": "#ffb01f", "theme_color": "#ffb01f", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }
