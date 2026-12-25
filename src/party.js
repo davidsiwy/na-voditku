@@ -176,7 +176,7 @@ export const partyUi = {
     const open = () => {
       const k = key();
       max[k] = Math.max(max[k] || 0, innerHeight);
-      return port() ? innerHeight >= max.p - 24 && max.p > screen.height * 0.86 : innerHeight >= short - 26;
+      return port() ? innerHeight >= max.p - 24 && max.p > screen.height * 0.86 : innerHeight >= short - 60;
     };
     let tm = 0,
       asked = 0,
@@ -226,7 +226,7 @@ export const partyUi = {
       bt.classList.add('hide');
       this.barOn = !o && land;
       el.classList.toggle('bb', false);
-      if (this.barOn && !this.sw && !this.pn && ++vis === 3 && tries < 4) {
+      if (this.barOn && !this.sw && !this.pn && ++vis === 4 && tries < 2) {
         tries++;
         this.barShow();
       }

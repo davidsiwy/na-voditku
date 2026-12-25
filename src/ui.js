@@ -208,7 +208,11 @@ export class UI {
       this.lockN = (this.lockN || 0) + 1;
       if (this.lockN > 4) this.noLock = true;
     });
-    document.addEventListener('gesturestart', e => e.preventDefault());
+    // two thumbs on the screen are a stick and a button, never a pinch: Safari must not zoom the page
+    for (const k of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(k, e => e.preventDefault(), { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+    for (const k of ['touchstart', 'touchmove']) document.addEventListener(k, e => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false, capture: true });
+    this.zoomGuard();
     document.addEventListener(
       'touchmove',
       e => {
@@ -370,6 +374,35 @@ export class UI {
         else g.toggle(t);
       }
     }
+  }
+  // if the page got zoomed anyway, put it back to normal size
+  zoomGuard() {
+    const V = window.visualViewport,
+      m = document.querySelector('meta[name=viewport]');
+    if (!V || !m) return;
+    const c0 = m.content;
+    let t = 0,
+      n = 0;
+    const back = () => {
+      if (V.scale < 1.02) {
+        n = 0;
+        return;
+      }
+      m.content = `width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=${(1 + (++n % 5) / 1e4).toFixed(4)},user-scalable=no,viewport-fit=cover`;
+      setTimeout(() => {
+        m.content = c0;
+        scrollTo(0, scrollY);
+        dispatchEvent(new Event('resize'));
+      }, 90);
+      clearTimeout(t);
+      t = setTimeout(back, 700);
+    };
+    const look = () => {
+      clearTimeout(t);
+      t = setTimeout(back, 160);
+    };
+    V.addEventListener('resize', look);
+    V.addEventListener('scroll', look);
   }
   // ---------- buttons per role ----------
   role(r) {

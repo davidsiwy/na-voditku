@@ -2,7 +2,7 @@
 :root{--k:#24150d;--c:#fff1cf;--r:#e5402c;--a:#ffb01f;--g:#58b33c;--b:#3d9be0;--sp:cubic-bezier(.2,1.6,.4,1);--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fb6d6;font-family:Hra,system-ui,sans-serif;font-weight:800;color:var(--k);touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
-button,input{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0}button{cursor:pointer;touch-action:manipulation}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0}button{cursor:pointer;touch-action:none}.pan button,.pan,#swipe button{touch-action:pan-y}
 #c{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none;overflow:hidden}#ui button,#ui input,.pt{pointer-events:auto}
 .hide{display:none!important}.pp{animation:pp .42s var(--sp) both}@keyframes pp{from{transform:scale(.4) rotate(-6deg);opacity:0}}@keyframes up{from{transform:translateY(60px);opacity:0}}@keyframes dn{from{transform:translateY(-60px);opacity:0}}@keyframes wob{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}

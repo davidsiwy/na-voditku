@@ -130,6 +130,14 @@ export const mods = {
     this.npcs.splice(i, 1);
     if (!quiet) this.send({ k: 'sp0', i: n.i });
   },
+  // ---------- everything that hits something goes through here ----------
+  hurt(n, o) {
+    if (!n) return;
+    o.n = n;
+    this.emit('hurt', o);
+    if (!o.done && n.a && !(n.down > 0)) this.knock(n, o.vx || 0, o.vz || 0, o.by || null);
+    return o;
+  },
   // ---------- one thing at a time: boss shows, casino tables, interiors ----------
   // m: { id, input: 'none' | 'free', cam(g, dt, camera) -> true when it moved the camera, step, act(g, e), close(g) }
   openMode(m) {
