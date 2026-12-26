@@ -845,13 +845,16 @@ export class Game {
     a.air = e.air / (a.big || 1); // the whole model is scaled around the ground
     a.x = e.x; // held poses travel in the shared flags
     if (e.kind === 'owner') {
-      const c = (t.cart || e.x.se || e.x.jed) && e.down <= 0;
+      const c = (t.cart || e.x.se || e.x.jed || e.x.nes || e.x.an === 's' || e.x.kn || e.x.kk === 2) && e.down <= 0;
       if (e.x.jed) a.pos.y += 0.72;
+      if (e.x.nes) a.pos.y += 0.42;
+      if (e.x.kk === 2) a.pos.y += 0.12;
+      if (e.x.an === 's') a.pos.y -= 0.4 * (a.sit || 0); // on the grass
       a.sit = damp(a.sit || 0, c ? 1 : 0, 9, dt);
       if (c && t.cart) a.pos.y += 0.2;
     }
     if (e.kind === 'dog' && t.owner.x.jed) a.pos.y += 0.86;
-    if (e.kind === 'owner' && e.x.jed) a.sit = 1;
+    if (e.kind === 'owner' && (e.x.jed || e.x.nes || e.x.kn || e.x.kk === 2)) a.sit = 1;
     a.v = e.kind === 'dog' ? (e.run === 1 ? 0 : e.v) : a.mode === 'drag' ? e.sp : e.v;
     a.fat = Math.max((e.fat || 0) + (e.x.br || 0), e.naf || 0); // munice: belly full of ammo, fetaci: blown up like a balloon
     a.drunk = e.drunk;
@@ -984,7 +987,7 @@ export class Game {
     D *= c.zoom || 1;
     const tg = (this._t ||= V3());
     // a little over his shoulder: the middle of the screen stays free for what he shoots at
-    const sh = m.kind === 'owner' && m.team.gun ? 0.62 : 0;
+    const sh = (m.kind === 'owner' && m.team.gun) || (m.kind === 'dog' && !both) ? (m.kind === 'dog' ? 0.5 : 0.62) : 0;
     this._sh = damp(this._sh || 0, sh, 5, dt);
     tg.set(m.pos.x - Math.cos(c.yaw) * this._sh, m.pos.y + H + m.air * 0.9, m.pos.z + Math.sin(c.yaw) * this._sh);
     if (both) {

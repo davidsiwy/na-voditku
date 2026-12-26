@@ -10,6 +10,7 @@ import { fx } from '../audio.js';
 import { bum } from '../hony/zvuk.js';
 import { WEAPONS } from '../zbrane/jadro.js';
 import { HAVET, PRICE } from './hony.js';
+import { PRO, PSI } from './zuby.js';
 const W1 = [[0, 1]],
   hyp = Math.hypot;
 const ZB = ['okurkovnice', 'knedlomet', 'utopenec'];
@@ -212,22 +213,25 @@ export default {
       m = g.ui.el.mon.getBoundingClientRect();
     S.zb.style.display = volno && k && !(g.hony.S && g.hony.S.b) ? '' : 'none';
     if (k) {
-      const s = k + Math.round(p * 100) + '|' + Math.round(m.right);
+      const s = g.role + k + Math.round(p * 100) + '|' + Math.round(m.right);
       if (s !== S.zs) {
         S.zs = s;
         S.zb.style.left = m.right + 8 + 'px';
         S.zb.style.top = m.top + 'px';
         S.zb.style.height = m.height + 'px';
-        S.zb.firstChild.textContent = WEAPONS[k].i;
+        S.zb.firstChild.textContent = g.role === 'dog' ? PSI[PRO[k]].i : WEAPONS[k].i;
         S.zb.querySelector('i').style.width = p * 100 + '%';
         S.zb.className = p >= 1 ? 'on' : '';
       }
     }
     // the cross in the middle
     const o = t.owner,
-      mir = volno && g.role === 'owner' && o.down <= 0 && !o.x.ko;
+      pes = g.role === 'dog',
+      ja = pes ? t.dog : o,
+      mir = volno && g.role !== 'both' && ja.down <= 0 && !ja.x.ko,
+      A = pes ? g.zuby.S.A : g.zb.A;
     S.kriz.style.display = mir ? '' : 'none';
-    if (mir) S.kriz.className = g.zb.A && g.zb.A.n && !g.zb.A.n.team ? 'on' : '';
+    if (mir) S.kriz.className = A && A.n && !A.n.team ? 'on' : '';
     // the stall: meat turns above it and jumps when you carry some
     const nes = t.maso && t.maso.n;
     if (S.maso) {

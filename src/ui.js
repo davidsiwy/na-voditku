@@ -503,10 +503,12 @@ export class UI {
         B('run', '👟', 'BĚŽ', 0, 0, 0);
       }
     } else {
-      B('jump', '🦘', 'SKOK', 18, 18, 66);
-      B('bark', '📢', 'HAF', 98, 16, 54);
-      B('act', '🐾', 'KOPAT', 30, 100, 62);
-      B('need', '💩', 'KADIT', 106, 84, 48, 'hide');
+      // the same places as the owner has, so the thumb finds them in both skins
+      B('gun', '🦷', 'KOUSEJ', T ? 28 : 22, T ? 30 : 104, T ? 98 : 78, 'hide');
+      B('bark', '📢', 'HAF', T ? 26 : 18, T ? 140 : 18, T ? 60 : 66);
+      B('jump', '🦘', 'SKOK', T ? 94 : 96, T ? 148 : 100, T ? 46 : 50);
+      B('act', '🐾', 'KOPAT', T ? 138 : 96, 24, 62);
+      B('need', '💩', 'KADIT', T ? 210 : 170, 26, 48, 'hide');
       if (!T) B('run', '🐾', 'BĚŽ', 0, 0, 0);
     }
   }
@@ -661,6 +663,7 @@ export class UI {
     m.style.animation = '';
   }
   done(r) {
+    return;
     const m = this.el.mis;
     m.className = 'cut ok';
     m.textContent = 'Hotovo!' + (r ? ` +${r} Kč` : '');

@@ -11,6 +11,7 @@ import { guns, MODEL, PRICE, NAME, uroven, cenaUp } from '../hony/zbrane.js';
 import { foodIn } from '../munice/vrh.js';
 import { item } from '../bits.js';
 import { pustVse } from './triky.js';
+import { PRO, PSI } from './zuby.js';
 import { BASE } from '../game.js';
 import { TED } from '../ostrovy.js';
 import { bum } from '../hony/zvuk.js';
@@ -797,7 +798,9 @@ function stany(g) {
       }, 7)), flat()),
       w = new T.Mesh((S.wg ||= {})[k] ||= toGeo(MODEL[k], 9), flat()),
       c = cedule(PRICE[k] + ' Kč');
-    m.add(box, w, c);
+    const pz = new T.Mesh(g.zuby.geo(PRO[k]), flat());
+    pz.scale.setScalar(1.9);
+    m.add(box, w, pz, c);
     w.position.y = 1.05;
     w.scale.setScalar(1.7);
     c.position.set(0, 0.36, 0.38);
@@ -805,7 +808,7 @@ function stany(g) {
     m.position.set(b[0], g.W.height(...b), b[1]);
     m.traverse(q => (q.frustumCulled = false));
     (g.isle || g.scene).add(m);
-    S.st.push({ k, x: b[0], z: b[1], m, w, c });
+    S.st.push({ k, x: b[0], z: b[1], m, w, p: pz, c });
   }
 }
 // Bohouš's mud bath. The sign says what you must not do. Whoever does it has him here at once: the short way through the park
@@ -938,7 +941,10 @@ export default {
       const d = hyp(s.x - g.cam.p.x, s.z - g.cam.p.z);
       s.m.visible = d < 70;
       s.w.rotation.y += dt * 1.1;
-      s.w.visible = true;
+      const pes = g.role === 'dog';
+      s.w.visible = !pes;
+      s.p.visible = pes;
+      s.p.rotation.y = s.w.rotation.y;
       const mam = ma(g, s.k),
         cn = mam ? cenaUp(g, s.k) : PRICE[s.k],
         tx = mam ? (cn ? '⭐ ' + cn + ' Kč' : '⭐⭐⭐') : cn + ' Kč';
@@ -951,7 +957,7 @@ export default {
       }
       // enough money: it jumps at you
       const jo = cn && t.money >= cn;
-      s.w.position.y = 1.05 + (jo ? Math.abs(Math.sin(g.time * 5)) * 0.35 : 0);
+      s.p.position.y = s.w.position.y = 1.05 + (jo ? Math.abs(Math.sin(g.time * 5)) * 0.35 : 0);
       s.c.material.color.setHex(jo ? 0x8dff6a : 0xffffff);
       if (d < 70) s.m.rotation.y = dampA(s.m.rotation.y, Math.atan2(g.cam.p.x - s.x, g.cam.p.z - s.z), 3, dt);
     }
@@ -1094,12 +1100,15 @@ export default {
   act(g, e) {
     if (e.x.ko || e.down > 0) return null;
     if (e.nm) return { i: '🦵', n: 'SETŘÁST', pri: 9, f: () => setres(g, e) };
-    if (e.kind === 'owner') {
+    {
+      const pes = e.kind === 'dog',
+        ik = k => (pes ? PSI[PRO[k]].i : WEAPONS[k].i),
+        ber = k => (pes ? g.zuby.vezmi(PRO[k]) : vzit(g, k));
       const s = (S.st || []).find(s => hyp(s.x - e.pos.x, s.z - e.pos.z) < 2);
       if (!s) return null;
       const t = e.team;
       if (ma(g, s.k)) {
-        if (t.guns.$a !== s.k) return { i: WEAPONS[s.k].i, n: 'VZÍT', pri: 8, f: () => vzit(g, s.k) };
+        if (pes ? g.zuby.S.k !== PRO[s.k] : t.guns.$a !== s.k) return { i: ik(s.k), n: 'VZÍT', pri: 8, f: () => ber(s.k) };
         const c = cenaUp(g, s.k);
         if (!c) return null;
         return {
@@ -1118,7 +1127,7 @@ export default {
         };
       }
       return {
-        i: WEAPONS[s.k].i,
+        i: ik(s.k),
         n: PRICE[s.k] + ' KČ',
         pri: 8,
         f() {
@@ -1129,13 +1138,13 @@ export default {
           g.earn(t, -PRICE[s.k], NAME[s.k]);
           bum('kasa', null, 0.9);
           g.giveWeapon(s.k);
-          vzit(g, s.k);
+          ber(s.k);
+          // one crate, both armed
+          g.pop(WEAPONS[s.k].i + ' + ' + PSI[PRO[s.k]].i, V3(s.x, s.m.position.y + 2.3, s.z), '#ffd23e');
           g.parts.burst(V3(s.x, s.m.position.y + 1.1, s.z), 26, [1, 0.8, 0.25], { v: 3, up: 5, s: 0.05, glow: 1.6 });
         },
       };
     }
-    const n = kousnout(g, e, 2.4);
-    return n && { i: '🦷', n: 'KOUSNI', pri: 8, f: () => kous(g, e, n) };
   },
   bot(g, e, dt) {
     if (e.kind === 'dog' && e.call > 0 && !e.team.on) return false; // he hears the glass
@@ -1229,7 +1238,6 @@ const nej = (g, e, r, zly) => {
   }
   return b;
 };
-const kousnout = (g, e, r) => nej(g, e, r);
 // the dog leaps at it and tears it off its feet
 function kous(g, e, n) {
   if (e.vis) return;
@@ -1247,5 +1255,5 @@ function kous(g, e, n) {
   fx('hryz', { x: e.pos.x, z: e.pos.z });
   bum('chcip', e.pos, 0.25);
   g.send({ k: 'hony:kd', t: e.team.id });
-  zasah(g, n, { dmg: 30, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, vy: 5, by: e, b: 1 });
+  zasah(g, n, { dmg: ma(g, 'okurkovnice') ? 48 : 30, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, vy: 5, by: e, b: 1 });
 }

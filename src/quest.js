@@ -289,6 +289,7 @@ export const quest = {
     return !this.net || (this.net.isHost && (this.net.peers.size > 0 || this.time - (this.seatT || 0) > 8));
   },
   reward(r, xp, why) {
+    return; // money comes from meat, not from errands
     if (r) this.earn(this.team0, r, why);
     if (xp) this.xp(xp);
   },
@@ -477,6 +478,7 @@ export const quest = {
     return this.npcs.find(n => (s.who === 'parky2' || s.who === 'voditka' || s.who === 'parky' ? n.type === 'vendor' && n.o.shop === s.who : n.type === s.who));
   },
   offers() {
+    return [];
     if (this.of_ && this.time - this.ofT < 1.5 && this.ofT <= this.time) return this.of_;
     this.ofT = this.time;
     const seen = new Set(),
@@ -506,6 +508,7 @@ export const quest = {
   },
   // ---------- where to go ----------
   missions(dt) {
+    return void (this.goal = null);
     if (!every('mis', 0.3)) return;
     const t = this.team0;
     if (!t.q) return;

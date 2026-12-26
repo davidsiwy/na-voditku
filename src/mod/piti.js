@@ -45,6 +45,12 @@ function vypij(g) {
   const e = g.me,
     k = S.k;
   if (!k || !(S.v[k] > 0) || e.x.pi || e.x.ko || e.down > 0 || g.mode) return;
+  if (g.role === 'dog' && g.panicek && g.panicek.napoj(k)) {
+    S.v[k]--;
+    if (!S.v[k]) S.k = Object.keys(PITI).find(q => S.v[q] > 0) || k;
+    S.s = null;
+    return;
+  }
   S.v[k]--;
   if (!S.v[k]) S.k = Object.keys(PITI).find(q => S.v[q] > 0) || k;
   const D = PITI[k];
@@ -126,11 +132,11 @@ export default {
       S.s = s;
       const u = k || S.k;
       S.el.style.display = s ? 'block' : 'none';
-      S.el.className = (g.role === 'dog' ? 'pes ' : '') + (k ? 'on' : '');
+      S.el.className = '' + (k ? 'on' : '');
       S.el.children[0].textContent = PITI[u].i;
       S.el.children[1].textContent = S.v[u] || '';
       if (!k) S.el.children[2].style.transform = 'scaleY(0)';
-      S.rada.className = g.role === 'dog' ? 'pes' : '';
+      S.rada.className = '';
       S.rada.innerHTML = s ? mam.filter(q => q !== u).map(q => `<button data-k=${q}>${PITI[q].i}</button>`).join('') : '';
     }
     if (k) S.el.children[2].style.transform = `scaleY(${Math.max(0, S.t / S.max).toFixed(2)})`;

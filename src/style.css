@@ -175,8 +175,11 @@ html.uvnitr #map,html.uvnitr #wp{display:none}html.uvnitr:not(.port){--ml:12px!i
 #zbr{position:fixed;z-index:6;right:calc(24px + env(safe-area-inset-right));bottom:calc(208px + env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:none}
 #zbr button{pointer-events:auto;width:46px;height:46px;border-radius:12px;border:2px solid #fff8ec80;background:#24150dcc;font-size:24px;padding:0;line-height:1;touch-action:none;opacity:.8}
 #zbr button.on{border:3px solid #ffb01f;background:#5a3a14e6;opacity:1}
-.uvnitr #zbr,.uvnitr #sedm,.uvnitr #dalsi,.uvnitr #kriz,.uvnitr #ceny,.uvnitr .b_gun{display:none!important}
+.uvnitr #zbr,.uvnitr #sedm,.uvnitr #dalsi,.uvnitr #kriz,.uvnitr #ceny,.uvnitr .b_gun,.leti .b_bark,.leti .b_jump{display:none!important}
 #menu~#parta{display:none!important}
 #parta{position:fixed;left:0;right:0;top:16%;text-align:center;z-index:7;pointer-events:none;opacity:0;font-weight:900;color:#fff;text-shadow:0 4px 0 #24150d,0 0 14px #24150d}
 #parta.on{animation:kde 11s}#parta b{display:block;font-size:76px;line-height:1;color:#ffd23e}#parta i{display:block;font-style:normal;font-size:27px;margin:8px 0 2px}#parta u{text-decoration:none;font-size:34px}
 .leti #sedm,.leti #dalsi,.leti #kriz,.leti #pit,.leti #pitr,.leti #zbr,.leti .b_gun,.leti .b_cink,.leti .b_leash,.leti #map{display:none!important}
+#menu~#napad{display:none!important}
+#napad{position:fixed;left:0;top:0;z-index:5;pointer-events:none;width:42px;height:42px;border-radius:50% 50% 50% 8px;font-size:25px;line-height:38px;text-align:center;box-sizing:border-box;border:2px solid #fff8ec90;background:linear-gradient(0deg,#ffb01fcc var(--p,100%),#24150dcc var(--p,100%));opacity:.75}
+#napad.on{opacity:1;border-color:#fff;box-shadow:0 0 14px #ffb01f}

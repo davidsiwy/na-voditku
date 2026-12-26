@@ -1,5 +1,6 @@
 // The guns he owns, in a row above the thumb: a tap takes one.
 import { WEAPONS } from '../zbrane/jadro.js';
+import { PSI } from './zuby.js';
 const RADA = ['parkomat', 'okurkovnice', 'knedlomet', 'utopenec'];
 let S;
 export default {
@@ -17,6 +18,7 @@ export default {
       ev.stopPropagation();
       const o = g.me;
       if (o.x.ko || o.down > 0) return;
+      if (g.role === 'dog') return g.zuby.vezmi(q.dataset.k);
       g.zb.sel = 'own';
       g.hony.vzit(q.dataset.k);
     });
@@ -30,10 +32,11 @@ export default {
       g.zbFire = (t, ...a) => (g.room || g.ride ? undefined : f(t, ...a));
     }
     const t = g.team0,
-      l = g.role === 'owner' && !g.mode && !g.ui.pc ? RADA.filter(k => k === t.guns.$a || k === t.guns.$b || g.hasWeapon(k)) : [],
-      s = l.length > 1 ? l.join() + '|' + (t.gun || t.guns.$a) : '';
+      pes = g.role === 'dog',
+      l = pes ? (g.mode || g.ui.pc ? [] : Object.keys(PSI).filter(g.zuby.mam)) : g.role === 'owner' && !g.mode && !g.ui.pc ? RADA.filter(k => k === t.guns.$a || k === t.guns.$b || g.hasWeapon(k)) : [],
+      s = l.length > 1 ? l.join() + '|' + (pes ? g.zuby.S.k : t.gun || t.guns.$a) : '';
     if (s === S.s) return;
     S.s = s;
-    S.el.innerHTML = s ? l.map(k => `<button data-k=${k} class="${k === (t.gun || t.guns.$a) ? 'on' : ''}">${WEAPONS[k].i}</button>`).join('') : '';
+    S.el.innerHTML = s ? l.map(k => `<button data-k=${k} class="${k === (pes ? g.zuby.S.k : t.gun || t.guns.$a) ? 'on' : ''}">${(pes ? PSI : WEAPONS)[k].i}</button>`).join('') : '';
   },
 };
