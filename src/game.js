@@ -349,7 +349,6 @@ export class Game {
       e.vx += (Math.sin(e.yaw) * sp - e.vx) * k;
       e.vz += (Math.cos(e.yaw) * sp - e.vz) * k;
       if (run && I.m > 0.5) {
-        t.beer = Math.max(0, t.beer - dt * 0.012);
         if (every('sp' + t.id, 0.5) && t.beer > 0.05) this.parts.burst(t.mug.position.clone().add(V3(0, 0.15, 0)), 2, [0.95, 0.7, 0.25], { v: 0.8, up: 1.4, s: 0.016 });
       }
     }
@@ -604,7 +603,6 @@ export class Game {
     e.vz += vz;
     e.run = 0;
     e.a.spin = 0;
-    if (e.kind === 'owner') e.team.beer = Math.max(0, e.team.beer - 0.15);
     const s = hyp(e.vx, e.vz);
     if (this.launch?.(e, e.vx, 0.8 + s * 0.35, e.vz, { hold: d * 0.45 })) return;
     if (e.kind === 'owner') {

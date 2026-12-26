@@ -43,9 +43,10 @@ function build() {
 // r 0..1 revs, vol 0..1, called every frame while it runs
 export function motor(r, vol, x, z) {
   if (!ready()) return;
-  if (!N) {
+  if (!N || N.gen !== S.gen) {
     if (vol <= 0) return;
     N = build();
+    N.gen = S.gen;
   }
   const t = S.ctx.currentTime,
     j = Math.random() * 0.06;

@@ -1,5 +1,5 @@
 // Speech and sound of the park: moves the mouths, fetches the voices of the people who are near.
-import { audio, every } from '../audio.js';
+import { audio, every, duck } from '../audio.js';
 import { speechStep, loadIndex, loadPack, speak, hush, speaking } from '../hlasy/hlas.js';
 import { VOICES, voiceOf } from '../hlasy/kdo.js';
 
@@ -14,10 +14,12 @@ export default {
     g.hush = hush;
     g.snd = audio; // for tests
     g.speaking = speaking;
+    let rek = 0;
+    audio.onAmb = () => rek++ || g.ui.toast('🔔 Při hovoru přepni iPhone na zvonění, jinak hru ztlumí');
   },
   step(g) {
     speechStep();
-    audio.duck = speaking() ? 0.5 : 1;
+    duck(speaking());
     if (!every('hlasPack', 1)) return;
     loadIndex();
     // one pack at a time, nearest people first, everybody else's voices only when they are needed

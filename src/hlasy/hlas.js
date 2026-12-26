@@ -41,7 +41,9 @@ export function loadPack(v) {
 }
 // recordings are 22 kHz; decoding them at that rate takes half the memory of the speaker's 48 kHz
 function decode(b) {
+  // (an iPhone sometimes never answers from the offline one)
   try {
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) dec = S.ctx;
     dec ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, RATE, RATE);
   } catch {
     dec = S.ctx;
@@ -121,8 +123,8 @@ function chain(q) {
     f.connect(g);
     first = f;
   }
-  if (pan) g.connect(pan).connect(S.main);
-  else g.connect(S.main);
+  if (pan) g.connect(pan).connect(S.voice);
+  else g.connect(S.voice);
   return { first, g, pan };
 }
 function stopCur(fade = 0.05) {
@@ -184,7 +186,7 @@ function begin(job) {
     .catch(() => null)
     .then(k => {
       if (cur !== me) return;
-      if (now() - t > 1.2) return stopCur(); // came too late, he is already doing something else
+      if (now() - t > 2.5) return stopCur(); // came too late, he is already doing something else
       if (!k) return mumble(me);
       const c = S.ctx,
         s = c.createBufferSource(),

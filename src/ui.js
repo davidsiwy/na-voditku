@@ -494,7 +494,8 @@ export class UI {
       B('leash', '🪢', 'PUSTIT', c + 36, 18, 52);
       B('need', '💩', 'KADIT', c, 88, 46, 'hide');
     } else if (r === 'owner') {
-      B('leash', '🪢', 'PUSTIT', T ? 26 : 18, T ? 142 : 18, T ? 50 : 66);
+      B('cink', '🍻', 'CINK', T ? 26 : 18, T ? 140 : 18, T ? 60 : 66);
+      B('leash', '🪢', 'PUSTIT', T ? 94 : 18, T ? 150 : 96, T ? 42 : 50);
       B('act', '🍺', 'NAPÍT SE', T ? 138 : 96, 24, 62);
       B('gun', '🔫', 'PAL', T ? 28 : 22, T ? 30 : 104, T ? 98 : 78, 'hide');
       if (!T) {
@@ -534,9 +535,17 @@ export class UI {
     if (b.leash) {
       const t = g.team0,
         far = !t.on && !o.leash;
-      if (far) set(b.leash, '🍻', 'CINK');
+      if (far && !b.cink) set(b.leash, '🍻', 'CINK');
       else set(b.leash, t.on ? '🪢' : '🔗', t.on ? 'PUSTIT' : 'PŘIPNOUT');
       b.leash.classList.toggle('hl', far && o.call);
+      if (b.cink) {
+        b.leash.classList.toggle('hide', far);
+        const k = g.cinkani.stav();
+        set(b.cink, k.i, k.n);
+        b.cink.classList.toggle('off', !!k.off);
+        b.cink.classList.toggle('hl', !!k.hl);
+        if (b.cink._p !== k.p) b.cink.style.setProperty('--pivo', (b.cink._p = k.p) + '%');
+      }
     }
     const d = g.team0.dog;
     if (b.need) {

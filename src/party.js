@@ -339,9 +339,8 @@ export const partyUi = {
   // ---------- sound button ----------
   sndP() {
     if (!audio.ctx || audio.ctx.state !== 'running') {
-      initAudio();
-      unlock();
       setSound(true);
+      initAudio();
     } else setSound(!audio.on);
     this.sndIcon();
     setTimeout(() => {

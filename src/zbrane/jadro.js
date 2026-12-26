@@ -136,7 +136,9 @@ export function core(g) {
     let best = null,
       bt = max,
       druh = null,
-      dt_ = max;
+      dt_ = max,
+      bl = null,
+      bu = 9;
     const zkus = n => {
       if (n === e || !n.a || n.mrt || n.x.pryc || n.team?.hid) return;
       const D = n.def && n.def.o,
@@ -154,6 +156,12 @@ export function core(g) {
           dx = oc.x + od.x * t - x,
           dz = oc.z + od.z * t - z,
           dy = oc.y + od.y * t - y;
+        // a thumb: close to the cross is enough, the nearest to it wins
+        if (!g.ui.pc && !n.team && t < 55 && (n.type === 'havet' || n.type === 'polda')) {
+          const u = hyp(dx, dz, dy < 0 ? dy : dy > h ? dy - h : 0) - r0,
+            w = u / (0.45 + t * 0.12);
+          if (w < 1 && w < bu && clear(e.pos.x, e.pos.z, x, z)) ((bu = w), (bl = { n, x, y: y + h * 0.55, z }));
+        }
         if (dx * dx + dz * dz > (r0 + f) * (r0 + f) || dy < -f || dy > h + f) continue;
         if (n.team) {
           if (t < dt_) ((dt_ = t), (druh = n));
@@ -163,6 +171,7 @@ export function core(g) {
     };
     for (const n of g.npcs) if (hyp(n.pos.x - oc.x, n.pos.z - oc.z) < max) zkus(n);
     for (const n of g.ents) zkus(n);
+    if (!best && bl) return { ...bl, d: hyp(bl.x - e.pos.x, bl.z - e.pos.z), yaw: Math.atan2(bl.x - e.pos.x, bl.z - e.pos.z), oko: 1 };
     // somebody hanging on you, beside the cross and under it: at arm's length you cannot miss
     if (!best) {
       let bd = 2.3;

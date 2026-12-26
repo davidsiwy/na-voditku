@@ -454,7 +454,6 @@ export const play = {
     this.pop('HODNEJ KLUK!', d.a.headTop(V3()), '#7fe06b');
     d.a.do('beg', 1.4);
     d.drunk = Math.min(1, d.drunk + 0.05);
-    t.beer = Math.max(0, t.beer - 0.05);
     sample('lok', { x: d.pos.x, z: d.pos.z });
     if (far) {
       this.earn(t, 25, 'Přivolání');

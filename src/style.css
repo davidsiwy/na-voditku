@@ -163,3 +163,9 @@ html.dlg #bts,html.dlg .stick,html.dlg #st,html.dlg #mis,html.dlg #wp,html.dlg #
 #sedm{left:auto;right:calc(74px + env(safe-area-inset-right));transform:none;top:calc(17px + env(safe-area-inset-top))}
 #hledan{top:calc(12px + env(safe-area-inset-top))}
 .port #sedm{right:10px;top:calc(64px + env(safe-area-inset-top))}
+
+.b_cink{background:linear-gradient(0deg,#f2a51ee6 var(--pivo,100%),#24150dcc var(--pivo,100%))!important}
+#menu~#bossn{display:none!important}
+#bossn{position:fixed;left:0;right:0;top:20%;text-align:center;z-index:6;pointer-events:none;opacity:0;font-size:58px;line-height:1;color:#ff5a3c;font-weight:900;text-shadow:0 4px 0 #24150d,0 0 14px #24150d}
+#bossn.on{animation:kde 2.4s}
+.b_cink s{color:#fff!important;text-shadow:0 1px 0 #24150d,0 0 4px #24150d,0 0 3px #24150d}

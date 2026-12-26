@@ -246,6 +246,13 @@ function mozek(n, dt, g) {
   }
   n.far = 0;
   const d = hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z);
+  if (H.boss && n.dom && (n.dl = d > 36 ? (n.dl || 0) + dt : 0) > 3) {
+    // you ran away: he goes back to his beer
+    n.klid = { ...n.dom, t: 0 };
+    n.hpK = n.hp;
+    n.dl = 0;
+    return true;
+  }
   if (H.boss && g.triky && g.triky.krok(n, dt, H, e, d)) return true;
   if (!H.boss && (n.ut > 0 || !smi(g, n, e))) {
     // bitten and back again, or waiting for its turn
@@ -327,10 +334,18 @@ function laska(n, dt, g, e) {
 }
 function pase(n, dt, g, H) {
   const K = n.klid,
-    hr = H.boss || PLACH[n.o.k] ? 0 : n.o.k === 'kanec' ? 4.5 : 3,
+    hr = H.boss ? 12 : PLACH[n.o.k] ? 0 : n.o.k === 'kanec' ? 4.5 : 3,
     e = hr && near(g, n.pos, hr);
   if (e || n.hp < (n.hpK ?? n.hpM)) {
     n.hpK = n.hp;
+    if (H.boss) {
+      // he stands up to you: roar, name, a second to get ready
+      n.dom = { x: K.x, z: K.z };
+      n.out = 1.3;
+      const m = { k: 'cink:rev', i: n.i };
+      g.send(m);
+      g.cinkani.rev(m);
+    }
     n.klid = null;
     n.wt = 0.3;
     if (PLACH[n.o.k]) n.utk = rnd(4, 7);
@@ -393,7 +408,8 @@ function skok(n, dt, g, H, e, d) {
   n.face(e.pos.x, e.pos.z, dt, 9);
   n.sk = { t: 0, x: n.pos.x, z: n.pos.z, X: e.pos.x + (e.vx || 0) * 0.35, Z: e.pos.z + (e.vz || 0) * 0.35 };
   n.skT = g.time;
-  g.send({ k: 'hony:sk', i: n.i });
+  g.send({ k: 'hony:sk', i: n.i, x: r2(n.sk.X), z: r2(n.sk.Z) });
+  if (H.boss) g.cinkani.kruh(n.sk.X, n.sk.Z, H.R || 3);
   return true;
 }
 function dopad(g, m) {
@@ -1003,7 +1019,7 @@ export default {
     const zd = g.me.zdr !== undefined && g.time - (g.me.zdrT || -99) < 9 ? 1 - g.me.zdr / 10 : 0,
       o = Math.max(S.red, zd * 0.75);
     if (Math.abs(o - (S.o || 0)) > 0.02 || (!o && S.o)) S.vig.style.opacity = S.o = r2(o);
-    const B = g.npcs.find(n => zije(n) && HAVET[n.o.k]?.boss && hyp(n.pos.x - g.me.pos.x, n.pos.z - g.me.pos.z) < ((n.x.hp ?? 1) < 1 ? 45 : 11));
+    const B = g.npcs.find(n => zije(n) && HAVET[n.o.k]?.boss && hyp(n.pos.x - g.me.pos.x, n.pos.z - g.me.pos.z) < ((n.x.hp ?? 1) < 1 ? 45 : 15));
     if (!!B !== !!S.b) S.bar.className = B ? 'on' : '';
     S.b = B;
     if (B && every('hobar', 0.1)) {
@@ -1136,6 +1152,7 @@ export default {
     sk(g, m) {
       const n = g.npcBy(m.i);
       if (n) n.skT = g.time;
+      if (n && HAVET[n.o.k].boss) g.cinkani.kruh(m.x, m.z, HAVET[n.o.k].R || 3);
     },
     pr: (g, m) => zakop(g, m),
     zr: (g, m) => leti(g, m),

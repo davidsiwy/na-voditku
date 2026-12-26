@@ -3,7 +3,7 @@ let on0 = true; try { on0 = localStorage.getItem('navoditkuS') !== '0'; } catch 
 export const audio = S;
 // iPhones mute web audio with the ring switch unless a media element plays; every touch also wakes a sleeping context
 let med; const silent = () => { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
-const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const IPHONE = /[?&]iph/.test(location.search) || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 // "playback" also plays with the ring switch off, but a running phone call forbids it; "ambient" mixes into the call
 const session = type => {
   try {
@@ -23,13 +23,44 @@ function resume() {
 function mixIn() {
   if (!navigator.audioSession || S.amb) return;
   S.amb = 1;
+  S.onAmb && S.onAmb();
   if (med) med.pause();
   session('ambient');
   resume();
 }
 // called by every touch. Costs nothing while the sound runs; waking it is expensive on an iPhone, so with pauses
+let bad = 0,
+  lastC = 0,
+  rebT = -9e9;
+// an iPhone often says that the sound runs while nothing comes out: the only proof is a clock that moves
+setInterval(() => {
+  const c = S.ctx;
+  if (!c || !S.on || document.hidden) return void (bad = 0);
+  bad = c.state === 'running' && c.currentTime - lastC > 0.2 && (!IPHONE || S.amb || (med && !med.paused)) ? 0 : bad + 1;
+  lastC = c.currentTime;
+}, 1000);
+// throws the whole sound away and builds a new one, inside the touch
+export function rebuild(amb) {
+  const c = S.ctx;
+  rebT = performance.now();
+  bad = tries = 0;
+  tryT = -9e9;
+  S.amb = amb ? 1 : 0;
+  if (med) (med.pause(), (med = null));
+  forget();
+  S.ctx = null;
+  try {
+    c && c.close().catch(() => {});
+  } catch {}
+  initAudio();
+  if (amb && S.onAmb) S.onAmb();
+}
 export function unlock() {
-  if (!S.ctx) return;
+  if (!S.ctx) {
+    if (IPHONE) ((S.gest = 1), initAudio());
+    return;
+  }
+  if (IPHONE && S.on && bad >= 3 && performance.now() - rebT > 4000) return rebuild(!S.amb);
   const ok = running();
   if (ok) tries = 0;
   if (ok && (!IPHONE || S.amb || !S.on || (med && !med.paused))) return;
@@ -90,21 +121,38 @@ document.addEventListener('visibilitychange', () => {
   tries = 0;
   if (!S.ctx) return;
   // back from another app: the call may be over, so try the full sound once more
-  if (S.amb) {
-    S.amb = 0;
-    session('playback');
-  }
   if (!running()) resume();
-  if (med && S.on) med.play().catch(() => {});
+  if (med && S.on && !S.amb) med.play().catch(() => {});
 });
 export const noise = () => S.noise;
 export async function initAudio() {
-  if (S.ctx) { unlock(); return; } session('playback'); const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = S.ctx = new A(); watch(); S.comp = c.createDynamicsCompressor(); S.comp.threshold.value = -14; S.comp.ratio.value = 5; S.comp.connect(c.destination); S.main = c.createGain(); S.main.gain.value = S.on ? .9 : 0; S.main.connect(S.comp);
+  if (S.ctx) { unlock(); return; } if (IPHONE && !S.gest) return; session(S.amb ? 'ambient' : 'playback'); const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = S.ctx = new A(); watch(); S.comp = c.createDynamicsCompressor(); S.comp.threshold.value = -14; S.comp.ratio.value = 5; S.comp.connect(c.destination); S.gen = (S.gen || 0) + 1; S.duk = c.createGain(); S.duk.connect(S.comp); S.main = c.createGain(); S.main.gain.value = S.on ? .9 : 0; S.main.connect(S.duk); voicePath(c);
   const n = c.sampleRate * 1.5, b = S.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const ir = c.createBuffer(2, c.sampleRate * .9, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } S.rev = c.createConvolver(); S.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .22; S.rev.connect(rg); rg.connect(S.main); c.resume(); unlock();
-  const [ab, ix] = await Promise.all([fetch('snd/s.mp3').then(r => r.arrayBuffer()), fetch('snd/s.json').then(r => r.json())]); S.idx = ix; S.buf = await new Promise((r, j) => { const p = c.decodeAudioData(ab, r, j); if (p && p.catch) p.catch(j); }).catch(() => null); ambience();
+  if (S.buf) { ambience(); return; } const [ab, ix] = await Promise.all([fetch('snd/s.mp3').then(r => r.arrayBuffer()), fetch('snd/s.json').then(r => r.json())]); S.idx = ix; S.buf = await new Promise((r, j) => { const p = c.decodeAudioData(ab, r, j); if (p && p.catch) p.catch(j); }).catch(() => null); ambience();
+}
+// speech has its own way out: made even, bright enough for a phone speaker, and never pressed down by the shots
+function voicePath(c) {
+  const v = (S.voice = c.createGain()),
+    h = c.createBiquadFilter(),
+    p = c.createBiquadFilter(),
+    k = c.createDynamicsCompressor(),
+    o = (S.vout = c.createGain());
+  v.gain.value = 2;
+  h.type = 'highpass';
+  h.frequency.value = 170;
+  p.type = 'peaking';
+  p.frequency.value = 2400;
+  p.gain.value = 5;
+  k.threshold.value = -24;
+  k.ratio.value = 6;
+  o.gain.value = S.on ? 0.95 : 0;
+  v.connect(h).connect(p).connect(k).connect(o).connect(c.destination);
+}
+export function duck(on) {
+  if (S.duk && !!on !== !!S.dk) S.duk.gain.setTargetAtTime((S.dk = on) ? 0.42 : 1, S.ctx.currentTime, 0.09);
 }
 export function menuMusic(on) { S.menu = on; }
-export function setSound(on) { S.on = on; try { localStorage.setItem('navoditkuS', on ? '1' : '0'); } catch { } if (!on && med) med.pause(); else if (on) unlock(); if (S.main) S.main.gain.setTargetAtTime(on ? .9 : 0, S.ctx.currentTime, .05); }
+export function setSound(on) { S.on = on; try { localStorage.setItem('navoditkuS', on ? '1' : '0'); } catch { } if (!on && med) med.pause(); else if (on) { if (IPHONE) { S.gest = 1; rebuild(0); } else unlock(); } if (S.vout) S.vout.gain.setTargetAtTime(on ? 0.95 : 0, S.ctx.currentTime, .05); if (S.main) S.main.gain.setTargetAtTime(on ? .9 : 0, S.ctx.currentTime, .05); }
 export function listener(x, z, yaw) { S.lx = x; S.lz = z; S.lyaw = yaw; }
 function place(vol, x, z) { const c = S.ctx, g = c.createGain(); let v = vol; if (x !== undefined && S.lx !== undefined) { const dx = x - S.lx, dz = z - S.lz, d = Math.hypot(dx, dz); v *= 1 / (1 + Math.max(0, d - 3) * .16); if (d > 90) v = 0; if (c.createStereoPanner) { const p = c.createStereoPanner(); const a = Math.atan2(dx, dz) - S.lyaw; p.pan.value = Math.max(-.8, Math.min(.8, -Math.sin(a) * Math.min(1, d / 6))); g.connect(p); p.connect(S.main); } else g.connect(S.main); } else g.connect(S.main); g.gain.value = v; return g; }
 // recorded sample
@@ -143,7 +191,7 @@ export function fx(n, o = {}) { if (!S.ctx || !S.on || S.ctx.state !== 'running'
 export function every(k, s) { const t = performance.now() / 1000; if ((S.cool[k] || 0) > t) return false; S.cool[k] = t + s; return true; }
 // continuous layers with a target volume
 const L = {}; export function layer(n, v, o = {}) { if (!S.buf) return; let l = L[n]; if (!l) { if (v < .01) return; l = L[n] = sample(o.s || n, { loop: true, vol: 0, rate: o.rate || 1 }); if (!l) { delete L[n]; return; } } l.g.gain.setTargetAtTime(v, S.ctx.currentTime, .25); if (o.rate) l.s.playbackRate.setTargetAtTime(o.rate, S.ctx.currentTime, .1); if (v < .005 && !l.off) { l.off = setTimeout(() => { try { l.s.stop(); } catch { } if (L[n] === l) delete L[n]; }, 1800); } else if (v >= .005 && l.off) { clearTimeout(l.off); l.off = 0; } }
-let night = false; export function ambience(n = night) { night = n; layer('ptaci', n ? 0 : .55); layer('cvrcci', n ? .5 : 0); layer('vitr', .10); }
+function forget() { for (const k in L) { clearTimeout(L[k].off); delete L[k]; } pee = null; mus = null; S.dk = 0; } let night = false; export function ambience(n = night) { night = n; layer('ptaci', n ? 0 : .55); layer('cvrcci', n ? .5 : 0); layer('vitr', .10); }
 // pee stream: filtered noise with a wobble
 let pee = null; export function stream(v) { if (!S.ctx || !S.on) return; if (!pee) { if (v <= 0) return; const c = S.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = S.noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2300; f.Q.value = .9; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(S.main); s.start(); pee = { s, f, g }; } pee.g.gain.setTargetAtTime(v * .22, S.ctx.currentTime, .06); pee.f.frequency.setTargetAtTime(1900 + Math.random() * 900, S.ctx.currentTime, .05); }
 // pub music: a tiny oom-pah band that only plays near the pub
