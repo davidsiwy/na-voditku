@@ -110,7 +110,7 @@ export default {
   id: 'stopa',
   order: 63,
   init(g) {
-    S = { l: [], k: null, m: null, d: null, sudy: new Map() };
+    S = { l: [], k: null, m: null, d: null, sudy: new Map(), g };
     g.stopa = { cil: () => S.d, S };
   },
   step(g, dt) {
@@ -143,6 +143,16 @@ export default {
           f = c.getWorldDirection(P);
         if (D < 14 || (D < 42 && ((n.pos.x - me.x) * f.x + (n.pos.z - me.z) * f.z) / D > 0.8 && g.zb.volno(me.x, me.z, n.pos.x, n.pos.z))) ((H.vid ||= {})[n.o.k] = 1), g.save();
       }
+    // a big one close by: the camera steps back, even more when he has you in his paws
+    if (every('stodst', 0.2)) {
+      let o = 0;
+      for (const n of g.npcs) {
+        if (n.type !== 'havet' || n.klid || !n.a || !HAVET[n.o.k].boss) continue;
+        const D = hyp(n.pos.x - me.x, n.pos.z - me.z);
+        if (D < 14) o = Math.max(o, D < 3 ? 4.2 : D < 7 ? 3 : 1.6);
+      }
+      g.odst = o;
+    }
     // something growls in the bushes and the dog knows about it
     let d = null,
       bd = 52;
@@ -191,6 +201,7 @@ export default {
   leave() {
     S.k = null;
     S.d = null;
+    S.g && (S.g.odst = 0);
     S.l = [];
     S.m && S.m.removeFromParent();
     S.m = null;

@@ -65,7 +65,7 @@ export const HAVET = {
   kocourak: { n: 'Kocour Domácí', b: 'jack', o: { collar: 0xd2281e, l: 1.4, h: 0.85, r: 0.46, hip: 0.4, hd: 3.3, sn: 0.3, ear: 'point', tail: 'thin', c: 0xd98a3a, belly: 0xf6ead6, mask: 0xf6ead6, earc: 0xb0662a, patch: 0xb0662a, eye: 1.4, leg: 0.09 }, hp: 1900, kc: 2200, v: 8, ai: 'skok', sk: 5.4, R: 3, rodi: 'kocour', zv: 'tr', boss: 1, trik: 'kral' },
   hrabac: { n: 'Hraboš Kombajn', b: 'jezevcik', o: { collar: null, l: 1.3, h: 0.5, r: 0.6, hip: 0.5, hd: 3.6, sn: 0.8, ear: 'fold', tail: 'thin', c: 0xa07a48, belly: 0xe8d6b4, mask: 0xa07a48, earc: 0xd9a48a, eye: 1.1, leg: 0.1 }, hp: 1900, kc: 2200, v: 8, ai: 'skok', sk: 2.8, R: 3, rodi: 'hrabos', zv: 'pisk', boss: 1, trik: 'usak' },
   rex: { n: 'Rex ze stavby', b: 'cane', o: { collar: 0xffb01f, l: 1.6, h: 1.0, r: 0.52, hip: 0.4, hd: 2.7, c: 0xc9a27a, belly: 0xf1e6d6, mask: 0x8a6a4a, chest: 0xf1e6d6, leg: 0.11 }, hp: 2100, kc: 2300, v: 9, ai: 'skok', sk: 3, R: 3, rodi: 'pitbul', zv: 'chro', boss: 1, trik: 'podani' },
-  medved: { n: 'Medvěd Grilmistr', b: 'cane', o: { collar: null, l: 2.0, h: 1.15, r: 1.0, hip: 0.85, hd: 4.2, sn: 0.95, ear: 'fold', tail: 'stub', c: 0x4a2f1c, belly: 0x6a4628, mask: 0x9a7048, earc: 0x3a2414, chest: 0x6a4628, eye: 0.7, leg: 0.2, neck: 0.4 }, hp: 3400, kc: 5000, v: 7.5, ai: 'skok', sk: 4, R: 4, rodi: 'vlk', zv: 'chro', boss: 1, trik: 'kozel' },
+  medved: { n: 'Medvěd Grilmistr', b: 'cane', o: { collar: null, l: 2.0, h: 1.15, r: 1.0, hip: 0.85, hd: 4.2, sn: 0.95, ear: 'fold', tail: 'stub', c: 0x4a2f1c, belly: 0x6a4628, mask: 0x9a7048, earc: 0x3a2414, chest: 0x6a4628, eye: 0.7, leg: 0.2, neck: 0.4 }, hp: 2400, kc: 5000, v: 7.5, ai: 'skok', sk: 4, R: 4, rodi: 'vlk', zv: 'chro', boss: 1, trik: 'kozel' },
   sef: { n: 'Kanec Bohouš', b: 'cane', o: { collar: null, kly: 1, srst: 0x140a08, l: 1.75, h: 0.95, r: 0.66, hip: 0.44, hd: 3.2, sn: 1.3, ear: 'point', tail: 'thin', c: 0x5a2a20, belly: 0x7a4030, mask: 0xb06a58, earc: 0x3a1a14, chest: 0x5a2a20, eye: 0.7, leg: 0.09, neck: 0.35 }, hp: 1500, kc: 450, v: 11, ai: 'beran', zv: 'chro', boss: 1 },
 };
 // packs by how many the pair has already beaten. Every seventh is a boss
@@ -261,7 +261,7 @@ function mozek(n, dt, g) {
   if (provaz(n, g, H)) return true;
   // stuck behind something: under the ground and out again next to you
   n.age = (n.age || 0) + dt;
-  if (n.age > 22 && !n.run) {
+  if (n.age > 22 && !n.run && !n.dm) {
     n.age = 0;
     const q = near(g, n.pos);
     const s = q && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) > 9 && g.spotNear(q, 5, 9);
@@ -291,6 +291,19 @@ function mozek(n, dt, g) {
     return true;
   }
   if (H.boss && g.triky && g.triky.krok(n, dt, H, e, d)) return true;
+  if (n.dm) {
+    // nobody shoots and nobody is near: back home to the grass
+    if (n.hp < (n.hpZ ?? n.hp)) n.zlT = g.time + 5;
+    n.hpZ = n.hp;
+    S.kdo = n.sm;
+    S.kdoT = g.time + 2;
+    if (g.time > n.zlT && !n.run && !n.sk && (hyp(e.pos.x - n.dm.x, e.pos.z - n.dm.z) > 14 || hyp(n.pos.x - n.dm.x, n.pos.z - n.dm.z) > 18)) {
+      n.klid = { ...n.dm, t: 9, go: { ...n.dm } };
+      n.hpK = n.hp;
+      n.dm = null;
+      return true;
+    }
+  }
   if (!H.boss && (n.ut > 0 || !smi(g, n, e))) {
     // bitten and back again, or waiting for its turn
     n.ut = Math.max(0, (n.ut || 0) - dt);
@@ -371,7 +384,8 @@ function laska(n, dt, g, e) {
 }
 function pase(n, dt, g, H) {
   const K = n.klid,
-    hr = H.boss ? 12 : PLACH[n.o.k] ? 0 : n.o.k === 'kanec' ? 4.5 : 3,
+    klidne = !H.boss && TED.id === 'vyhlidka', // there one pack at a time, the others watch
+    hr = H.boss ? 12 : PLACH[n.o.k] ? 0 : klidne ? ((S.kdoT > g.time && S.kdo !== n.sm) || hyp(n.pos.x - K.x, n.pos.z - K.z) > 8 ? 0 : 6) : n.o.k === 'kanec' ? 4.5 : 3,
     e = hr && near(g, n.pos, hr);
   if (e || n.hp < (n.hpK ?? n.hpM)) {
     n.hpK = n.hp;
@@ -383,11 +397,13 @@ function pase(n, dt, g, H) {
       g.send(m);
       g.cinkani.rev(m);
     }
+    if (klidne) ((n.dm = { x: K.x, z: K.z }), (n.zlT = g.time + 5));
     n.klid = null;
     n.wt = 0.3;
     if (PLACH[n.o.k]) n.utk = rnd(4, 7);
     for (const q of g.npcs)
-      if (q !== n && q.klid && !HAVET[q.o.k]?.boss && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 8) {
+      if (q !== n && q.klid && !HAVET[q.o.k]?.boss && (!klidne || q.sm === n.sm) && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 8) {
+        if (klidne) ((q.dm = { x: q.klid.x, z: q.klid.z }), (q.zlT = g.time + 5));
         if (PLACH[q.o.k]) q.utk = rnd(3, 6);
         else ((q.klid = null), (q.out = Math.random() * 0.5));
       }
@@ -400,7 +416,7 @@ function pase(n, dt, g, H) {
     if (!K.go && n.a) n.a.do(pick(['sniff', 'dig', 'sit', 'shake']), rnd(1, 2.5));
   }
   if (K.go && hyp(K.go.x - n.pos.x, K.go.z - n.pos.z) > 0.6) {
-    n.go(K.go.x, K.go.z, 1.3, dt, 0.3);
+    n.go(K.go.x, K.go.z, hyp(K.x - n.pos.x, K.z - n.pos.z) > 8 ? 5 : 1.3, dt, 0.3);
     posun(n, dt, g);
   } else n.v = 0;
   return true;
@@ -759,7 +775,7 @@ function smrt(g, m) {
     for (let i = 0; i < N; i++) {
       const a = i * 2.4,
         R = N > 1 ? 0.8 + (i % 4) * 0.7 : 0;
-      g.maso.loz(g, 'm' + m.i + '_' + i, X + m.vx * 0.12 + Math.sin(a) * R, Z + m.vz * 0.12 + Math.cos(a) * R, kc, H.boss ? 1.6 : 1);
+      g.maso.loz(g, 'm' + m.i + '_' + i, (n.konX ?? X) + m.vx * 0.12 + Math.sin(a) * R, (n.konZ ?? Z) + m.vz * 0.12 + Math.cos(a) * R, kc, H.boss ? 1.6 : 1);
     }
     if (H.boss) bum('kasa', null, 1);
   };
@@ -784,8 +800,9 @@ function smrt(g, m) {
   if (!H.boss) g.krev.utrhni(n, 'hlava', [m.vx * 0.8, 6.5, m.vz * 0.8]);
   g.maso.masakr(g, vh, m.vx, m.vz, 0.4);
   g.launch(n, m.vx * 1.4, Math.max(5, m.vy * 1.6), m.vz * 1.4, { quiet: 1, hold: 3 });
-  pak(g, H.boss ? 1.6 : 0.6, () => {
-    g.krev.roztrhej(n, m);
+  // fin: how long his own end takes (bosove/vyhlidka.js), celek: nothing is left of him to be torn
+  pak(g, H.boss ? H.fin || 1.6 : 0.6, () => {
+    if (!n.celek) g.krev.roztrhej(n, m);
     if (n.a) n.a.mesh.scale.setScalar(0.0001);
     konec(n.a && !H.boss ? n.pos.clone() : vh);
     if (g.simHost()) g.despawn(n);

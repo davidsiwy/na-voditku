@@ -145,7 +145,7 @@ function kus(g, o, v) {
   q.m.position.copy(o.C);
   q.m.rotation.set(0, 0, 0);
   q.m.scale.setScalar(1);
-  Object.assign(q, { t: 0, on: 1, lezi: 0, R: Math.min(0.5, o.R * 0.45), vx: v[0], vy: v[1], vz: v[2], w: new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), ws: rnd(6, 15) });
+  Object.assign(q, { maso: null, t: 0, on: 1, lezi: 0, R: Math.min(0.5, o.R * 0.45), vx: v[0], vy: v[1], vz: v[2], w: new T.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), ws: rnd(6, 15) });
   return q;
 }
 // ---------- tearing ----------
@@ -244,6 +244,29 @@ function strik(g, P, vx, vz, k) {
     const s = rnd(2, 9);
     g.parts.add(P.x, P.y, P.z, (vx / l) * s + rnd(-1.6, 1.6), rnd(1, 5.5), (vz / l) * s + rnd(-1.6, 1.6), { c: [rnd(0.35, 0.62), 0.015, 0.015], s: rnd(0.035, 0.11), d: rnd(0.7, 1.3), g: 11 });
   }
+}
+// HIS OWN LEG. Whoever is knocked out loses one. It lies there, it is meat like any other and the butcher buys it by weight.
+// A new one grows back in a while, nobody asks how.
+function noha(g, m) {
+  const t = g.teams.find(q => q.id === m.t),
+    e = t && (m.d ? t.dog : t.owner),
+    a = e && e.a;
+  if (!a || !a.rig || e.bezN) return;
+  const co = m.s ? 'LThigh' : 'RThigh',
+    o = a.ix[co] !== undefined && odrizni(a, co);
+  if (!o) return;
+  schovej(a, o.s);
+  e.bezN = { co, t: g.time + 14, s: o.s, a };
+  const id = 'noha_' + t.id + '_' + m.u,
+    w = Math.sin(m.u * 7) * 3,
+    q = kus(g, o, [w, 6.5, Math.cos(m.u * 7) * 3]);
+  q.maso = id;
+  q.x = m.x + Math.sin(m.u * 7) * 1.6;
+  q.z = m.z + Math.cos(m.u * 7) * 1.6;
+  S.st.push({ n: e, a, j: o.j, r: o.r, t: 0, y: m.u });
+  g.parts.burst(o.J, 26, [0.6, 0.02, 0.02], { v: 3.5, up: 4.5, s: 0.07 });
+  bum('krev', o.J, 1);
+  g.maso.loz(g, id, q.x, q.z, m.kc || 90, 0.001);
 }
 const zalij = (e, k) => (e.krv = Math.min(0.72, (e.krv || 0) + k));
 // drops on the glass, they run down and dry
@@ -354,6 +377,21 @@ export default {
       if (!u) continue;
       e.krv = Math.max(0, (e.krv || 0) - dt * 0.006);
       u.value = e.krv;
+      if (e.mine && !!e.x.ko !== !!e.koP) {
+        e.koP = !!e.x.ko;
+        if (e.koP && !g.room && !e.bezN) {
+          const m = { k: 'krev:noha', t: e.team.id, d: e.kind === 'dog' ? 1 : 0, s: Math.random() < 0.5 ? 1 : 0, u: Math.floor(Math.random() * 9999), kc: Math.max(8, Math.round(120 * 0.6 ** ((e.nohN = (e.nohN || 0) + 1) - 1))), /* the more legs, the cheaper: nobody gets rich on his friend */ x: Math.round(e.pos.x * 100) / 100, z: Math.round(e.pos.z * 100) / 100 };
+          g.send(m);
+          noha(g, m);
+        }
+      }
+      if (e.bezN && ((g.time > e.bezN.t && !e.x.ko) || e.bezN.a !== e.a)) {
+        const b = e.bezN;
+        e.bezN = null;
+        for (const i of b.s) b.a.rig.s[i].setScalar(1);
+        S.st = S.st.filter(q => q.n !== e);
+        if (b.a === e.a) (bum('krev', e.pos, 0.5), g.parts.burst(b.a.rig.wp[Math.min(...b.s)], 10, [0.6, 0.02, 0.02], { v: 2, up: 2, s: 0.05 }));
+      }
     }
     // pieces
     for (const q of S.p) {
@@ -378,6 +416,12 @@ export default {
           } else q.lezi = 1;
         }
         if (q.t < 1.4 && Math.random() < dt * 40) g.parts.add(p.x, p.y, p.z, rnd(-0.6, 0.6), 0.4, rnd(-0.6, 0.6), { c: [0.5, 0.015, 0.015], s: rnd(0.04, 0.09), d: 0.7, g: 9 });
+      }
+      if (q.maso) {
+        // meat: it stays until somebody takes it
+        if (q.lezi) ((p.x += (q.x - p.x) * Math.min(1, dt * 8)), (p.z += (q.z - p.z) * Math.min(1, dt * 8)), (p.y = g.W.height(p.x, p.z) + q.R));
+        if (!g.maso.M.m.has(q.maso)) ((q.on = 0), (q.m.visible = false), (q.maso = null));
+        continue;
       }
       if (q.t > 11) q.m.scale.setScalar(Math.max(0.001, 12 - q.t));
       if (q.t > 12) ((q.on = 0), (q.m.visible = false));
@@ -459,6 +503,7 @@ export default {
     S.iL.visible = k > 0;
     if (k) S.iL.instanceMatrix.needsUpdate = true;
   },
+  msg: { noha: (g, m) => noha(g, m) },
   leave() {
     for (const q of S.p) if (q) ((q.on = 0), (q.m.visible = false));
     S.st.length = 0;

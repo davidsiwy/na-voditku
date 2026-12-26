@@ -46,18 +46,19 @@ function mista(g) {
     }
   }
   // always some rats in front of the stall, they are the first thing anybody sees
-  X.push({ x: BASE.x + Math.sin(BASE.yaw) * 7.5, z: BASE.z + Math.cos(BASE.yaw) * 7.5, s: TED.id === 'park' ? { krysa: 4 } : ZONY[0].s[0], kdy: 0, n: [], prvni: 1 });
+  X.push({ x: BASE.x + Math.sin(BASE.yaw) * (TED.id === 'vyhlidka' ? 13 : 7.5), z: BASE.z + Math.cos(BASE.yaw) * (TED.id === 'vyhlidka' ? 13 : 7.5), s: TED.id === 'park' ? { krysa: 4 } : TED.id === 'vyhlidka' ? { hrabos: 2 } : ZONY[0].s[0], kdy: 0, n: [], prvni: 1 });
   B.X = X;
   B.H = H;
   // the lair: free ground near the middle of the place, never close to the stall
   B.D = ZONY.map((Z, i) => {
     const s = Z.lx ? { x: Z.lx, z: Z.lz } : Z;
     let b = { x: s.x, z: s.z };
-    out: for (let R = 0; R < 60; R += 4)
+    // first with room around, so that nobody fights with his back to a wall
+    out: for (const mezera of [10, 3]) for (let R = 0; R < (mezera > 3 ? 44 : 60); R += 4)
       for (let k = 0; k < 10; k++) {
         const x = s.x + Math.sin(k * 0.63) * R,
           z = s.z + Math.cos(k * 0.63) * R;
-        if (ok(x, z, 4) && hyp(x - BASE.x, z - BASE.z) > 42) {
+        if (g.W.dist(x, z) > mezera && ok(x, z, 4) && hyp(x - BASE.x, z - BASE.z) > 42) {
           b = { x, z };
           break out;
         }
@@ -93,11 +94,12 @@ const smecka = (g, k, x, z, r, klid) => {
   const l = [];
   for (const q in k)
     for (let i = 0; i < k[q]; i++) {
-      if (g.hony.pocet(g) >= CAP) return l;
+      if (g.hony.pocet(g) >= CAP) break;
       const a = Math.random() * 6.28,
         R = 0.8 + Math.random() * r;
       l.push(g.hony.dej(g, q, x + Math.sin(a) * R, z + Math.cos(a) * R, klid));
     }
+  for (const n of l) n && (n.sm = x + z); // one pack
   return l.filter(Boolean);
 };
 
@@ -295,7 +297,7 @@ export default {
         const l = zive(q.n);
         if (!l.length) {
           q.n = [];
-          q.kdy = g.time + (q.prvni ? 20 : TED.id === 'park' ? 170 : 300);
+          q.kdy = g.time + (q.prvni && TED.id !== 'vyhlidka' ? 20 : TED.id === 'park' ? 170 : 300);
         } else if (D > DAL && l.every(n => d(n.pos) > DAL - 8)) {
           l.forEach(n => g.despawn(n));
           q.n = [];

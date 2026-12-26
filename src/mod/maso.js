@@ -72,17 +72,28 @@ function vzal(g, o) {
   const b = maso(t);
   b.n++;
   b.kc += o.kc;
+  if (/^noha/.test(o.id)) (b.nohy ||= []).push(o.id.split('_')[1]);
   if (q) g.parts.burst(V3(q.x, g.W.height(q.x, q.z) + 0.4, q.z), 5, [1, 0.8, 0.5], { v: 1.4, up: 2.5, s: 0.04 });
   if (t === g.team0) {
     fx('mince', { vol: 0.35 });
     g.pop('+' + o.kc, V3(q ? q.x : t.owner.pos.x, (q ? g.W.height(q.x, q.z) : t.owner.pos.y) + 0.9, q ? q.z : t.owner.pos.z), '#ffd23e');
   }
 }
+// he has weighed stranger things today
+function rezniku(g, o, t, cizi) {
+  const v = g.npcs.filter(n => n.type === 'vendor' && n.a).sort((a, b) => hyp(a.pos.x - o.x, a.pos.z - o.z) - hyp(b.pos.x - o.x, b.pos.z - o.z))[0];
+  if (!v || hyp(v.pos.x - o.x, v.pos.z - o.z) > 8) return;
+  const L = cizi === String(t.id) ? ['Čerstvý. To beru.', 'Příště bez boty.', 'Druhou taky, nebo si ji necháte?'] : ['Hezký stehno. Koho je?', 'Vážím to i s botou.', 'On ji už nepotřebuje?'];
+  M.rz = ((M.rz ?? -1) + 1) % 3;
+  setTimeout(() => v.a && v.say?.(L[M.rz], { force: 1 }), 500);
+}
 function prodal(g, o) {
   const t = g.teams.find(q => q.id === o.t);
   if (!t) return;
-  const n = maso(t).n;
+  const n = maso(t).n,
+    noha = maso(t).nohy;
   t.maso = { n: 0, kc: 0 };
+  if (noha) rezniku(g, o, t, noha[0]);
   const p = t.owner.pos;
   for (let i = 0; i < Math.min(14, n); i++) M.let.push({ x: p.x, y: p.y + 1.2, z: p.z, X: o.x, Z: o.z, t: -i * 0.05 });
   bum('kasa', o, 0.9);

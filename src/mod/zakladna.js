@@ -319,6 +319,7 @@ export default {
       b.scale.setScalar(1.25 * vb);
       b.position.set(n.pos.x, g.W.height(n.pos.x, n.pos.z) + ((n.a.air || 0) + (n.air || 0) + (O.h || 0.8) + (O.r || 0.4) * 0.95) * vb, n.pos.z);
       b.rotation.set(0, n.yaw, Math.sin(g.time * 9 + n.i) * 0.09 * Math.min(1, n.v || 0));
+      n.bedna?.(b); // a boss who stands up carries it on his own back
       n.sudP = b.position;
     }
     for (const [n, b] of S.sud)

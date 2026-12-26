@@ -1011,7 +1011,7 @@ export class Game {
       } else t.fl = undefined;
     }
     c.t.lerp(tg, 1 - Math.exp(-dt * (this.snap ? 999 : 13)));
-    c.d = damp(c.d, D, this.snap ? 99 : 4, dt);
+    c.d = damp(c.d, D + (this.odst || 0), this.snap ? 99 : 4, dt); // odst: a boss needs room in the picture (mod/stopa.js)
     this.snap = 0;
     const cp = Math.cos(c.pitch),
       v = (this._v ||= V3());
