@@ -123,7 +123,8 @@ function dej(g, k, x, z, klid) {
   zrod(n);
   n.out = 0;
   n.x.f = sila0(x, z);
-  n.hp = n.hpM = HAVET[k].hp * n.x.f;
+  n.hp = n.hpM = zivoty(k, n.x.f);
+  oblec(n);
   n.x.hp = 1;
   if (klid) {
     n.klid = { x, z, t: 0 };
@@ -147,7 +148,8 @@ function ven(g, k, x, z, d = 0, w = 0) {
       n = g.spawn('havet', 'havet_' + k, x, z, { k });
     zrod(n);
     n.x.f = sila0(x, z);
-    n.hp = H.hp * n.x.f * (H.boss ? 1 + 0.6 * Math.max(0, g.teams.length - 1) : 1);
+    oblec(n);
+    n.hp = zivoty(k, n.x.f) * (H.boss ? 1 + 0.6 * Math.max(0, g.teams.length - 1) : 1);
     n.hpM = n.hp;
     n.st = 'idle';
     n.vl = w;
@@ -178,6 +180,11 @@ export function vlna(g, x, z, L) {
 }
 
 // ---------- brains, host only ----------
+// a boss is a trick to be found out, not a sack of health: far away he is only a little tougher
+const zivoty = (k, f) => HAVET[k].hp * (HAVET[k].boss ? 1 + (f - 1) * 0.3 : f);
+const oblec = n => {
+  if (!HAVET[n.o.k].boss && HAVET[n.o.k].ai !== 'nic' && HAVET[n.o.k].ai !== 'vrana' && !/^dvoj/.test(n.o.k) && Math.random() < 0.05) n.x.st = 1 + Math.floor(Math.random() * 5);
+};
 const zrod = n => {
   n.ov = mozek;
   n.ph = Math.random() * 9;
@@ -413,7 +420,7 @@ function skok(n, dt, g, H, e, d) {
       const m = { k: 'hony:dop', x: r2(n.pos.x), z: r2(n.pos.z) };
       g.send(m);
       dopad(g, m);
-      if (H.rodi && pocet(g) < 20) vyhrni(g, n.pos.x, n.pos.z, { [H.rodi]: 2 });
+      if (H.rodi && pocet(g) < 10 && (n.rodN = (n.rodN || 0) + 1) <= 3) vyhrni(g, n.pos.x, n.pos.z, { [H.rodi]: 2 });
     }
     const R = H.R || 0.95;
     for (const q of g.ents) {
@@ -669,7 +676,7 @@ function ublizit(g, m) {
         ublizit(g, { i: q.i, d: 55, vx: r2(Math.sin(a) * 8), vy: 5, vz: r2(Math.cos(a) * 8), t: m.t, a: 0, w: 0 });
       }
     }
-    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((n.x.f || 1) * cena(g, n.o.k) * (n.x.zl ? 8 : 1)), b: H.boss ? 1 : 0 };
+    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((n.x.f || 1) * cena(g, n.o.k) * (n.x.zl ? 8 : 1) * (n.x.st ? 4 : 1)), b: H.boss ? 1 : 0, s: n.x.st || 0 };
     g.send(q);
     return smrt(g, q);
   }
@@ -701,7 +708,8 @@ function smrt(g, m) {
     const D = g.md('hony');
     D.zab = (D.zab || 0) + 1;
     (D.kdo ||= {})[n.o.k] = (D.kdo[n.o.k] || 0) + 1;
-    if (k > 1 && !H.boss) g.pop('×' + k, V3(n.pos.x, n.pos.y + (n.a?.air || 0) + 1.3, n.pos.z), k > 3 ? '#ff5a3c' : '#ffd23e');
+    if (m.s) g.styl.chycen(n.o.k, m.s);
+    if (k > 1 && !H.boss) g.pop((m.a ? 'V LETU ' : '') + '×' + k, V3(n.pos.x, n.pos.y + (n.a?.air || 0) + 1.3, n.pos.z), k > 3 ? '#ff5a3c' : '#ffd23e');
   }
   const X = m.x ?? n.pos.x,
     Z = m.z ?? n.pos.z,

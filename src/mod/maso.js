@@ -101,6 +101,7 @@ function vysyp(g, o) {
 }
 // ---------- a crow (host): sees meat that nobody has taken, lands, takes it, flies away ----------
 function vranaAI(n, dt, g) {
+  if (n.x.vel) return g.ptak.ai(n, dt, g);
   const f = (n.f ||= { s: 0, t: 0 });
   f.t += dt;
   n.v = 0;
@@ -321,10 +322,10 @@ export default {
       n.a.air = n.al;
       m.position.set(n.pos.x, H(n.pos.x, n.pos.z) + n.al, n.pos.z);
       m.rotation.set(n.mrt ? g.time * 14 : 0, n.yaw, 0);
-      const f = n.al > 0.15 ? Math.sin(g.time * 17 + n.i) * 0.9 : 1.35;
+      const f = n.al > 0.15 ? Math.sin(g.time * (n.x.vel ? 9 : 17) + n.i) * 0.9 : 1.35;
       m.wing[0].rotation.z = f;
       m.wing[1].rotation.z = -f;
-      m.scale.setScalar(1.5);
+      m.scale.setScalar(n.x.vel ? 5 : 1.5);
       if (every('kra' + (n.i % 7), 3.5)) bum('kra', n.pos, 0.35);
     }
     for (const [n, m] of M.v)
@@ -337,7 +338,7 @@ export default {
     for (const n of g.npcs.filter(n => n.f && n.f.pryc)) g.despawn(n);
     if (!g.ui.game || (M.t -= dt) > 0 || g.ride) return;
     M.t = 1.1;
-    const v = g.npcs.filter(n => n.o && n.o.k === 'vrana' && !n.mrt);
+    const v = g.npcs.filter(n => n.o && n.o.k === 'vrana' && !n.x.vel && !n.mrt);
     if (v.length >= 3) return;
     const taken = v.map(n => n.f && n.f.id);
     for (const q of M.m.values()) {

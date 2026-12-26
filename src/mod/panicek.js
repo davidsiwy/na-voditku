@@ -26,6 +26,7 @@ const HLASKY = {
   podrak: ['Voda. Rychle. Voda.'],
   naslepo: ['Jsou všude!', 'Zavřu oči, ať je to fér!', 'K zemi, čoklíku!'],
   hod: ['Leť, čoklíku!', 'Vem si helmu!', 'Pozor, padá pes!'],
+  dupe: ['Je tam někdo?', 'Vylezte, vy zbabělci!', 'Hej! Tady nahoře je žízeň!'],
   napad: ['Mám nápad.', 'Hele, čoklíku, sleduj tohle.', 'Tohle bude dobrý.', 'Neboj, to vyjde.'],
   dik: ['No konečně!', 'Na zdraví, čoklíku!', 'Ty mi rozumíš.'],
   kachna: ['Kachna!', 'Sleduj tohle.', 'Letadlo! Ne, kachna.'],
@@ -35,9 +36,13 @@ const HLASKY = {
   dolu: ['Já chtěl ještě kolo.', 'Děkuju, tady vystoupím.'],
 };
 let S;
+// every line only once in an evening, then he is silent and only does it: a repeated joke is no joke
 const rekni = (g, e, k) => {
-  const l = HLASKY[k].filter(q => q !== S.posl);
-  g.bubble(e, (S.posl = pick(l)), { force: 1 });
+  const l = HLASKY[k].filter(q => !(S.rek ||= {})[q]);
+  if (!l.length) return;
+  const v = pick(l);
+  S.rek[v] = 1;
+  g.bubble(e, v, { force: 1 });
 };
 const je = g => g.team0.owner.ctl === 'bot' && g.team0.owner.mine && g.team0.dog.ctl === 'me';
 const GUNS = ['parkomat', 'okurkovnice', 'knedlomet', 'utopenec'];
@@ -58,7 +63,7 @@ const nejblizsi = (g, e, R) => {
   let b = null,
     bd = R;
   for (const n of g.npcs) {
-    if (!zije(n) || n.type !== 'havet' || n.klid || n.o.k === 'vrana') continue;
+    if (!zije(n) || n.type !== 'havet' || n.klid || (n.o.k === 'vrana' && !n.x.vel)) continue;
     const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) - (HAVET[n.o.k].boss ? 4 : 0);
     if (d < bd) ((bd = d), (b = n));
   }
@@ -256,6 +261,10 @@ export default {
         g.decals.add(m.x, m.z, m.R * 0.9, [0.08, 0.07, 0.06], 0.6, 40);
         g.shake(Math.max(0, 1.1 - g.me.dist({ pos: P }) / 30), g.me);
       },
+      dup(m) {
+        if (!g.simHost() || g.hony.pocet(g) > 12) return;
+        g.hony.vyhrni(g, m.x, m.z, g.biomy.zona(m.x, m.z).s[0]);
+      },
       str(m) {
         const e = g.teams.find(q => q.id === m.t)?.owner;
         if (!e || !e.a) return;
@@ -441,7 +450,7 @@ export default {
       if (S.nu) konecNudy(g, e);
       S.kdy = g.time + 7;
       // nobody tells him what to do and an idea has been waiting for a while
-      if (g.time > (S.np || 0) + 7 && !drzi && every('sam', 1) && Math.random() < 0.16) return kousek(g, e, n);
+      if (g.time > (S.np || 0) + 7 && !drzi && g.time > (S.samT || 0) && ((S.samT = g.time + 1), Math.random() < 0.2)) return kousek(g, e, n);
       const l = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z),
         R = HAVET[n.o?.k]?.boss ? 11 : 8,
         w = Math.atan2(e.pos.x - n.pos.x, e.pos.z - n.pos.z) + 0.5;
@@ -449,7 +458,7 @@ export default {
       else if (l < 4.2 || HAVET[n.o?.k]?.boss) g.steer(e, n.pos.x + Math.sin(w) * R, n.pos.z + Math.cos(w) * R, 0.9, dt, l < 4.2, 0.8);
       else e.in.m = 0;
       // on his own he shoots lazily, on command or angry as fast as the gun can
-      if (l < 22 && every('pstr', S.n || zur || drzi ? 0.08 : 0.55)) {
+      if (l < 22 && g.time > (S.strel || 0) && (S.strel = g.time + (S.n || zur || drzi ? 0.08 : 0.55))) {
         if (e.in.m < 0.1) e.yaw = Math.atan2(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
         pal(g, e, n);
       }
@@ -491,6 +500,24 @@ export default {
         setTimeout(() => !S.ks && zije(c) && je(g) && kousek(g, e, c), 1300);
         return true;
       }
+      if (!cekam() && Math.random() < 0.75) {
+        // nobody around? He stamps on the ground until somebody comes to complain
+        rekni(g, e, 'dupe');
+        e.a.do?.('hod', 0.4);
+        S.kdy = g.time + 9;
+        const y = g.cam.yaw + (Math.random() - 0.5) * 1.6;
+        for (let r = 10; r > 5; r -= 1) {
+          const x = r2(e.pos.x + Math.sin(y) * r),
+            z = r2(e.pos.z + Math.cos(y) * r);
+          if (g.W.dist(x, z) < 2 || g.W.near(x, z, 1, []).length) continue;
+          for (let i = 0; i < 3; i++) setTimeout(() => (bum('zem', e.pos, 0.6), g.shake(0.2, g.me), g.parts.dust(e.pos.x, e.pos.z, 8)), i * 330);
+          const m = { k: 'panicek:dup', x, z };
+          g.send(m);
+          setTimeout(() => g.panicek.dup(m), 1100);
+          break;
+        }
+        return true;
+      }
       const l = Object.keys(NUDA).filter(k => k !== S.pred);
       S.nu = { k: (S.pred = pick(l)), t: 0 };
       if (NUDA[S.nu.k].x) e.x.an = NUDA[S.nu.k].x;
@@ -529,6 +556,7 @@ export default {
   },
   msg: {
     toc: (g, m) => g.panicek.toc(m),
+    dup: (g, m) => g.panicek.dup(m),
     rod: (g, m) => g.panicek.rod(m),
     bum: (g, m) => g.panicek.bum(m),
     str: (g, m) => g.panicek.str(m),

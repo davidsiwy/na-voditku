@@ -143,9 +143,9 @@ export function core(g) {
       if (n === e || !n.a || n.mrt || n.x.pryc || n.team?.hid) return;
       const D = n.def && n.def.o,
         q = !!n.quad || n.type === 'havet' || n.kind === 'dog',
-        h = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.6 : n.o?.k === 'vrana' ? 0.7 : q ? (D && D.h ? D.h + (D.r || 0.1) * 1.5 : 0.95 * (n.a.size || 1)) : n.down > 0 ? 0.5 : 1.8,
+        h = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.6 : n.o?.k === 'vrana' ? (n.x.vel ? 2.2 : 0.7) : q ? (D && D.h ? D.h + (D.r || 0.1) * 1.5 : 0.95 * (n.a.size || 1)) : n.down > 0 ? 0.5 : 1.8,
         l = D && D.l ? D.l : q ? 0.6 : 0,
-        r0 = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.3 : n.o?.k === 'vrana' ? 0.5 : q ? Math.max(0.2, D && D.r ? D.r * 1.35 : 0.3) : 0.32,
+        r0 = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.3 : n.o?.k === 'vrana' ? (n.x.vel ? 1.3 : 0.5) : q ? Math.max(0.2, D && D.r ? D.r * 1.35 : 0.3) : 0.32,
         y = n.pos.y + (n.air || 0) + (n.a.air || 0);
       for (const k of q && l > 0.5 ? KDE : [0]) {
         const x = n.pos.x + Math.sin(n.yaw) * l * k,
