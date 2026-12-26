@@ -245,7 +245,7 @@ function strik(g, P, vx, vz, k) {
     g.parts.add(P.x, P.y, P.z, (vx / l) * s + rnd(-1.6, 1.6), rnd(1, 5.5), (vz / l) * s + rnd(-1.6, 1.6), { c: [rnd(0.35, 0.62), 0.015, 0.015], s: rnd(0.035, 0.11), d: rnd(0.7, 1.3), g: 11 });
   }
 }
-const zalij = (e, k) => (e.krv = Math.min(0.95, (e.krv || 0) + k));
+const zalij = (e, k) => (e.krv = Math.min(0.72, (e.krv || 0) + k));
 // drops on the glass, they run down and dry
 function sklo(g, k) {
   if (!g.ui.game || g.paused) return;
