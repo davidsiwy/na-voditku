@@ -123,7 +123,9 @@ export default {
     // where to go: whoever still has something of ours, the stall and the plank. Nothing else is on the maps
     g.cile = p => {
       const D = g.md('hony').bos || {},
-        B = (g.biomy.B.D || []).filter(d => !D[d.Z.b]).map(d => ({ x: d.x, z: d.z, i: (TED.b.find(q => q[0] === d.Z.b) || [0, '❓'])[1], c: '#d2281e', name: d.Z.n, d: hyp(d.x - p.x, d.z - p.z) }));
+        V = g.md('hony').vid || {},
+        B = (g.biomy.B.D || []).filter(d => !D[d.Z.b] && V[d.Z.b]) // only those he has met
+         .map(d => ({ x: d.x, z: d.z, i: (TED.b.find(q => q[0] === d.Z.b) || [0, '❓'])[1], c: '#d2281e', name: d.Z.n, d: hyp(d.x - p.x, d.z - p.z) }));
       B.sort((a, b) => a.d - b.d);
       const l = [...B, { x: BASE.x, z: BASE.z, i: '🍖', c: '#fff3d6', name: TED.krám, doma: 1 }];
       if (S.pl && S.G) l.push({ x: S.x, z: S.z, i: OSTROVY[CESTY[TED.id][0]].i, c: '#1d3f3c', name: OSTROVY[CESTY[TED.id][0]].n });

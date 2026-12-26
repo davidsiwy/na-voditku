@@ -186,11 +186,10 @@ function balony(g, dt) {
       d.m = null;
       continue;
     }
-    // The next one is always seen: drawn a few metres in front of the eye in the right direction and size, so that neither haze, nor blur,
-    // nor a tree can take it away. The others wait until you are near them.
+    // seen only by whoever is already in his part of the park, nobody is led there from far away
     const c = g.gfx.cam.position,
       r = hyp(c.x - d.x, c.z - d.z),
-      ten = g.stopa && g.stopa.cil() === d,
+      ten = false,
       y0 = g.W.height(d.x, d.z),
       R = ten ? Math.min(r, 4) : r,
       k = R / (r || 1),
@@ -200,7 +199,7 @@ function balony(g, dt) {
       z = c.z + (d.z - c.z) * k,
       s = vel * k,
       h = c.y + Math.tan(Math.min(1.2, el)) * R - y0;
-    d.m.visible = ten || r < 90;
+    d.m.visible = r < 62;
     d.m.position.set(x, y0 + h, z);
     d.m.scale.setScalar(s);
     d.m.rotation.set(0, Math.atan2(c.x - x, c.z - z), Math.sin(g.time * 0.6 + d.x) * 0.1);

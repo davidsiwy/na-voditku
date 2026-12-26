@@ -1,70 +1,44 @@
-// WHERE TO GO, without a word and without an arrow: whoever stole it spilled it. A trail of foam runs from the stall to the lair of the next
-// thief, the dog's nose points there and the very first thief runs away with the barrel in front of your eyes.
+// SIGNS, NOT DIRECTIONS. The creator: "you must not lead him to the next boss, he has to come to it himself, as in How to Fish".
+// The very first thief runs away with the barrel in front of your eyes and spills it, so everybody learns what spilled foam means.
+// The others are found by whoever looks around: splashes near the lair, more of them the closer you are, a growl from the bushes, a dog
+// who suddenly stares somewhere. On the map a thief appears only after he has been seen (md('hony').vid).
 import * as T from 'three';
 import { V3, wrap } from '../actors.js';
 import { toGeo, lin } from '../lp.js';
 import { flat } from '../zbrane/modely.js';
 import { BASE } from '../game.js';
-import { ZONY, TED } from '../ostrovy.js';
+import { TED } from '../ostrovy.js';
+import { rng } from '../lp.js';
 import { HAVET } from './hony.js';
 import { bum } from '../hony/zvuk.js';
-import { fx } from '../audio.js';
+import { fx, every } from '../audio.js';
 const hyp = Math.hypot,
-  MAX = 260,
+  MAX = 320,
   M = new T.Matrix4(),
   Q = new T.Quaternion(),
   UP = new T.Vector3(0, 1, 0),
   P = new T.Vector3(),
   R = new T.Vector3();
 let S;
-// the next one in the order of the island, not the nearest: each is a bit tougher than the one before
-const dalsi = g => {
+const skvrna = (g, x, z, i) => S.l.push({ x, z, r: 0.15 + ((i * 7) % 5) * 0.05, y: g.W.height(x, z) });
+function skvrny(g) {
   const D = g.md('hony').bos || {},
-    l = g.biomy.B.D || [];
-  return l.find(d => !D[d.Z.b]) || null;
-};
-// along the paths where it pays, straight over the grass where it does not
-function cesta(g, a, b) {
-  const W = g.W,
-    p = [a];
-  if (volno(W, a, b)) return [a, b];
-  const r = W.route(W.nearest(a.x, a.z), W.nearest(b.x, b.z)).map(i => W.nodes[i]);
-  for (let i = 0; i < r.length; ) {
-    // the farthest node that can be seen from here
-    let j = i;
-    for (let k = i; k < r.length; k++) if (volno(W, p[p.length - 1], r[k])) j = k;
-    p.push({ x: r[j].x, z: r[j].z });
-    if (volno(W, r[j], b)) break;
-    i = j + 1;
-  }
-  p.push(b);
-  return p;
-}
-const volno = (W, a, b) => {
-  const l = hyp(b.x - a.x, b.z - a.z);
-  for (let s = 1; s < l; s += 1.5) if (W.dist(a.x + ((b.x - a.x) * s) / l, a.z + ((b.z - a.z) * s) / l) < 0.9) return false;
-  return true;
-};
-function poloz(g, a, d) {
+    r = rng(5);
   S.l = [];
-  const p = cesta(g, a, d);
-  let zb = 3;
-  for (let i = 1; i < p.length; i++) {
-    const u = p[i - 1],
-      v = p[i],
-      l = hyp(v.x - u.x, v.z - u.z) || 1;
-    let s = zb;
-    for (; s < l && S.l.length < MAX; s += 1.9) {
-      const w = Math.sin(S.l.length * 0.55) * 0.55,
-        x = u.x + ((v.x - u.x) * s) / l + ((v.z - u.z) / l) * w,
-        z = u.z + ((v.z - u.z) * s) / l - ((v.x - u.x) / l) * w;
-      if (hyp(x - d.x, z - d.z) < 5) continue;
-      S.l.push({ x, z, r: 0.16 + ((S.l.length * 7) % 5) * 0.055, y: g.W.height(x, z) });
+  for (const d of g.biomy.B.D) {
+    if (D[d.Z.b]) continue;
+    // three of the ways he comes home by, broken off after some forty metres
+    const a0 = r() * 6.28;
+    for (let k = 0; k < 3; k++) {
+      const a = a0 + k * 2.1 + r() * 0.7;
+      for (let s = 7, i = 0; s < 42 && S.l.length < MAX; s += 1.6 + s * 0.09 + r() * 1.5, i++) {
+        const w = a + Math.sin(s * 0.16 + k) * 0.22,
+          x = d.x + Math.sin(w) * s,
+          z = d.z + Math.cos(w) * s;
+        if (g.W.dist(x, z) > 0.6) skvrna(g, x, z, i);
+      }
     }
-    zb = s - l;
   }
-  S.t = 0;
-  S.n = -1;
 }
 const kapka = () =>
   toGeo(q => {
@@ -136,8 +110,8 @@ export default {
   id: 'stopa',
   order: 63,
   init(g) {
-    S = { l: [], n: -1, t: 0, k: null, m: null, sudy: new Map() };
-    g.stopa = { cil: () => S.k && S.d, S };
+    S = { l: [], k: null, m: null, d: null, sudy: new Map() };
+    g.stopa = { cil: () => S.d, S };
   },
   step(g, dt) {
     if (!g.ui.game || g.ride || g.room || !g.isle || !g.biomy.B.D) return;
@@ -146,51 +120,38 @@ export default {
       S.start = 1;
       if (TED.id === 'park' && !H.zab && !Object.keys(H.bos || {}).length) kradez(g);
     }
-    const d = dalsi(g),
-      k = d ? TED.id + d.Z.b : '';
+    // splashes around those who still have something
+    const k = TED.id + Object.keys(H.bos || {}).length;
     if (k !== S.k) {
-      const prvni = S.k === null;
       S.k = k;
-      S.d = d;
-      S.n = -1;
-      S.l = [];
-      if (d) {
-        // from the stall at the beginning, later from where the last one fell
-        const o = prvni || !g.me ? BASE : g.me.pos;
-        poloz(g, { x: o.x, z: o.z }, d);
-        if (prvni) S.t = 99;
-        else S.ceka = g.time + 2.6;
-      }
-    }
-    if (S.ceka && g.time > S.ceka) {
-      // the next one lets himself be heard
-      S.ceka = 0;
-      S.t = 0;
-      const e = g.me.pos,
-        l = hyp(d.x - e.x, d.z - e.z) || 1;
-      bum(HAVET[d.Z.b].zv, V3(e.x + ((d.x - e.x) / l) * 9, e.y, e.z + ((d.z - e.z) / l) * 9), 1.4);
-    }
-    if (!S.m && S.l.length) {
-      S.m = new T.InstancedMesh(kapka(), flat(), MAX);
+      skvrny(g);
+      S.m ||= new T.InstancedMesh(kapka(), flat(), MAX);
       S.m.frustumCulled = false;
       S.m.castShadow = false;
+      S.l.forEach((q, i) => S.m.setMatrixAt(i, M.compose(P.set(q.x, q.y + 0.02, q.z), Q.setFromAxisAngle(UP, i * 1.7), R.setScalar(q.r * 1.7))));
+      S.m.count = S.l.length;
+      S.m.instanceMatrix.needsUpdate = true;
       (g.isle || g.scene).add(S.m);
     }
-    if (S.m) {
-      // it runs ahead of him when it is new
-      S.t += dt;
-      const n = S.ceka ? 0 : Math.min(S.l.length, Math.floor(S.t * 26));
-      if (n !== S.n) {
-        for (let i = Math.max(0, S.n); i < n; i++) {
-          const q = S.l[i];
-          M.compose(P.set(q.x, q.y + 0.02, q.z), Q.setFromAxisAngle(UP, i * 1.7), R.set(q.r * 1.7, q.r * 1.7, q.r * 1.7));
-          S.m.setMatrixAt(i, M);
-        }
-        S.m.instanceMatrix.needsUpdate = true;
-        S.m.count = n;
-        S.n = n;
+    // whoever has been seen is known
+    const me = g.me.pos,
+      c = g.gfx.cam;
+    if (every('stvid', 0.4))
+      for (const n of g.npcs) {
+        if (n.type !== 'havet' || !HAVET[n.o.k].boss || !n.a || (H.vid && H.vid[n.o.k])) continue;
+        const D = hyp(n.pos.x - me.x, n.pos.z - me.z),
+          f = c.getWorldDirection(P);
+        if (D < 14 || (D < 42 && ((n.pos.x - me.x) * f.x + (n.pos.z - me.z) * f.z) / D > 0.8 && g.zb.volno(me.x, me.z, n.pos.x, n.pos.z))) ((H.vid ||= {})[n.o.k] = 1), g.save();
       }
+    // something growls in the bushes and the dog knows about it
+    let d = null,
+      bd = 52;
+    for (const q of g.biomy.B.D) {
+      const D = hyp(q.x - me.x, q.z - me.z);
+      if (D < bd && !(H.bos || {})[q.Z.b]) ((bd = D), (d = q));
     }
+    S.d = d;
+    if (d && bd > 16 && every('stbruc', 11)) bum(HAVET[d.Z.b].zv, V3(me.x + ((d.x - me.x) / bd) * 14, g.me.pos.y, me.z + ((d.z - me.z) / bd) * 14), 0.55);
     // the barrel on his back
     for (const n of g.npcs) {
       if (n.type !== 'havet' || !n.x.sud || !n.a) continue;
@@ -205,6 +166,15 @@ export default {
       const o = HAVET[n.o.k].o;
       m.position.set(n.pos.x, n.pos.y + o.h + o.r + 0.42 + Math.abs(Math.sin(g.time * 9)) * 0.12 * Math.min(1, n.v), n.pos.z);
       m.rotation.set(Math.sin(g.time * 9) * 0.12, n.yaw, 0);
+      if (n.v > 2 && S.l.length < MAX && hyp(n.pos.x - (S.px || 0), n.pos.z - (S.pz || 0)) > 2) {
+        S.px = n.pos.x;
+        S.pz = n.pos.z;
+        skvrna(g, n.pos.x, n.pos.z, S.l.length);
+        const q = S.l[S.l.length - 1];
+        S.m.setMatrixAt(S.l.length - 1, M.compose(P.set(q.x, q.y + 0.02, q.z), Q.setFromAxisAngle(UP, S.l.length), R.setScalar(q.r * 1.7)));
+        S.m.count = S.l.length;
+        S.m.instanceMatrix.needsUpdate = true;
+      }
       if (n.v > 2 && Math.random() < dt * 22) g.parts.add(n.pos.x, n.pos.y + 1.3, n.pos.z, (Math.random() - 0.5) * 1.6, 1.4, (Math.random() - 0.5) * 1.6, { c: [1, 0.93, 0.7], s: 0.13, d: 0.8, g: 6 });
     }
     for (const [n, m] of S.sudy)
@@ -222,7 +192,6 @@ export default {
     S.k = null;
     S.d = null;
     S.l = [];
-    S.n = -1;
     S.m && S.m.removeFromParent();
     S.m = null;
     for (const m of S.sudy.values()) m.removeFromParent();
