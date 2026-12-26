@@ -24,6 +24,16 @@ export const HAVET = {
   krysa: { n: 'Krysa', b: 'jezevcik', o: { collar: null, l: 0.34, h: 0.1, r: 0.07, hip: 0.075, hd: 0.62, sn: 1.3, ear: 'fold', tail: 'thin', c: 0x6b6560, belly: 0xa89a90, mask: 0x7d746c, earc: 0xd98a80, eye: 0.8, leg: 0.018 }, hp: 8, kc: 6, v: 7.2, ai: 'kous', zv: 'pisk' },
   kanec: { n: 'Kanec', b: 'cane', o: { collar: null, kly: 1, l: 0.95, h: 0.5, r: 0.33, hip: 0.22, hd: 1.75, sn: 1.25, ear: 'point', tail: 'thin', c: 0x3d2f26, belly: 0x55433a, mask: 0x8a5f52, earc: 0x2a201a, chest: 0x3d2f26, eye: 0.6, leg: 0.05, neck: 0.35 }, hp: 90, kc: 90, v: 9.5, ai: 'beran', zv: 'chro' },
   koza: { n: 'Koza', b: 'pudl', o: { collar: null, rohy: 1, l: 0.58, h: 0.5, r: 0.17, hip: 0.14, hd: 1.0, sn: 1.15, ear: 'flop', tail: 'up', c: 0xe8e4da, belly: 0xf4f2ec, mask: 0xd6cfc0, earc: 0xc9bda8, puff: 0, leg: 0.032 }, hp: 34, kc: 35, v: 8, ai: 'beran', zv: 'mek' },
+  jezevec: { n: 'Jezevčík', b: 'jezevcik', o: { collar: null, l: 0.72, h: 0.13, c: 0x8a4a22, belly: 0xb87440 }, hp: 14, kc: 10, v: 6.9, ai: 'kous', zv: 'pisk' },
+  vlk: { n: 'Vlk', b: 'vlcak', o: { collar: null, c: 0x70757c, belly: 0xb9bcc0, mask: 0x4a4e55, saddle: 0x4a4e55, earc: 0x3a3d43 }, hp: 28, kc: 26, v: 7.6, ai: 'kous', zv: 'chro' },
+  zajda: { n: 'Zajíc', b: 'jack', o: { collar: null, l: 0.24, h: 0.16, r: 0.085, hip: 0.105, hd: 0.8, sn: 0.42, ear: 'hare', tail: 'stub', c: 0x9a774e, belly: 0xeadfc9, mask: 0xa8855a, earc: 0x8a6842, patch: null, eye: 1.5, leg: 0.024, neck: 0.5 }, hp: 12, kc: 14, v: 6, ai: 'skok', sk: 1.3, zv: 'pisk' },
+  hnizdo: { n: 'Hnízdo', b: 'mops', o: { seed: 5 }, hp: 170, kc: 120, v: 0, ai: 'nic', zv: 'zem' },
+  mopsak: { n: 'Pan Mops', b: 'mops', o: { l: 1.5, h: 0.8, r: 0.62, hip: 0.55, hd: 3.9, leg: 0.12 }, hp: 1100, kc: 1800, v: 6, ai: 'skok', sk: 4.2, R: 3.2, rodi: 'mops', zv: 'chro', boss: 1 },
+  usak: { n: 'Ušák', b: 'jack', o: { collar: null, l: 1.0, h: 0.8, r: 0.45, hip: 0.6, hd: 3.4, sn: 0.42, ear: 'hare', tail: 'stub', c: 0xd8d2c6, belly: 0xffffff, mask: 0xd8d2c6, earc: 0xd99a94, patch: null, eye: 1.3, leg: 0.11, neck: 0.5 }, hp: 900, kc: 1500, v: 8, ai: 'skok', sk: 6.5, R: 3, rodi: 'zajda', zv: 'pisk', boss: 1 },
+  vlak: { n: 'Jezevčík Vlak', b: 'jezevcik', o: { l: 5.2, h: 0.5, r: 0.42, hip: 0.4, hd: 2.6, leg: 0.1, c: 0x7a3d1a, belly: 0xb87440 }, hp: 1000, kc: 1500, v: 12, ai: 'beran', zv: 'pisk', boss: 1 },
+  kozel: { n: 'Kozel Karel', b: 'pudl', o: { collar: null, rohy: 1, l: 1.3, h: 1.0, r: 0.45, hip: 0.36, hd: 2.7, sn: 1.15, ear: 'flop', tail: 'up', c: 0x3a3634, belly: 0x5a5450, mask: 0x2c2826, earc: 0x2c2826, puff: 0, leg: 0.085 }, hp: 900, kc: 1400, v: 12.5, ai: 'beran', zv: 'mek', boss: 1 },
+  vlcice: { n: 'Vlčice Věra', b: 'vlcak', o: { l: 1.6, h: 1.1, r: 0.45, hip: 0.36, hd: 2.7, c: 0x8d929a, belly: 0xe8eaec, mask: 0x3a3d43, saddle: 0x3a3d43, leg: 0.09 }, hp: 950, kc: 1600, v: 9, ai: 'skok', sk: 2.6, R: 2.6, rodi: 'vlk', zv: 'chro', boss: 1 },
+  kral: { n: 'Krysí král', b: 'jezevcik', o: { l: 1.5, h: 0.5, r: 0.46, hip: 0.5, hd: 3.4, sn: 1.3, ear: 'fold', tail: 'thin', collar: 0xf2c21c, c: 0x4c4744, belly: 0x8a7d74, mask: 0x5d5550, earc: 0xd98a80, eye: 0.8, leg: 0.08 }, hp: 1000, kc: 1700, v: 7, ai: 'skok', sk: 2.2, R: 2.6, rodi: 'krysa', zv: 'pisk', boss: 1 },
   sef: { n: 'Kanec Bohouš', b: 'cane', o: { collar: null, kly: 1, srst: 0x140a08, l: 1.75, h: 0.95, r: 0.66, hip: 0.44, hd: 3.2, sn: 1.3, ear: 'point', tail: 'thin', c: 0x5a2a20, belly: 0x7a4030, mask: 0xb06a58, earc: 0x3a1a14, chest: 0x5a2a20, eye: 0.7, leg: 0.09, neck: 0.35 }, hp: 900, kc: 1500, v: 11, ai: 'beran', zv: 'chro', boss: 1 },
 };
 // packs by how many the pair has already beaten. Every seventh is a boss
@@ -34,14 +44,14 @@ const VLNY = [
   { mops: 5, krysa: 3 },
   { kanec: 1, krysa: 4 },
   { mops: 8 },
-  { sef: 1 },
+  { mops: 6, krysa: 4 },
   { koza: 4 },
   { kanec: 2, mops: 4 },
   { krysa: 14 },
   { kanec: 2, koza: 3 },
   { mops: 12 },
   { kanec: 4 },
-  { sef: 1, krysa: 8 },
+  { kanec: 2, krysa: 8 },
 ];
 
 let S;
@@ -69,7 +79,27 @@ function hole(g, x, z, big) {
   bum('zem', P, big ? 1 : 0.6);
 }
 // one animal jumps out of the ground
-function ven(g, k, x, z, d = 0) {
+// without the bursting out: it simply stands there. klid = it minds its own business until you come near
+function dej(g, k, x, z, klid) {
+  if (g.W.dist(x, z) < 0.6) return null;
+  const n = g.spawn('havet', 'havet_' + k, x, z, { k });
+  zrod(n);
+  n.out = 0;
+  n.hp = n.hpM = HAVET[k].hp;
+  n.x.hp = 1;
+  if (klid) n.klid = { x, z, t: 0 };
+  return n;
+}
+function vyhrni(g, x, z, L, d = 0) {
+  let j = 0;
+  for (const k in L)
+    for (let q = 0; q < L[k]; q++) {
+      const a = Math.random() * 6.28,
+        r = HAVET[k].boss ? 0 : 1.8 + Math.random();
+      ven(g, k, x + Math.sin(a) * r, z + Math.cos(a) * r, d + j++ * 0.12);
+    }
+}
+function ven(g, k, x, z, d = 0, w = 0) {
   pak(g, d, () => {
     if (!g.simHost() || g.W.dist(x, z) < 0.6) return;
     const H = HAVET[k],
@@ -78,6 +108,7 @@ function ven(g, k, x, z, d = 0) {
     n.hp = H.hp * (H.boss ? 1 + 0.6 * Math.max(0, g.teams.length - 1) : 1);
     n.hpM = n.hp;
     n.st = 'idle';
+    n.vl = w;
     n.x.hp = 1;
     hole(g, x, z, H.boss);
     g.send({ k: 'hony:d', x: r2(x), z: r2(z), b: H.boss ? 1 : 0, s: k });
@@ -99,7 +130,7 @@ export function vlna(g, x, z, L) {
     for (let q = 0; q < L[k] && j < free; q++) {
       const a = Math.random() * 6.28,
         r = HAVET[k].boss ? 0 : rnd(0.6, 3.4);
-      ven(g, k, x + Math.sin(a) * r, z + Math.cos(a) * r, j++ * 0.13);
+      ven(g, k, x + Math.sin(a) * r, z + Math.cos(a) * r, j++ * 0.13, 1);
     }
   if (L === VLNY[i < VLNY.length ? i : 7 + ((i - 7) % 7)]) S.bezi = 1;
 }
@@ -162,7 +193,9 @@ function mozek(n, dt, g) {
     n.v = 0;
     return true;
   }
+  if (H.ai === 'nic') return (n.v = 0), true;
   if (n.on) return drzi(n, dt, g, H);
+  if (n.klid && pase(n, dt, g, H)) return true;
   if (provaz(n, g, H)) return true;
   // stuck behind something: under the ground and out again next to you
   n.age = (n.age || 0) + dt;
@@ -182,12 +215,13 @@ function mozek(n, dt, g) {
   }
   const e = near(g, n.pos, 70);
   if (!e) {
-    if ((n.far = (n.far || 0) + dt) > 6) g.despawn(n);
+    if ((n.far = (n.far || 0) + dt) > 6) pak(g, 0, () => g.despawn(n));
     return true;
   }
   n.far = 0;
   const d = hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z);
   if (H.ai === 'beran') return beran(n, dt, g, H, e, d);
+  if (H.ai === 'skok') return skok(n, dt, g, H, e, d);
   // weave a little so that they do not come in one line
   const w = Math.sin(n.t * 3 + n.ph) * Math.min(1.6, d * 0.2);
   n.go(e.pos.x + Math.cos(n.yaw) * w, e.pos.z - Math.sin(n.yaw) * w, H.v, dt, 0.3);
@@ -204,6 +238,77 @@ function mozek(n, dt, g) {
   }
   posun(n, dt, g);
   return true;
+}
+// it lives here: wanders, sniffs, and goes for whoever comes too near or shoots
+function pase(n, dt, g, H) {
+  const K = n.klid,
+    e = near(g, n.pos, H.hp >= 40 ? 13 : 10);
+  if (e || n.hp < n.hpM) {
+    n.klid = null;
+    n.wt = 0.3;
+    for (const q of g.npcs) if (q !== n && q.klid && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 9) ((q.klid = null), (q.out = Math.random() * 0.5));
+    bum(H.zv, n.pos, 0.5);
+    return false;
+  }
+  if ((K.t -= dt) < 0) {
+    K.t = rnd(1.5, 5);
+    K.go = Math.random() < 0.6 ? { x: K.x + rnd(-6, 6), z: K.z + rnd(-6, 6) } : null;
+    if (!K.go && n.a) n.a.do(pick(['sniff', 'dig', 'sit', 'shake']), rnd(1, 2.5));
+  }
+  if (K.go && hyp(K.go.x - n.pos.x, K.go.z - n.pos.z) > 0.6) {
+    n.go(K.go.x, K.go.z, 1.3, dt, 0.3);
+    posun(n, dt, g);
+  } else n.v = 0;
+  return true;
+}
+// jumps on you, whoever stands where it lands flies away. After landing it is dizzy for a while
+function skok(n, dt, g, H, e, d) {
+  if (n.sk) {
+    const k = (n.sk.t += dt) / 0.85;
+    n.pos.x = n.sk.x + (n.sk.X - n.sk.x) * Math.min(1, k);
+    n.pos.z = n.sk.z + (n.sk.Z - n.sk.z) * Math.min(1, k);
+    n.v = 0;
+    if (k < 1) return true;
+    n.sk = null;
+    g.W.collide(n.pos, H.boss ? 0.5 : 0.24);
+    n.out = H.boss ? 1.5 : 0.5;
+    n.wt = H.boss ? 0.5 : rnd(0.4, 1.4);
+    if (H.boss) {
+      n.x.toc = 1;
+      const m = { k: 'hony:dop', x: r2(n.pos.x), z: r2(n.pos.z) };
+      g.send(m);
+      dopad(g, m);
+      if (H.rodi && pocet(g) < 20) vyhrni(g, n.pos.x, n.pos.z, { [H.rodi]: 2 });
+    }
+    const R = H.R || 0.95;
+    for (const q of g.ents) {
+      const x = q.pos.x - n.pos.x,
+        z = q.pos.z - n.pos.z,
+        l = hyp(x, z) || 1;
+      if (l < R && q.a && !(q.air > 0.8)) hurt(g, q, { vx: (x / l) * (H.boss ? 8 : 3.5), vy: H.boss ? 6.5 : 3, vz: (z / l) * (H.boss ? 8 : 3.5), w: H.boss ? 'beran' : 'kous', n });
+    }
+    return true;
+  }
+  n.wt -= dt;
+  if (d > (H.boss ? 11 : 5.5) || n.wt > 0) {
+    if (d > 2) {
+      n.go(e.pos.x, e.pos.z, H.v * (n.wt > 0 ? 0.6 : 1), dt, 0.3);
+      posun(n, dt, g);
+    } else n.v = 0;
+    return true;
+  }
+  n.face(e.pos.x, e.pos.z, dt, 9);
+  n.sk = { t: 0, x: n.pos.x, z: n.pos.z, X: e.pos.x + (e.vx || 0) * 0.35, Z: e.pos.z + (e.vz || 0) * 0.35 };
+  n.skT = g.time;
+  g.send({ k: 'hony:sk', i: n.i });
+  return true;
+}
+function dopad(g, m) {
+  const P = V3(m.x, g.W.height(m.x, m.z) + 0.1, m.z);
+  bum('zem', P, 1);
+  g.parts.burst(P, 30, [0.5, 0.4, 0.28], { v: 7, up: 2.5, s: 0.13 });
+  const d = hyp(g.me.pos.x - m.x, g.me.pos.z - m.z);
+  if (d < 22) g.shake(0.8 * (1 - d / 22), g.me);
 }
 // a pug on somebody's leg
 function drzi(n, dt, g) {
@@ -341,7 +446,8 @@ function ublizit(g, m) {
   if (!n || n.mrt || n.type !== 'havet') return;
   const H = HAVET[n.o.k];
   // with his head in a tree he is soft
-  if (m.b && H.hp >= 40 && !n.x.toc && g.time > (n.drT || 0)) {
+  if (H.ai === 'nic') m.b = 0;
+  if (m.b && H.hp >= 40 && !n.sk && !n.x.toc && g.time > (n.drT || 0)) {
     n.x.toc = 1;
     n.out = 2.4;
     n.run = 0;
@@ -359,7 +465,7 @@ function ublizit(g, m) {
   // light ones fly, heavy ones only flinch
   if (H.hp < 40) g.launch(n, m.vx * 0.7, Math.min(4, m.vy), m.vz * 0.7);
   else if (!n.run) n.v *= 0.7;
-  if (H.hp >= 40 && m.d >= 30 && !H.boss) g.launch(n, m.vx * 0.5, 3, m.vz * 0.5);
+  if (H.hp >= 40 && m.d >= 30 && !H.boss && H.ai !== 'nic') g.launch(n, m.vx * 0.5, 3, m.vz * 0.5);
 }
 // on every phone: he flies, turns into money, and is gone
 function smrt(g, m) {
@@ -371,9 +477,9 @@ function smrt(g, m) {
   n.on = null;
   bum('chcip', n.pos, 0.6);
   const mine = m.t === g.team0.id;
-  if (H.boss) (g.md('hony').zub = 1), g.save();
+  if (H.boss) (((g.md('hony').bos ||= {})[n.o.k] = 1), n.o.k === 'sef' && (g.md('hony').zub = 1), g.save());
   if (n.rag) g.ragOff(n);
-  g.launch(n, m.vx * 1.25, Math.max(4.5, m.vy * 1.4), m.vz * 1.25, { quiet: 1, hold: 3 });
+  if (H.ai !== 'nic') g.launch(n, m.vx * 1.25, Math.max(4.5, m.vy * 1.4), m.vz * 1.25, { quiet: 1, hold: 3 });
   let kc = H.kc,
     tr = '';
   if (mine) {
@@ -519,7 +625,7 @@ export default {
   order: 60,
   init(g) {
     S = { g, t: 5, ser: 0, serT: 0, red: 0, st: null, q: [], let: [] };
-    g.hony = { vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
+    g.hony = { pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
     for (const k in HAVET) g.defs['havet_' + k] = { breed: HAVET[k].b, o: HAVET[k].o, name: HAVET[k].n };
     guns(g, g.zb);
     g.way = () => null; // no arrows and routes
@@ -556,7 +662,7 @@ export default {
       t.guns.$a = 'parkomat';
     }
     if (!WEAPONS[t.guns.$a]) t.guns.$a = 'parkomat';
-    if (t.owner.mine && !t.gun && !g.mode && !t.sp && !g.tug && !t.owner.x.ko && t.owner.down <= 0 && every('hogun', 1.2) && (pocet(g) || g.time < 30)) g.setGun(t.guns.$a);
+    if (t.owner.mine && !t.gun && !g.mode && !t.sp && !g.tug && !t.owner.x.ko && t.owner.down <= 0 && every('hogun', 1.2) && (g.time < 30 || nej(g, t.owner, 18))) g.setGun(t.guns.$a);
     if (!S.st && g.npcs.length) (stany(g), bahno(g));
     for (const s of S.st || []) {
       const d = hyp(s.x - g.cam.p.x, s.z - g.cam.p.z);
@@ -635,6 +741,11 @@ export default {
     for (const n of g.npcs) {
       if (n.type !== 'havet' || !n.a) continue;
       if (!n.o.k) continue;
+      if (n.skT) {
+        const k = (g.time - n.skT) / 0.85;
+        n.a.air = k < 1 ? Math.sin(k * 3.14) * HAVET[n.o.k].sk : 0;
+        if (k >= 1) n.skT = 0;
+      }
       if (n.x.na && !n.mrt) {
         if (n.a.actn !== 'beg') n.a.do('beg', 60);
         n.a.air = 0.02 + Math.abs(Math.sin(g.time * 17 + n.i)) * 0.12;
@@ -656,19 +767,19 @@ export default {
   host(g, dt) {
     if (!g.ui.game || (g.isl || 'park') !== 'park') return;
     for (const n of g.npcs) if (n.type === 'havet' && !n.ov) zrod(n), (n.hp ??= HAVET[n.o.k].hp * (n.x.hp ?? 1)), (n.hpM ??= HAVET[n.o.k].hp);
-    const k = pocet(g);
+    const k = g.npcs.reduce((a, n) => a + (zije(n) && n.vl ? 1 : 0), 0);
     if (S.bezi && !k && !S.q.length && (S.kl = (S.kl || 0) + dt) > 1.2) {
       // the pack is beaten
       S.bezi = 0;
       S.kl = 0;
       const D = g.md('hony');
       D.v = (D.v || 0) + 1;
-      S.t = rnd(9, 16);
+      S.t = rnd(22, 38);
       g.save();
     }
     if (k) return void ((S.kl = 0), (S.t = Math.max(S.t, 3)));
     if (S.bezi || g.mode || g.paused || g.duel || g.npcs.some(n => n.type === 'potvora')) return;
-    S.t -= dt;
+    S.t -= dt * (g.npcs.some(n => zije(n) && !n.klid && n.o.k !== 'hnizdo') ? 0.25 : 1); // not while you already have your hands full
     if (S.t > 0) return;
     // out of the ground in front of somebody who is on his feet
     const L = g.ents.filter(e => e.kind === 'owner' && !e.x.ko && !e.team.hid && e.team.dog.a),
@@ -763,6 +874,11 @@ export default {
     },
   },
   msg: {
+    dop: (g, m) => dopad(g, m),
+    sk(g, m) {
+      const n = g.npcBy(m.i);
+      if (n) n.skT = g.time;
+    },
     pr: (g, m) => zakop(g, m),
     zr: (g, m) => leti(g, m),
     nesrat: g => g.simHost() && urazka(g),
@@ -807,7 +923,7 @@ const kousnout = (g, e, r) => nej(g, e, r);
 // the dog leaps at it and tears it off its feet
 function kous(g, e, n) {
   if (e.vis) return;
-  if (HAVET[n.o.k].hp >= 40 && g.time > (e.visC || 0)) {
+  if (HAVET[n.o.k].hp >= 40 && HAVET[n.o.k].ai !== 'nic' && g.time > (e.visC || 0)) {
     e.visC = g.time + 5.5;
     pak(g, 0.15, () => n.x.toc && ((e.vis = n), (e.visT = g.time + 2.3)));
   }
