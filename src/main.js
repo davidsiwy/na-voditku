@@ -173,8 +173,6 @@ const fail = e => {
     g.cam.yaw = g.me.yaw;
     g.cam.pitch = 0.16;
     if (party) goOnline(room || roomCode());
-    const o = t.owner;
-    setTimeout(() => g.bubble(o, 'Jdeme jen na jedno.', { force: 1, pitch: o.def.sex === 'f' ? 1.35 : 0.85 }), 1900);
   };
   // load the page again and walk straight back into the same party. Everything is written down first
   const again = (r, v) => {

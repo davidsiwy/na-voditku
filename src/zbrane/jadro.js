@@ -74,34 +74,36 @@ export function core(g) {
       bs = -9;
     // a man with a gun: beasts first. A finger on the button takes the nearest anywhere, a pushed stick or a mouse the one in that direction
     if (e === g.me && e.kind === 'owner' && o.yaw === undefined && !o.lidi) {
-      const S = g.ui.in.fa,
-        vse = !S && !g.ui.pc,
-        yy = S ? g.cam.yaw + S.a : g.cam.yaw,
-        co = S ? 0.75 : vse ? 9 : 0.5;
+      const c = g.gfx.cam.position,
+        co = g.ui.pc ? 0.13 : 0.2;
       let b = null,
         bd = 1e9;
       for (const n of g.npcs) {
         if (n.type !== 'havet' || n.mrt || !n.a) continue;
-        const dx = n.pos.x - e.pos.x,
-          dz = n.pos.z - e.pos.z,
-          d = hyp(dx, dz);
-        if (d > range) continue;
-        const w = d < 1.2 ? 0 : Math.abs(wrap(Math.atan2(dx, dz) - yy));
-        if (w > co && d > 1.2) continue;
-        let q = d * (1 + (vse ? 0.35 : 1.6) * w) + (n.o.k === 'hnizdo' ? 7 : 0) + (n.klid ? 5 : 0) + (n.o.k === 'vrana' ? 4 : 0);
-        if (n === Z.hold && g.time < Z.holdT) q *= 0.6;
+        const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
+        if (d > Math.max(range, 26)) continue;
+        // the angle from the eye, and how wide the beast itself is
+        const w = Math.abs(wrap(Math.atan2(n.pos.x - c.x, n.pos.z - c.z) - g.cam.yaw)),
+          sir = Math.atan2(0.5 * (n.a.size || 1), Math.max(1, hyp(n.pos.x - c.x, n.pos.z - c.z)));
+        if (d > 1.1 && w > co + sir) continue;
+        let q = Math.max(0, w - sir) * 3 + d * 0.02 + (d <= 1.1 ? 0.35 : 0) + (n.o.k === 'hnizdo' ? 0.12 : 0);
+        if (n === Z.hold && g.time < Z.holdT) q -= 0.08;
         if (q < bd && clear(e.pos.x, e.pos.z, n.pos.x, n.pos.z)) ((b = n), (bd = q));
       }
       if (b) {
-        if (b !== Z.hold) ((Z.hold = b), (Z.holdT = g.time + 0.5));
+        if (b !== Z.hold) ((Z.hold = b), (Z.holdT = g.time + 0.4));
         const p = b.pos;
         return { n: b, x: p.x, y: p.y + (b.air || 0) + (b.a.air || 0) + 0.35 * (b.a.size || 1), z: p.z, d: hyp(p.x - e.pos.x, p.z - e.pos.z), yaw: Math.atan2(p.x - e.pos.x, p.z - e.pos.z) };
       }
-      if (S) o = { ...o, yaw: yy };
     }
     const yaw1 = o.yaw ?? yaw;
     const look = n => {
-      if (n === e || !n.a || (n === e.team?.dog && !o.dog) || n.carried || n.x.pryc || (o.skip && o.skip(n))) return;
+      // from the hip nobody is hit by mistake: a person has to be right under the cross
+      if (e === g.me && e.kind === 'owner' && o.yaw === undefined && !o.lidi && n.a) {
+        const c = g.gfx.cam.position;
+        if (Math.abs(wrap(Math.atan2(n.pos.x - c.x, n.pos.z - c.z) - g.cam.yaw)) > (n.team ? 0.09 : 0.13)) return;
+      }
+      if (n === e || !n.a || (n === e.team?.dog && !o.dog && !(e === g.me && e.kind === 'owner' && g.zb.WG?.[e.team.gun])) || n.carried || n.x.pryc || (o.skip && o.skip(n))) return;
       const dx = n.pos.x - e.pos.x,
         dz = n.pos.z - e.pos.z,
         d = hyp(dx, dz);
@@ -112,7 +114,7 @@ export function core(g) {
       let s = 0.6 * (1 - w / c) + 0.4 * (1 - d / range);
       if (n.type === 'havet') s += n.mrt ? -9 : 0.9;
       else if (n.type === 'potvora') s += 0.4;
-      else if (n.team) s -= n === e.team?.dog ? 0.7 : 0.12; // your own dog only when nobody else is there
+      else if (n.team) s -= 0; // your own dog only when nobody else is there
       else if (n.type === 'vendor' || n.type === 'sit') s -= 0.25;
       if (n.down > 0 && n.type !== 'potvora' && n.type !== 'havet') s -= 0.3;
       if (n.x.zlodej || (g.duel && g.duel.n === n)) s += 0.25;
@@ -134,8 +136,10 @@ export function core(g) {
       return { n: best, x: p.x, y, z: p.z, d: hyp(p.x - e.pos.x, p.z - e.pos.z), yaw: Math.atan2(p.x - e.pos.x, p.z - e.pos.z) };
     }
     const D = Math.min(10, range),
-      x = e.pos.x + Math.sin(yaw1) * D,
-      z = e.pos.z + Math.cos(yaw1) * D;
+      oko = e === g.me && e.kind === 'owner' && o.yaw === undefined, // from the eye through the middle of the screen
+      x = oko ? g.gfx.cam.position.x + Math.sin(yaw1) * (D + 5) : e.pos.x + Math.sin(yaw1) * D,
+      z = oko ? g.gfx.cam.position.z + Math.cos(yaw1) * (D + 5) : e.pos.z + Math.cos(yaw1) * D;
+    if (oko) return { n: null, x, y: g.W.height(x, z) + 0.5, z, d: D, yaw: Math.atan2(x - e.pos.x, z - e.pos.z) };
     return { n: null, x, y: g.W.height(x, z) + 0.3, z, d: D, yaw: yaw1 };
   };
 
@@ -319,6 +323,7 @@ export function core(g) {
       g.send({ k: 'zbrane:h', r: refOf(n), h: { id: h.id, dmg: h.dmg, vx: r2(h.vx), vy: r2(h.vy), vz: r2(h.vz) }, b: o.by ? refOf(o.by) : 0 });
       return h;
     }
+    if (n.team && g.hony && o.by && o.by.team && g.hony.pritel(g, n, h)) return h;
     if (n.team) {
       // a player who has been hit is left alone for a while, pranks must stay funny
       if (g.time < (n.zbSafe || 0)) return h;

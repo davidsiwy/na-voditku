@@ -10,6 +10,7 @@ import { WEAPONS } from '../zbrane/jadro.js';
 import { guns, MODEL, PRICE, NAME } from '../hony/zbrane.js';
 import { foodIn } from '../munice/vrh.js';
 import { item } from '../bits.js';
+import { BASE } from '../game.js';
 import { bum } from '../hony/zvuk.js';
 
 const hyp = Math.hypot,
@@ -71,6 +72,7 @@ const near = (g, p, r = 1e9) => {
   return b;
 };
 const zije = n => n.type === 'havet' && !n.mrt;
+export { PRICE };
 export const pocet = g => g.npcs.reduce((a, n) => a + (zije(n) && n.o.k !== 'hnizdo' && n.o.k !== 'vrana' ? 1 : 0), 0);
 
 function hole(g, x, z, big) {
@@ -438,6 +440,34 @@ function leti(g, m, mine) {
   fx('svist', { x: p.x, z: p.z, vol: 0.5 });
   S.let.push({ m: o, p, t: 0, d: t.dog, k: m.f, mine: t.dog.mine });
 }
+// shot by a friend. Four sausages, one good shotgun, one rocket
+function pritel(g, n, o) {
+  if (!n.mine || !g.zb.WG[o.id]) return false;
+  if (o.by.ctl === 'bot' || n.x.ko || g.mode || g.time < (n.imu || 0)) return true;
+  const raketa = o.id === 'utopenec';
+  if (o.by === n && !raketa) return true;
+  n.zdr = g.time - (n.zdrT || -99) > 9 ? 6 : (n.zdr ?? 6);
+  n.zdrT = g.time;
+  n.zdr -= raketa ? o.dmg / 9 : o.id === 'parkomat' ? 1.6 : 1;
+  const P = V3(n.pos.x, n.pos.y + 0.7, n.pos.z);
+  g.parts.burst(P, 7, [0.8, 0.05, 0.05], { v: 2.4, up: 2.6, s: 0.05 });
+  bum('pisk', n.pos, 0.5);
+  g.shake(0.25, n);
+  if (n === g.me) S.red = 1;
+  if (n.zdr > 0) {
+    if (raketa) g.launch(n, o.vx, o.vy, o.vz);
+    else ((n.vx += o.vx * 0.3), (n.vz += o.vz * 0.3));
+    return true;
+  }
+  n.zdr = 6;
+  const m = { k: 'hony:mrt', x: r2(n.pos.x), z: r2(n.pos.z), vx: r2(o.vx), vz: r2(o.vz) };
+  g.send(m);
+  g.maso.masakr(g, V3(m.x, g.W.height(m.x, m.z), m.z), m.vx, m.vz, 1.6);
+  g.launch(n, o.vx * 1.3, Math.max(5, o.vy * 1.5), o.vz * 1.3);
+  g.emit('slozen', { e: n });
+  downed(g, n);
+  return true;
+}
 const naNoze = (g, e) => {
   const r = `${e.team.id}:${e.kind === 'dog' ? 'd' : 'o'}`;
   return g.npcs.filter(n => zije(n) && n.x.na === r);
@@ -559,9 +589,9 @@ function smrt(g, m) {
 
 // ---------- crates with weapons ----------
 const STANY = [
-  ['okurkovnice', 'start', 7, -3],
-  ['okurkovnice', 'parky2', 4, 3],
-  ['knedlomet', 'parky2', 6.5, 3],
+  ['okurkovnice', 'zakl', 3.4],
+  ['knedlomet', 'zakl', 5.5],
+  ['utopenec', 'zakl', 7.6],
   ['knedlomet', 'hospoda', -6, 6],
   ['utopenec', 'hospoda', -8.5, 6],
   ['okurkovnice', 'grily', 5, 4],
@@ -585,9 +615,12 @@ const cedule = (txt, x) => {
 };
 function stany(g) {
   S.st = [];
-  for (const [k, poi, dx, dz] of STANY) {
-    const p = poi === 'parky2' ? g.npcs.find(n => n.type === 'vendor' && n.o.shop === 'parky2')?.home || g.W.poi(poi) : poi === 'start' ? (g.W.start || { x: 431, z: 83 }) : g.W.poi(poi);
+  for (let [k, poi, dx, dz] of STANY) {
+    // next to the stall in a row, to the right of whoever looks at it
+    const zk = poi === 'zakl' && { x: BASE.x + Math.sin(BASE.yaw) * 1.6 + Math.cos(BASE.yaw) * dx, z: BASE.z + Math.cos(BASE.yaw) * 1.6 - Math.sin(BASE.yaw) * dx },
+      p = zk || g.W.poi(poi);
     if (!p) continue;
+    if (zk) dx = dz = 0;
     let b = null;
     for (let r = 0; r < 7 && !b; r += 0.7)
       for (let i = 0; i < 10; i++) {
@@ -609,8 +642,9 @@ function stany(g) {
       c = cedule(PRICE[k] + ' Kč');
     m.add(box, w, c);
     w.position.y = 1.05;
-    w.scale.setScalar(1.25);
-    c.position.set(0, 0.33, 0.335);
+    w.scale.setScalar(1.7);
+    c.position.set(0, 0.36, 0.38);
+    c.scale.setScalar(1.5);
     m.position.set(b[0], g.W.height(...b), b[1]);
     m.traverse(q => (q.frustumCulled = false));
     g.scene.add(m);
@@ -677,7 +711,7 @@ export default {
   order: 60,
   init(g) {
     S = { g, t: 5, ser: 0, serT: 0, red: 0, st: null, q: [], let: [] };
-    g.hony = { pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
+    g.hony = { pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
     for (const k in HAVET) g.defs['havet_' + k] = { breed: HAVET[k].b, o: HAVET[k].o, name: HAVET[k].n };
     guns(g, g.zb);
     g.way = () => null; // no arrows and routes
@@ -722,6 +756,10 @@ export default {
       s.w.rotation.y += dt * 1.1;
       s.w.visible = true;
       s.c.visible = !ma(g, s.k);
+      // enough money: it jumps at you
+      const jo = s.c.visible && t.money >= PRICE[s.k];
+      s.w.position.y = 1.05 + (jo ? Math.abs(Math.sin(g.time * 5)) * 0.35 : 0);
+      s.c.material.color.setHex(jo ? 0x8dff6a : 0xffffff);
       if (d < 70) s.m.rotation.y = dampA(s.m.rotation.y, Math.atan2(g.cam.p.x - s.x, g.cam.p.z - s.z), 3, dt);
     }
     // what was bought for the dog flies straight into his mouth
@@ -767,12 +805,6 @@ export default {
         const a = Math.atan2(n.pos.x - q.owner.pos.x, n.pos.z - q.owner.pos.z);
         zasah(g, n, { dmg: 45, vx: Math.sin(a) * 12, vy: 7, vz: Math.cos(a) * 12, by: q.owner });
       }
-    }
-    // the pushed stick turns the camera after itself, slowly
-    const fa = g.ui.in.fa;
-    if (fa && g.role === 'owner' && !g.mode) {
-      g.cam.yaw += Math.sin(fa.a) * fa.m * 1.9 * dt;
-      g.cam.free = 9;
     }
     // pugs on my legs: I shake and cannot walk straight
     for (const e of g.ents) {
@@ -936,6 +968,7 @@ export default {
     },
   },
   msg: {
+    mrt: (g, m) => g.maso.masakr(g, V3(m.x, g.W.height(m.x, m.z), m.z), m.vx, m.vz, 1.6),
     dop: (g, m) => dopad(g, m),
     sk(g, m) {
       const n = g.npcBy(m.i);

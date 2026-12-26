@@ -3,6 +3,7 @@ import { V3, clamp, damp, wrap } from '../actors.js';
 import { fx, sample, every } from '../audio.js';
 import { zvuk } from './zvuk.js';
 import { wear } from './ozdoby.js';
+import { BASE } from '../game.js';
 import { ref, bodyOf, other, r2 } from './boj.js';
 const hyp = Math.hypot,
   A = V3(),
@@ -263,14 +264,15 @@ export function hurtPlayer(g, e, o) {
 }
 
 // ---------- out cold ----------
+export const PRESS = 6; // so many licks or gulps
 export function downed(g, e) {
   if (!e.mine || e.x.ko) return;
   biteOff(g, e);
   e.x.ko = 1;
-  e.kt = 12;
+  e.kt = 30;
   e.kn = 0;
   // one more press for every repeat, forgotten after a minute
-  e.kr = g.time - (e.koL || -99) < 60 ? Math.min(6, (e.kr || 2) + 1) : 3;
+  e.kr = PRESS;
   e.koL = g.time;
   e.hc = 0;
   e.run = 0;
@@ -297,7 +299,7 @@ export function wakeUp(g, e, o = {}) {
 // one press of the friend
 export function poke(g, by, e) {
   if (g.time < (by.pkT || 0)) return;
-  by.pkT = g.time + 0.42;
+  by.pkT = g.time + 0.2;
   showPoke(g, by, e);
   g.send({ k: 'potvory:bud', t: e.team.id, d: e.kind === 'dog' ? 1 : 0, b: ref(by) });
   if (e.mine) countPoke(g, e);
@@ -311,24 +313,31 @@ export function showPoke(g, by, e) {
   by.yaw = Math.atan2(e.pos.x - by.pos.x, e.pos.z - by.pos.z);
   e.pkn = g.time - (e.pkL || -9) < 5 ? (e.pkn || 0) + 1 : 1;
   e.pkL = g.time;
+  const h = e.a.headTop ? e.a.headTop(V3()) : A.copy(e.pos).add(B.set(0, 0.4, 0)).clone();
+  h.y -= 0.12;
+  g.pop?.(Math.min(PRESS, e.pkn) + ' / ' + PRESS, V3(h.x, h.y + 0.9, h.z), '#ffd23e');
+  e.a.jelly?.(1.5);
   if (by.kind === 'owner') {
-    // the glass rings right over his nose
-    by.a.clinkT = 0.5;
-    fx('cink', { x: e.pos.x, z: e.pos.z, vol: 0.9 });
-    g.parts.burst(A.copy(e.pos).add(B.set(0, 0.9, 0)), 6, [1, 0.82, 0.4], { v: 1, up: 1.6, s: 0.025, glow: 1.4 });
-  } else {
-    // the dog jumps on the belly, what is inside comes up
-    if (by.mine) {
-      by.vy = 3.6;
-      by.vx = (e.pos.x - by.pos.x) * 2.4;
-      by.vz = (e.pos.z - by.pos.z) * 2.4;
+    // beer straight into the dog's face
+    by.a.clinkT = 0.4;
+    by.a.do?.('hod', 0.3);
+    zvuk('dup', { x: e.pos.x, z: e.pos.z, vol: 0.4 });
+    sample('lok', { x: e.pos.x, z: e.pos.z, vol: 0.5 });
+    const p = by.a.hand ? by.a.hand('R', V3()) : V3(by.pos.x, by.pos.y + 1.1, by.pos.z);
+    for (let i = 0; i < 9; i++) {
+      const k = i / 9;
+      g.parts.add(p.x + (h.x - p.x) * k, p.y + (h.y - p.y) * k + Math.sin(k * 3.14) * 0.15, p.z + (h.z - p.z) * k, (h.x - p.x) * 0.8, -0.8, (h.z - p.z) * 0.8, { c: [1, 0.72, 0.16], s: 0.07, d: 0.45 });
     }
-    setTimeout(() => {
-      zvuk('dup', { x: e.pos.x, z: e.pos.z, vol: 1 });
-      fx('boing', { x: e.pos.x, z: e.pos.z, vol: 0.5 });
-      e.a.jelly?.(3);
-      g.parts.burst(A.copy(e.pos).add(B.set(0, 0.35, 0)), 8 + e.pkn * 9, [0.95, 0.72, 0.25], { v: 0.7, up: 2.5 + e.pkn * 1.5, s: 0.035, g: 9 });
-    }, 380);
+    g.parts.burst(h, 12, [1, 0.95, 0.8], { v: 1.6, up: 2.4, s: 0.045 });
+  } else {
+    // a tongue across the whole face
+    by.a.do?.('eat', 0.22);
+    sample('mlask', { x: e.pos.x, z: e.pos.z, vol: 0.9 });
+    g.parts.burst(h, 10, [0.65, 0.85, 1], { v: 1.8, up: 2.2, s: 0.04 });
+    if (by.mine) {
+      by.vx += (e.pos.x - by.pos.x) * 1.2;
+      by.vz += (e.pos.z - by.pos.z) * 1.2;
+    }
   }
 }
 export function koStep(g, dt) {
@@ -363,8 +372,8 @@ export function koStep(g, dt) {
   } else g.bothT = 0;
 }
 function cartRide(g, t) {
-  const p = g.W.poi('hospoda'),
-    q = g.W.nodes[g.W.nearest(p.x, p.z)] || p,
+  // in front of the stall, where it all began
+  const q = { x: BASE.x + Math.sin(BASE.yaw) * 6, z: BASE.z + Math.cos(BASE.yaw) * 6 },
     c = (g.carts || []).filter(k => !k.by).sort((a, b) => hyp(a.x - q.x, a.z - q.z) - hyp(b.x - q.x, b.z - q.z))[0];
   for (const e of [t.owner, t.dog]) {
     if (!e.mine) continue;
@@ -378,7 +387,7 @@ function cartRide(g, t) {
   }
   t.leash.init = false;
   g.snap = 1;
-  if (c && t.owner.mine && g.cartOn) {
+  if (0 && c) {
     c.x = q.x;
     c.z = q.z;
     g.cartOn(t, c);
@@ -386,7 +395,9 @@ function cartRide(g, t) {
   if (t.owner.mine) setTimeout(() => g.bubble(t.owner, TEXT.cart[0], { force: 1 }), 1500);
 }
 export function wakeAct(g, e) {
-  const o = other(e);
-  if (!o.x.ko || e.x.ko || e.down > 0 || o.dist(e) > 1.9) return null;
-  return { i: e.kind === 'owner' ? '🍺' : '🐾', n: TEXT.wake, pri: 9, f: () => poke(g, e, o) };
+  if (e.x.ko || e.down > 0) return null;
+  let b = null,
+    d = 2.1;
+  for (const q of g.ents) if (q !== e && q.x.ko && q.a && q.dist(e) < d) ((d = q.dist(e)), (b = q));
+  return b && { i: e.kind === 'owner' ? '🍺' : '👅', n: e.kind === 'owner' ? 'LEJ!' : 'LÍZEJ!', pri: 12, f: () => poke(g, e, b) };
 }

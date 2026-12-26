@@ -6,6 +6,7 @@ import { rng } from '../lp.js';
 import { toGeo, lin } from '../lp.js';
 import { fx } from '../audio.js';
 import { flat } from '../zbrane/modely.js';
+import { BASE } from '../game.js';
 import { bum } from '../hony/zvuk.js';
 const hyp = Math.hypot;
 // centre, packs that live there, what crawls out of a nest, the boss, colour of the nest
@@ -51,6 +52,8 @@ function mista(g) {
       k++;
     }
   }
+  // always some rats in front of the stall, they are the first thing anybody sees
+  X.push({ x: BASE.x + Math.sin(BASE.yaw) * 7.5, z: BASE.z + Math.cos(BASE.yaw) * 7.5, s: { krysa: 5 }, kdy: 0, n: [], prvni: 1 });
   B.X = X;
   B.H = H;
 }
@@ -174,13 +177,13 @@ export default {
         const l = zive(q.n);
         if (!l.length) {
           q.n = [];
-          q.kdy = g.time + 110;
+          q.kdy = g.time + (q.prvni ? 28 : 110);
         } else if (D > DAL && l.every(n => d(n.pos) > DAL - 8)) {
           l.forEach(n => g.despawn(n));
           q.n = [];
           q.kdy = 0;
         } else q.n = l;
-      } else if (D < BLIZ && D > 20 && g.time > q.kdy && g.hony.pocet(g) < CAP - 6) q.n = smecka(g, q.s, q.x, q.z, 3, 1);
+      } else if (D < BLIZ && (D > 20 || q.prvni) && g.time > q.kdy && g.hony.pocet(g) < CAP - 6) q.n = smecka(g, q.s, q.x, q.z, 3, 1);
     }
   },
 };

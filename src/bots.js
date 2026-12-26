@@ -300,7 +300,7 @@ export const bots = {
     }
     // smell of treasure
     const n = this.nose(e);
-    if (n && b.dg < 0 && n.d < (t.on ? 9 : 14)) {
+    if (n && !t.on && b.dg < 0 && n.d < 14) {
       if (b.sp !== n.s) {
         b.sp = n.s;
         b.dgT = 0;
@@ -320,7 +320,7 @@ export const bots = {
       } else this.steer(e, n.s.x, n.s.z, 0.62, dt, false, 0.8);
       return;
     }
-    if (b.t < 0) {
+    if (b.t < 0 && !t.on) {
       b.t = 13 + Math.random() * 14;
       const q = Math.random();
       const hr = this.npcs.find(h => h.type === 'hare' && !h.carried && e.dist(h) < 22);
@@ -360,8 +360,9 @@ export const bots = {
       c = Math.cos(o.yaw),
       sd = Math.sin(this.time * 0.43 + e.ph) * 1.5,
       L0 = Math.min(3.2, LEASHES[t.lt].len * 0.62),
-      tx = o.pos.x + s * L0 * 0.85 + c * sd,
-      tz = o.pos.z + c * L0 * 0.85 - s * sd,
+      sd1 = 1.5 + sd * 0.2,
+      tx = o.pos.x + s * L0 * 0.35 + c * sd1,
+      tz = o.pos.z + c * L0 * 0.35 - s * sd1,
       q = hyp(tx - e.pos.x, tz - e.pos.z);
     if (o.sp > 0.3 || q > 2.4) this.steer(e, tx, tz, clamp(0.12 + (o.sp || 0) / 3.5 + (q - 0.6) * 0.3, 0.15, 1), dt, o.in.run && q > 2.5, 0.45);
     else e.in.m = 0;

@@ -70,6 +70,8 @@ class Ent {
     return this.ctl !== 'net';
   }
 }
+// the red and white stall in the meadow: here everything starts
+export const BASE = { x: 342.9, z: 59.4, yaw: 0.37 };
 export class Game {
   constructor(gfx, W, ui) {
     this.gfx = gfx;
@@ -136,11 +138,28 @@ export class Game {
     this.place(t);
     return t;
   }
-  place(t, p = this.W.poi('start'), i = this.teams.indexOf(t)) {
+  place(t, p, i = this.teams.indexOf(t)) {
+    if (!p) return this.placeBase(t, i);
     t.owner.pos.set(p.x - i * 1.6, 0, p.z - (i % 2) * 1.2);
     t.dog.pos.set(p.x - 1.6 - i * 1.6, 0, p.z - 0.6 - (i % 2) * 1.2);
     for (const e of [t.owner, t.dog]) {
       e.yaw = -Math.PI / 2 + 0.1;
+      e.pos.y = this.W.height(e.pos.x, e.pos.z);
+      e.v = e.vx = e.vz = 0;
+      e.a.lastYaw = e.yaw;
+    }
+    t.leash.init = false;
+  }
+  // everybody begins in front of the stall that buys meat, face to it, with the first rats in between
+  placeBase(t, i) {
+    const B = BASE,
+      s = Math.sin(B.yaw),
+      c = Math.cos(B.yaw),
+      k = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.6;
+    t.owner.pos.set(B.x + s * 14.5 + c * k, 0, B.z + c * 14.5 - s * k);
+    t.dog.pos.set(B.x + s * 13.6 + c * (k + 1.5), 0, B.z + c * 13.6 - s * (k + 1.5));
+    for (const e of [t.owner, t.dog]) {
+      e.yaw = B.yaw + Math.PI;
       e.pos.y = this.W.height(e.pos.x, e.pos.z);
       e.v = e.vx = e.vz = 0;
       e.a.lastYaw = e.yaw;
@@ -281,8 +300,15 @@ export class Game {
       if (u.m1 > 0.97) t.owner.in.run = u.edge1;
       set(t.dog, u.x2, u.y2, u.run);
     } else set(this.me, u.x, u.y, u.run);
-    c.yaw -= u.dx * 0.0052;
-    c.pitch = clamp(c.pitch + u.dy * 0.004, -0.35, 1.1);
+    // a finger moves the view 1:1, held far from where it started it keeps turning. Over a beast it goes slower, so it can be hit
+    const L = u.look,
+      na = this.zb && this.zb.A && this.zb.A.n && this.zb.A.n.type === 'havet' ? 0.62 : 1;
+    if (L) {
+      c.yaw -= L.x * 2.7 * dt * na;
+      c.pitch += L.y * 1.3 * dt * na;
+    }
+    c.yaw -= u.dx * 0.0062 * (u.pc ? 1 : na);
+    c.pitch = clamp(c.pitch + u.dy * 0.0042, -0.35, 1.1);
     if (Math.abs(u.dx) + Math.abs(u.dy) > 0.4) c.free = 1.6;
     u.dx = u.dy = 0;
   }
@@ -933,7 +959,8 @@ export class Game {
     c.free = Math.max(0, c.free - dt);
     if (document.pointerLockElement) c.free = 0.3;
     const f = both ? hyp(m.vx, m.vz) : m.sp || 0;
-    if (c.free <= 0 && !this.paused && f > 0.7) {
+    // walking never turns the view, that is what the right thumb (or the mouse) is for. Only with two bodies on two thumbs nobody is left to do it
+    if (both && c.free <= 0 && !this.paused && f > 0.7) {
       const ty = both ? Math.atan2(t.owner.vx + t.dog.vx, t.owner.vz + t.dog.vz) : Math.atan2(m.vx, m.vz);
       const w = wrap(ty - c.yaw);
       if (Math.abs(w) < 2.5) c.yaw += w * (1 - Math.exp(-dt * clamp(f / 3, 0.25, 1.6) * (m.kind === 'dog' && m.run === 2 ? 1.9 : 1.05)));
@@ -946,7 +973,10 @@ export class Game {
     if (this.ui.portrait) D *= 1.22;
     D *= c.zoom || 1;
     const tg = (this._t ||= V3());
-    tg.set(m.pos.x, m.pos.y + H + m.air * 0.9, m.pos.z);
+    // a little over his shoulder: the middle of the screen stays free for what he shoots at
+    const sh = m.kind === 'owner' && m.team.gun ? 0.62 : 0;
+    this._sh = damp(this._sh || 0, sh, 5, dt);
+    tg.set(m.pos.x - Math.cos(c.yaw) * this._sh, m.pos.y + H + m.air * 0.9, m.pos.z + Math.sin(c.yaw) * this._sh);
     if (both) {
       const s = t.owner.dist(t.dog);
       tg.set((t.owner.pos.x + t.dog.pos.x) / 2, (t.owner.pos.y + t.dog.pos.y) / 2 + 1.0, (t.owner.pos.z + t.dog.pos.z) / 2);

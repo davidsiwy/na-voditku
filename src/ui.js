@@ -128,7 +128,10 @@ export class UI {
       } else if (b && ![...P.values()].some(o => o.k === 's2')) {
         p.k = 's2';
         start(p, this.el.s2);
-      } else p.k = 'look';
+      } else {
+        p.k = 'look';
+        if (!b) this.lookStart(p, e);
+      }
       P.set(e.pointerId, p);
       try {
         c.setPointerCapture(e.pointerId);
@@ -143,6 +146,7 @@ export class UI {
       }
       const p = P.get(e.pointerId);
       if (!p) return;
+      if (p.k === 'look' && p.sx !== undefined) return this.lookMove(p, e);
       const ox = p.x,
         oy = p.y;
       p.x = e.clientX;
@@ -163,6 +167,7 @@ export class UI {
       if (!p) return;
       P.delete(e.pointerId);
       if (p.act) this.release(p.act);
+      if (p.k === 'look' && p.sx !== undefined) this.lookEnd();
       if (p.k === 's1') {
         I.x = I.y = I.m1 = 0;
         I.edge1 = false;
@@ -429,16 +434,8 @@ export class UI {
         } catch {}
         p = [ev.clientX, ev.clientY, 0];
         if (k === 'gun' && T) {
-          // the right stick: hold = shoots at the nearest, push = shoots that way
-          this.fst ||= $('<div id=fst><i></i></div>', this.root);
           p.st = 1;
-          p.sx = ev.clientX;
-          p.sy = ev.clientY;
-          this.fst.style.left = p.sx + 'px';
-          this.fst.style.top = p.sy + 'px';
-          this.fst.firstChild.style.transform = 'none';
-          this.fst.classList.add('on');
-          this.in.fa = null;
+          this.lookStart(p, ev);
           this.press(k);
           return;
         }
@@ -457,24 +454,7 @@ export class UI {
       // a finger that slides off a button turns the camera
       el.addEventListener('pointermove', ev => {
         if (!p || !T) return;
-        if (p.st) {
-          let x = ev.clientX - p.sx,
-            y = ev.clientY - p.sy;
-          const l = Math.hypot(x, y),
-            R = 46;
-          if (l > R) {
-            // the base follows the finger, so it never runs out of reach
-            p.sx += x * (1 - R / l);
-            p.sy += y * (1 - R / l);
-            x *= R / l;
-            y *= R / l;
-            this.fst.style.left = p.sx + 'px';
-            this.fst.style.top = p.sy + 'px';
-          }
-          this.fst.firstChild.style.transform = `translate(${x}px,${y}px)`;
-          this.in.fa = l > 12 ? { a: Math.atan2(-x, -y), m: Math.min(1, l / R) } : null;
-          return;
-        }
+        if (p.st) return this.lookMove(p, ev);
         const dx = ev.clientX - p[0],
           dy = ev.clientY - p[1];
         p[2] += Math.hypot(dx, dy);
@@ -498,8 +478,7 @@ export class UI {
           this.press(k);
         }
         if (p && p.st) {
-          this.fst.classList.remove('on');
-          this.in.fa = null;
+          this.lookEnd();
         }
         p = null;
         this.release(k);
@@ -515,9 +494,9 @@ export class UI {
       B('leash', '🪢', 'PUSTIT', c + 36, 18, 52);
       B('need', '💩', 'KADIT', c, 88, 46, 'hide');
     } else if (r === 'owner') {
-      B('leash', '🪢', 'PUSTIT', 18, 18, 66);
-      B('act', '🍺', 'NAPÍT SE', 96, 20, 60);
-      B('gun', '🔫', 'PAL', 22, 104, 78, 'hide');
+      B('leash', '🪢', 'PUSTIT', T ? 26 : 18, T ? 142 : 18, T ? 50 : 66);
+      B('act', '🍺', 'NAPÍT SE', T ? 138 : 96, 24, 62);
+      B('gun', '🔫', 'PAL', T ? 28 : 22, T ? 30 : 104, T ? 98 : 78, 'hide');
       if (!T) {
         B('jump', '🦘', 'SKOK', 0, 0, 0);
         B('run', '👟', 'BĚŽ', 0, 0, 0);
@@ -594,6 +573,35 @@ export class UI {
     if (h !== this._st) this.el.st.innerHTML = this._st = h;
   }
   nose() {}
+  // ---------- the right stick: where he looks ----------
+  lookStart(p, e) {
+    this.fst ||= $('<div id=fst><i></i></div>', this.root);
+    p.sx = p.lx = e.clientX;
+    p.sy = p.ly = e.clientY;
+    this.fst.style.left = p.sx + 'px';
+    this.fst.style.top = p.sy + 'px';
+    this.fst.firstChild.style.transform = 'none';
+    this.fst.classList.add('on');
+    this.in.look = null;
+  }
+  lookMove(p, e) {
+    const R = 52,
+      x = e.clientX - p.sx,
+      y = e.clientY - p.sy,
+      l = Math.hypot(x, y) || 1,
+      k = Math.min(1, R / l),
+      v = clamp((l - 20) / (R - 20), 0, 1); // from a third of the way it keeps turning
+    this.in.dx += e.clientX - p.lx;
+    this.in.dy += e.clientY - p.ly;
+    p.lx = e.clientX;
+    p.ly = e.clientY;
+    this.fst.firstChild.style.transform = `translate(${x * k}px,${y * k}px)`;
+    this.in.look = v > 0 ? { x: (x / l) * v * v, y: (y / l) * v * v } : null;
+  }
+  lookEnd() {
+    this.fst && this.fst.classList.remove('on');
+    this.in.look = null;
+  }
   // ---------- texts ----------
   money(v, n, why) {
     const m = this.el.mon;
@@ -1376,7 +1384,7 @@ export class UI {
       kc = v => v.toLocaleString('cs-CZ') + ' Kč';
     if (o.room) s.w = 'any'; // the free seat decides who he is, he only picks how he looks
     const m = (this.mn = $(
-      `<div id=menu><button id=snd>🔊</button><div id=logo><span>NA</span> <span>VODÍTKU</span><small>${o.room ? 'Parta ' + esc(o.room) + (o.saved !== null ? ', uloženo ' + kc(o.saved) : '') : 'Parukářka, Žižkov. Jeden drží, druhej táhne.'}</small>${o.room ? '<small id=who></small>' : ''}</div><input id=nm maxlength=14 placeholder="Přezdívka" value="${esc(s.n)}" autocomplete=off><div id=pick class=pt><div class=row><div class=ch data-w=o></div><div class=ch data-w=d></div></div>${o.room ? '' : `<div class=seg>${[
+      `<div id=menu><button id=snd>🔊</button><div id=logo><span>NA</span> <span>VODÍTKU</span><small>${o.room ? 'Parta ' + esc(o.room) + (o.saved !== null ? ', uloženo ' + kc(o.saved) : '') : 'Parukářka, Žižkov. Zvířata ukradla pivo.'}</small>${o.room ? '<small id=who></small>' : ''}</div><input id=nm maxlength=14 placeholder="Přezdívka" value="${esc(s.n)}" autocomplete=off><div id=pick class=pt><div class=row><div class=ch data-w=o></div><div class=ch data-w=d></div></div>${o.room ? '' : `<div class=seg>${[
         ['owner', 'PÁNÍČEK', 'pes je robot'],
         ['dog', 'PES', 'páníček je robot'],
         ['both', 'OBA', 'dva palce, dvě postavy'],

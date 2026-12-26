@@ -72,9 +72,11 @@ export const PRICE = { okurkovnice: 400, knedlomet: 2000, utopenec: 7000 };
 export const NAME = { parkomat: 'Párkomat', okurkovnice: 'Okurkovnice', knedlomet: 'Knedlomet', utopenec: 'Utopenec' };
 
 export function guns(g, Z) {
+  Z.WG = { parkomat: 1, okurkovnice: 1, knedlomet: 1, utopenec: 1 };
   // o.dmg, o.k knock, o.up. Anything alive that is hit
   const hit = (dmg, k, up, id) => (g, q, n) => {
-    if (n === q.by || (n.team && n === q.by?.team?.dog && q.by.team.on && q.t < 0.12)) return false;
+    // meant for a beast: flies past friends. Meant for a friend: hits him
+    if (n === q.by || (n.team && (q.tg || q.by?.ctl === 'bot' || q.t < 0.04))) return false;
     const s = hyp(q.vx, q.vz) || 1;
     Z.whack(n, { id, dmg, vx: (q.vx / s) * k, vy: up, vz: (q.vz / s) * k, by: q.by });
     g.parts.burst(V3(q.x, q.y, q.z), 5, id === 'okurkovnice' ? [0.45, 0.75, 0.25] : [0.95, 0.55, 0.3], { v: 2, up: 2.4, s: 0.03 });
@@ -109,7 +111,7 @@ export function guns(g, Z) {
     g: 0.6,
     life: 2.4,
     spin: 0,
-    hit: (g, q, n) => n !== q.by,
+    hit: (g, q, n) => n !== q.by && !(n.team && (q.tg || q.t < 0.08)),
     look(g, q, dt) {
       q.m.rotation.set(-Math.atan2(q.vy, hyp(q.vx, q.vz)), Math.atan2(q.vx, q.vz), q.t * 9, 'YXZ');
       if ((q.pf = (q.pf || 0) - dt) < 0) {
