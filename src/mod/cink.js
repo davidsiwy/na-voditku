@@ -15,7 +15,7 @@ const od = V3();
 function koho(g, t) {
   const o = t.owner,
     A = g.zb.oko(o, 0, 0, 45);
-  if (A.n && !A.n.team && A.n.type !== 'vendor' && zije(A.n)) return A.n;
+  if (A.n && !A.n.team && A.n.type !== 'vendor' && !A.n.dk?.startsWith?.('vi_') && zije(A.n)) return A.n;
   const c = g.gfx.cam;
   c.getWorldDirection(od);
   let b = null,

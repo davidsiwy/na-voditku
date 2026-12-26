@@ -841,7 +841,7 @@ export default {
   order: 60,
   init(g) {
     S = { g, t: 5, ser: 0, serT: 0, red: 0, st: null, q: [], let: [] };
-    g.hony = { hurt, ublizit, dopad, dym: (g, x, z) => (hole(g, x, z), g.send({ k: 'hony:d', x: r2(x), z: r2(z), b: 0, s: '' })), hurt, sila, piv, pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
+    g.hony = { vzit: k => vzit(g, k), hurt, ublizit, dopad, dym: (g, x, z) => (hole(g, x, z), g.send({ k: 'hony:d', x: r2(x), z: r2(z), b: 0, s: '' })), hurt, sila, piv, pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
     for (const k in HAVET) g.defs['havet_' + k] = { breed: HAVET[k].b, o: HAVET[k].o, name: HAVET[k].n };
     guns(g, g.zb);
     g.way = () => null; // no arrows and routes

@@ -166,7 +166,7 @@ export default {
   },
   on: {
     hurt(o, g) {
-      if (!jde(o.n) || !o.by || !o.by.team || (g.isl || 'park') !== 'park') return;
+      if (!jde(o.n) || o.n.dk?.startsWith?.('vi_') || !o.by || !o.by.team || (g.isl || 'park') !== 'park') return;
       o.done = 1;
       const n = o.n;
       g.parts.burst(V3(n.pos.x, n.pos.y + 1, n.pos.z), 6, [0.75, 0.04, 0.04], { v: 2.2, up: 2.4, s: 0.045 });
