@@ -428,6 +428,20 @@ export class UI {
           el.setPointerCapture(ev.pointerId);
         } catch {}
         p = [ev.clientX, ev.clientY, 0];
+        if (k === 'gun' && T) {
+          // the right stick: hold = shoots at the nearest, push = shoots that way
+          this.fst ||= $('<div id=fst><i></i></div>', this.root);
+          p.st = 1;
+          p.sx = ev.clientX;
+          p.sy = ev.clientY;
+          this.fst.style.left = p.sx + 'px';
+          this.fst.style.top = p.sy + 'px';
+          this.fst.firstChild.style.transform = 'none';
+          this.fst.classList.add('on');
+          this.in.fa = null;
+          this.press(k);
+          return;
+        }
         // the throw button: tap throws, a swipe over it takes the next thing. Waits a moment only when there is a choice
         if (k === 'gun' && T && this.game.armMany && this.game.armMany()) {
           const q = p;
@@ -443,6 +457,24 @@ export class UI {
       // a finger that slides off a button turns the camera
       el.addEventListener('pointermove', ev => {
         if (!p || !T) return;
+        if (p.st) {
+          let x = ev.clientX - p.sx,
+            y = ev.clientY - p.sy;
+          const l = Math.hypot(x, y),
+            R = 46;
+          if (l > R) {
+            // the base follows the finger, so it never runs out of reach
+            p.sx += x * (1 - R / l);
+            p.sy += y * (1 - R / l);
+            x *= R / l;
+            y *= R / l;
+            this.fst.style.left = p.sx + 'px';
+            this.fst.style.top = p.sy + 'px';
+          }
+          this.fst.firstChild.style.transform = `translate(${x}px,${y}px)`;
+          this.in.fa = l > 12 ? { a: Math.atan2(-x, -y), m: Math.min(1, l / R) } : null;
+          return;
+        }
         const dx = ev.clientX - p[0],
           dy = ev.clientY - p[1];
         p[2] += Math.hypot(dx, dy);
@@ -465,6 +497,10 @@ export class UI {
           clearTimeout(p.wait);
           this.press(k);
         }
+        if (p && p.st) {
+          this.fst.classList.remove('on');
+          this.in.fa = null;
+        }
         p = null;
         this.release(k);
       };
@@ -481,7 +517,7 @@ export class UI {
     } else if (r === 'owner') {
       B('leash', '🪢', 'PUSTIT', 18, 18, 66);
       B('act', '🍺', 'NAPÍT SE', 96, 20, 60);
-      B('gun', '🔫', 'PAL', 26, 100, 58, 'hide');
+      B('gun', '🔫', 'PAL', 22, 104, 78, 'hide');
       if (!T) {
         B('jump', '🦘', 'SKOK', 0, 0, 0);
         B('run', '👟', 'BĚŽ', 0, 0, 0);

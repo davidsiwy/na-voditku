@@ -35,7 +35,7 @@ function mista(g) {
   for (let i = 0; i < 5000 && X.length < 95; i++) {
     const x = -355 + r() * 850,
       z = -235 + r() * 470;
-    if (!ok(x, z, 1.4) || keep.some(p => hyp(p.x - x, p.z - z) < 17) || X.some(q => hyp(q.x - x, q.z - z) < 21)) continue;
+    if (!ok(x, z, 1.4) || keep.some(p => hyp(p.x - x, p.z - z) < 17) || X.some(q => hyp(q.x - x, q.z - z) < 27)) continue;
     const Z = zona(x, z);
     X.push({ x, z, s: Z.s[Math.floor(r() * Z.s.length)], kdy: 0, n: [] });
   }
@@ -174,7 +174,7 @@ export default {
         const l = zive(q.n);
         if (!l.length) {
           q.n = [];
-          q.kdy = g.time + 70;
+          q.kdy = g.time + 110;
         } else if (D > DAL && l.every(n => d(n.pos) > DAL - 8)) {
           l.forEach(n => g.despawn(n));
           q.n = [];

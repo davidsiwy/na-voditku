@@ -72,13 +72,41 @@ export function core(g) {
       cone = o.cone ? (o.cone * Math.PI) / 180 : CONE;
     let best = null,
       bs = -9;
+    // a man with a gun: beasts first. A finger on the button takes the nearest anywhere, a pushed stick or a mouse the one in that direction
+    if (e === g.me && e.kind === 'owner' && o.yaw === undefined && !o.lidi) {
+      const S = g.ui.in.fa,
+        vse = !S && !g.ui.pc,
+        yy = S ? g.cam.yaw + S.a : g.cam.yaw,
+        co = S ? 0.75 : vse ? 9 : 0.5;
+      let b = null,
+        bd = 1e9;
+      for (const n of g.npcs) {
+        if (n.type !== 'havet' || n.mrt || !n.a) continue;
+        const dx = n.pos.x - e.pos.x,
+          dz = n.pos.z - e.pos.z,
+          d = hyp(dx, dz);
+        if (d > range) continue;
+        const w = d < 1.2 ? 0 : Math.abs(wrap(Math.atan2(dx, dz) - yy));
+        if (w > co && d > 1.2) continue;
+        let q = d * (1 + (vse ? 0.35 : 1.6) * w) + (n.o.k === 'hnizdo' ? 7 : 0) + (n.klid ? 5 : 0) + (n.o.k === 'vrana' ? 4 : 0);
+        if (n === Z.hold && g.time < Z.holdT) q *= 0.6;
+        if (q < bd && clear(e.pos.x, e.pos.z, n.pos.x, n.pos.z)) ((b = n), (bd = q));
+      }
+      if (b) {
+        if (b !== Z.hold) ((Z.hold = b), (Z.holdT = g.time + 0.5));
+        const p = b.pos;
+        return { n: b, x: p.x, y: p.y + (b.air || 0) + (b.a.air || 0) + 0.35 * (b.a.size || 1), z: p.z, d: hyp(p.x - e.pos.x, p.z - e.pos.z), yaw: Math.atan2(p.x - e.pos.x, p.z - e.pos.z) };
+      }
+      if (S) o = { ...o, yaw: yy };
+    }
+    const yaw1 = o.yaw ?? yaw;
     const look = n => {
       if (n === e || !n.a || (n === e.team?.dog && !o.dog) || n.carried || n.x.pryc || (o.skip && o.skip(n))) return;
       const dx = n.pos.x - e.pos.x,
         dz = n.pos.z - e.pos.z,
         d = hyp(dx, dz);
       if (d > range || d < 0.2) return;
-      const w = Math.abs(wrap(Math.atan2(dx, dz) - yaw)),
+      const w = Math.abs(wrap(Math.atan2(dx, dz) - yaw1)),
         c = d < 3 ? cone * 2.2 : cone; // somebody at arm's length is never missed by angle
       if (w > c) return;
       let s = 0.6 * (1 - w / c) + 0.4 * (1 - d / range);
@@ -106,9 +134,9 @@ export function core(g) {
       return { n: best, x: p.x, y, z: p.z, d: hyp(p.x - e.pos.x, p.z - e.pos.z), yaw: Math.atan2(p.x - e.pos.x, p.z - e.pos.z) };
     }
     const D = Math.min(10, range),
-      x = e.pos.x + Math.sin(yaw) * D,
-      z = e.pos.z + Math.cos(yaw) * D;
-    return { n: null, x, y: g.W.height(x, z) + 0.3, z, d: D, yaw };
+      x = e.pos.x + Math.sin(yaw1) * D,
+      z = e.pos.z + Math.cos(yaw1) * D;
+    return { n: null, x, y: g.W.height(x, z) + 0.3, z, d: D, yaw: yaw1 };
   };
 
   // ==================== things that fly ====================
@@ -161,7 +189,15 @@ export function core(g) {
       };
     g.send({ k: 'zbrane:s', q });
     g.emit('vystrel', { e, id: kind });
-    return launchShot(q, 1);
+    const L = launchShot(q, 1);
+    if (A.n && A.n.type === 'havet' && L) {
+      // it is on you already: no way to miss
+      if (A.d < 1.6 && K.hit) {
+        K.hit(g, L, A.n);
+        g.dropShot(L);
+      } else L.tg = A.n;
+    }
+    return L;
   };
   g.dropShot = (q, quiet) => {
     const i = Z.shots.indexOf(q);
@@ -182,6 +218,22 @@ export function core(g) {
     const K = q.K;
     q.t += dt;
     if (K.step && K.step(g, q, dt)) return; // the kind moves itself
+    if (q.tg) {
+      // helps the thumb: the shot bends after the one it was meant for
+      const n = q.tg;
+      if (!n.a || n.mrt) q.tg = null;
+      else {
+        const s0 = Math.max(12, hyp(q.vx, q.vy, q.vz)),
+          dx = n.pos.x - q.x,
+          dy = n.pos.y + (n.air || 0) + (n.a.air || 0) + 0.35 * (n.a.size || 1) - q.y,
+          dz = n.pos.z - q.z,
+          l = hyp(dx, dy, dz) || 1,
+          k = 1 - Math.exp(-(q.w === 'h_okurka' ? 5 : 16) * dt);
+        q.vx += ((dx / l) * s0 - q.vx) * k;
+        q.vy += ((dy / l) * s0 - q.vy) * k;
+        q.vz += ((dz / l) * s0 - q.vz) * k;
+      }
+    }
     q.vy -= K.g * dt;
     const sp = hyp(q.vx, q.vy, q.vz),
       n = Math.max(1, Math.ceil((sp * dt) / 0.3)),

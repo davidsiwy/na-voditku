@@ -123,3 +123,7 @@ html.dlg #bts,html.dlg .stick,html.dlg #st,html.dlg #mis,html.dlg #wp,html.dlg #
 #hobar i{display:block;height:13px;background:#24150dcc;border-radius:7px;padding:3px}
 #hobar u{display:block;height:100%;background:#e5402c;border-radius:5px;transition:width .15s}
 #lvr,#lv{display:none!important}
+#masoh{position:fixed;z-index:5;pointer-events:none;background:#24150de0;color:#ffd9b0;font-weight:800;font-size:14px;padding:4px 9px;border-radius:4px;transform:rotate(-2deg);white-space:nowrap}
+#fst{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid #ffffff80;background:#24150d38;pointer-events:none;z-index:7;opacity:0}
+#fst.on{opacity:1}
+#fst i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff8ecd9}
