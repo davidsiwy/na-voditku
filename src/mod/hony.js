@@ -617,7 +617,7 @@ function zasah(g, n, o) {
   const H = HAVET[n.o.k],
     P = V3(n.pos.x, n.pos.y + (n.air || 0) + (n.a?.air || 0) + 0.4, n.pos.z);
   g.parts.burst(P, 6, [0.85, 0.16, 0.14], { v: 2.4, up: 3, s: 0.035 });
-  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * (g.triky ? g.triky.kolik(n, e) : 1)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b, w: o.id === 'knedlomet' ? 1 : o.id === 'okurkovnice' ? 2 : 0, id: o.id, st: o.stav };
+  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * (g.triky ? g.triky.kolik(n, e) : 1)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b, w: o.id === 'knedlomet' ? 1 : o.id === 'okurkovnice' ? 2 : 0, id: o.id, st: o.stav, fl: o.fl };
   // the pistol is for tricks: whoever is in the air gets three times as much
   if (o.id === 'parkomat' && (n.rag || (n.a?.air || 0) > 0.6)) m.d *= 3;
   if (g.simHost()) ublizit(g, m);
@@ -704,7 +704,7 @@ function ublizit(g, m) {
         ublizit(g, { i: q.i, d: r2(Math.max(55, n.hpM * 0.35)), vx: r2(Math.sin(a) * 8), vy: 5, vz: r2(Math.cos(a) * 8), t: m.t, a: 0, w: 0 });
       }
     }
-    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((H.boss ? 1 + ((n.x.f || 1) - 1) * 0.35 : n.x.f || 1) * cena(g, n.o.k) * (n.x.cn || 1) * (n.x.zl ? 8 : 1) * (n.x.st ? 4 : 1)), b: H.boss ? 1 : 0, s: n.x.st || 0 };
+    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((H.boss ? 1 + ((n.x.f || 1) - 1) * 0.35 : n.x.f || 1) * cena(g, n.o.k) * (n.x.cn || 1) * (n.x.zl ? 8 : 1) * (n.x.st ? 4 : 1)), b: H.boss ? 1 : 0, s: n.x.st || 0, cn: H.boss ? 0 : n.x.cn };
     g.send(q);
     return smrt(g, q);
   }
@@ -737,7 +737,8 @@ function smrt(g, m) {
     D.zab = (D.zab || 0) + 1;
     (D.kdo ||= {})[n.o.k] = (D.kdo[n.o.k] || 0) + 1;
     if (m.s) g.styl.chycen(n.o.k, m.s);
-    if (k > 1 && !H.boss) g.pop((m.a ? 'V LETU ' : '') + '×' + k, V3(n.pos.x, n.pos.y + (n.a?.air || 0) + 1.3, n.pos.z), k > 3 ? '#ff5a3c' : '#ffd23e');
+    if (m.cn) g.flaska.cena(n, k * m.cn, Math.round(H.kc * (m.f || 1) * k));
+    else if (k > 1 && !H.boss) g.pop((m.a ? 'V LETU ' : '') + '×' + k, V3(n.pos.x, n.pos.y + (n.a?.air || 0) + 1.3, n.pos.z), k > 3 ? '#ff5a3c' : '#ffd23e');
   }
   const X = m.x ?? n.pos.x,
     Z = m.z ?? n.pos.z,
@@ -759,8 +760,8 @@ function smrt(g, m) {
   if (H.ai === 'nic') {
     if (mine) {
       g.earn(g.team0, Math.round(H.kc * (m.f || 1)), H.n);
-      g.piti.dej(g.biomy.zona(m.x, m.z).p, 3);
     }
+    g.flaska.postav(m.i, g.biomy.zona(m.x, m.z).p, m.x, m.z);
     konec(vh);
     return pak(g, 0.1, () => g.simHost() && g.despawn(n));
   }

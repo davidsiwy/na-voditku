@@ -55,8 +55,11 @@ const Z = {
   sir: (g, t) => { for (let i = 0; i < 4; i++) to(g, t + i * 0.28, 0.27, i % 2 ? 620 : 880, i % 2 ? 640 : 860, 0.14, 'square'); },
   kra: (g, t) => { for (let i = 0; i < 2; i++) to(g, t + i * 0.2, 0.15, 520 * R(), 340, 0.32, 'sawtooth'); },
   kasa: (g, t) => (to(g, t, 0.12, 1320, 1320, 0.4, 'triangle'), to(g, t + 0.09, 0.3, 1760, 1760, 0.45, 'triangle')),
+  golf: (g, t) => (nz(g, t, 0.06, 6000, 1400, 1.3), to(g, t, 0.05, 1900, 700, 0.8, 'triangle'), to(g, t, 0.2, 190, 48, 1.3), nz(g, t + 0.05, 0.35, 900, 3200, 0.4, 'bandpass')),
   tr: (g, t) => to(g, t, 0.07, 620, 940, 0.35, 'square'),
 };
+// sounds of other modules: pridejZvuk('id', (g, t, { nz, to, R }) => ...)
+export const pridejZvuk = (k, f) => (Z[k] = (g, t) => f(g, t, { nz, to, R }));
 // at most a few of one kind at once, a phone would choke
 export function bum(n, P, vol = 0.5) {
   if (!S.ctx || !S.on || S.ctx.state !== 'running' || !Z[n] || !noise()) return;

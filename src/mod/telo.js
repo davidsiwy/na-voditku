@@ -325,6 +325,7 @@ export default {
       }
       r.step(dt);
       b.down = max(0.4, r.hold - r.t);
+      if (b.type === 'havet') b.air = max(0, r.c.y - r.gy - 0.3); // so that a beast in the air can be aimed at where it is seen
       if (b.team) {
         b.air = max(0, r.c.y - r.gy - 0.5);
         b.sp = hypot(r.cv.x, r.cv.z);

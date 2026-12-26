@@ -185,5 +185,20 @@ body:has(#menu) :is(#sedm,#dalsi,#kriz,#ceny,#pit,#pitr,#kde,#kriz2,#hledan,#zbr
 #napad.on{opacity:1;border-color:#fff;box-shadow:0 0 14px #ffb01f}
 .mapa .ml{display:none!important}.mapa .mw{width:100%!important;max-width:none!important}.mapa .pin.big span{display:none}.mapa .pin.big i{font-size:30px}
 .tch #map{transform:scale(.8)!important}html.tch:not(.port):not(.uvnitr):not(.leti){--ml:118px!important}
+
+#pit.lej{transform:rotate(38deg) scale(1.12);transition:transform .12s}
+.flc{font-size:34px!important}.flc>span{animation-duration:2.2s!important}
+#menu~#flnap{display:none!important}
+#flnap{position:fixed;z-index:8;width:62px;height:62px;pointer-events:none;display:none}
+#flnap.on{display:block}
+#flnap u{position:absolute;inset:-9px;border-radius:50%;border:7px solid var(--c);animation:fln1 3s both}
+#flnap e{position:absolute;inset:0;text-align:center;line-height:62px;font-size:40px;animation:fln2 3s both}
+#flnap b{position:absolute;left:20px;top:36px;font-size:40px;line-height:1;animation:fln3 3s both}
+#flnap i{position:absolute;left:23px;top:23px;width:17px;height:17px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);opacity:0;animation:fln4 .6s 1.05s 3 both}
+#flnap i:nth-of-type(2){animation-delay:1.2s}#flnap i:nth-of-type(3){animation-delay:1.35s}#flnap i:nth-of-type(4){animation-delay:1.5s}
+@keyframes fln1{0%,12%{transform:scale(1.7);opacity:0}30%,88%{transform:none;opacity:1}100%{opacity:0}}
+@keyframes fln2{0%,28%{transform:none}38%,85%{transform:translate(12px,-34px) rotate(115deg) scale(1.15)}100%{transform:none;opacity:0}}
+@keyframes fln3{0%{transform:translate(30px,40px);opacity:0}14%{transform:translate(8px,10px);opacity:1}20%,88%{transform:scale(.86);opacity:1}100%{transform:translate(30px,40px);opacity:0}}
+@keyframes fln4{0%{transform:translate(18px,-20px);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.7);opacity:0}}
 #sedm{font-size:20px;gap:4px}#sedm i,#sedm i.on{position:relative;width:30px;height:30px;border-radius:50%;background:#fff3d6;box-shadow:0 0 0 2px #d2281e;display:grid;place-items:center;filter:none;opacity:1}#sedm i s{text-decoration:none}#sedm i b{display:none}#sedm i.on{background:#24150d99;box-shadow:0 0 0 2px #24150d66}#sedm i.on s{display:none}#sedm i.on b{display:block;font-weight:400}
 .tch #sedm{font-size:14px;gap:4px}.tch #sedm i,.tch #sedm i.on{width:22px;height:22px;box-shadow:0 0 0 1.5px #d2281e}.tch #sedm i.on{box-shadow:none}#kde{top:22%!important}

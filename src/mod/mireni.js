@@ -10,7 +10,7 @@ const vyska = n => {
   const O = n.def && n.def.o;
   if (n.type === 'havet' && n.o.k === 'hnizdo') return 0.8;
   if (n.type === 'havet' && n.o.k === 'vrana') return n.x.vel ? 0.6 : 0.4;
-  return n.quad || n.type === 'havet' ? ((O && O.h) || 0.4) + ((O && O.r) || 0.1) * 0.4 : 1.05;
+  return n.quad || n.type === 'havet' ? (((O && O.h) || 0.4) + ((O && O.r) || 0.1) * 0.4) * (n.type === 'havet' ? n.a.big || 1 : 1) + (n.air || 0) : 1.05;
 };
 function koho(g, me, R_) {
   const c = g.gfx.cam.position,

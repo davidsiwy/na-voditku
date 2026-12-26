@@ -91,7 +91,7 @@ export default {
   order: 66,
   init(g) {
     S = { k: 'pivo', v: { pivo: 1 }, t: 0, zpom: 0, vino: null, q: [] };
-    g.piti = { dej: (k, n, q) => dej(g, k, n, q), vypij: () => vypij(g), dva: e => jede(e, 'absint'), zpomal: () => g.time < S.zpom, laska: () => (S.vino && g.time < S.vino.t ? S.vino.e : null), S };
+    g.piti = { dej: (k, n, q) => dej(g, k, n, q), vypij: () => vypij(g), zacni: m => zacni(g, m), dva: e => jede(e, 'absint'), zpomal: () => g.time < S.zpom, laska: () => (S.vino && g.time < S.vino.t ? S.vino.e : null), S };
     const r = g.ui.root || document.body;
     S.el = document.createElement('button');
     S.el.id = 'pit';
@@ -100,9 +100,9 @@ export default {
     S.el.addEventListener('pointerdown', ev => {
       ev.preventDefault();
       ev.stopPropagation();
-      vypij(g);
+      g.flaska.dolu(ev.pointerId); // a tap drinks, holding it pours it into the gun
     });
-    addEventListener('keydown', ev => ev.code === 'KeyX' && !ev.repeat && ev.target.tagName !== 'INPUT' && g.ui.game && vypij(g));
+    addEventListener('keydown', ev => ev.code === 'KeyX' && !ev.repeat && ev.target.tagName !== 'INPUT' && g.ui.game && g.flaska.dolu('KeyX'));
     // the other bottles in the pocket: a tap takes one into the hand
     S.rada = document.createElement('div');
     S.rada.id = 'pitr';

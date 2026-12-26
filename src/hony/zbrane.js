@@ -145,7 +145,7 @@ export function guns(g, Z) {
       dogBack: [0, 0.1, -0.14, -1.45, 0, 0, 0.95],
       mesh: () => {
         const r = new T.Group();
-        r.add(M(geo(id, MODEL[id])));
+        r.add(M(geo(id, MODEL[id] || ARZ[id].mesh)));
         return r;
       },
       // rounds left are written on the trigger
@@ -224,6 +224,7 @@ export function guns(g, Z) {
     };
     weapon(id, def);
   };
+  Z.gun = gun; // guns of other modules are the same kind of thing: Z.gun(id, {...}), the model comes from arzenal: mesh
   gun('parkomat', { i: '🌭', w: 'h_parek', range: 40, cd: 0.22, sp: 62, spread: 0, push: 0, sh: 0.05, mag: 8, nab: 1.2 });
   gun('okurkovnice', { i: '🥒', w: 'h_okurka', range: 22, cone: 38, cd: 0.7, sp: 55, spread: 3.2, n: 8, push: 1.6, up: 0.75, rec: 3.4, sh: 0.28, mag: 5, nab: 1.9 });
   gun('knedlomet', { i: '🥟', w: 'h_knedlik', range: 40, cd: 0.085, sp: 58, spread: 1.6, push: 0, up: 0.12, rec: 14, sh: 0.07, mag: 60, nab: 2.4, auto: 1 });

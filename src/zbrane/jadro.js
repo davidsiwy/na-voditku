@@ -142,12 +142,13 @@ export function core(g) {
       bu = 9;
     const zkus = n => {
       if (n === e || !n.a || n.mrt || n.x.pryc || n.team?.hid) return;
-      const D = n.def && n.def.o,
+      let D = n.def && n.def.o,
         q = !!n.quad || n.type === 'havet' || n.kind === 'dog',
         h = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.6 : n.o?.k === 'vrana' ? (n.x.vel ? 2.2 : 0.7) : q ? (D && D.h ? D.h + (D.r || 0.1) * 1.5 : 0.95 * (n.a.size || 1)) : n.down > 0 ? 0.5 : 1.8,
         l = D && D.l ? D.l : q ? 0.6 : 0,
         r0 = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.3 : n.o?.k === 'vrana' ? (n.x.vel ? 1.3 : 0.5) : q ? Math.max(0.2, D && D.r ? D.r * 1.35 : 0.3) : 0.32,
         y = n.pos.y + (n.air || 0) + (n.a.air || 0);
+      if (n.type === 'havet' && n.a.big > 1.05) ((h *= n.a.big), (r0 *= n.a.big));
       for (const k of q && l > 0.5 ? KDE : [0]) {
         const x = n.pos.x + Math.sin(n.yaw) * l * k,
           z = n.pos.z + Math.cos(n.yaw) * l * k,
@@ -817,6 +818,8 @@ export function core(g) {
     for (const t of g.teams) {
       const w = drawn(t),
         a = t.owner.a;
+      // only the drawn one is seen: the others would stay hanging in the air where he last held them
+      for (const id in t.zmesh || {}) t.zmesh[id].visible = !!w && id === w.id && a.mode === 'stand' && !(t.owner.down > 0) && a.mesh.visible && !(a.mesh.material.uniforms.uFade?.value < 0.45);
       if (!w || t.guns.$a !== w.id) {
         if (a.zbArms) a.zbArms = null;
         continue;
