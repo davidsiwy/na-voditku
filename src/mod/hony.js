@@ -10,6 +10,7 @@ import { WEAPONS } from '../zbrane/jadro.js';
 import { guns, MODEL, PRICE, NAME } from '../hony/zbrane.js';
 import { foodIn } from '../munice/vrh.js';
 import { item } from '../bits.js';
+import { pustVse } from './triky.js';
 import { BASE } from '../game.js';
 import { bum } from '../hony/zvuk.js';
 
@@ -29,6 +30,7 @@ export const HAVET = {
   vlk: { n: 'Vlk', b: 'vlcak', o: { collar: null, c: 0x70757c, belly: 0xb9bcc0, mask: 0x4a4e55, saddle: 0x4a4e55, earc: 0x3a3d43 }, hp: 38, kc: 26, v: 7.6, ai: 'kous', zv: 'chro' },
   zajda: { n: 'Zajíc', b: 'jack', o: { collar: null, l: 0.24, h: 0.16, r: 0.085, hip: 0.105, hd: 0.8, sn: 0.42, ear: 'hare', tail: 'stub', c: 0x9a774e, belly: 0xeadfc9, mask: 0xa8855a, earc: 0x8a6842, patch: null, eye: 1.5, leg: 0.024, neck: 0.5 }, hp: 22, kc: 14, v: 6, ai: 'skok', sk: 1.3, zv: 'pisk' },
   vrana: { n: 'Vrána', b: 'mops', o: { seed: 6 }, hp: 6, kc: 15, v: 7, ai: 'vrana', zv: 'kra' },
+  dvojnice: { n: 'Dvojnice', b: 'vlcak', o: { l: 1.6, h: 1.1, r: 0.45, hip: 0.36, hd: 2.7, c: 0x8d929a, belly: 0xe8eaec, mask: 0x3a3d43, saddle: 0x3a3d43, leg: 0.09 }, hp: 6, kc: 5, v: 8, ai: 'skok', sk: 2.6, zv: 'chro' },
   hnizdo: { n: 'Hnízdo', b: 'mops', o: { seed: 5 }, hp: 420, kc: 120, v: 0, ai: 'nic', zv: 'zem' },
   mopsak: { n: 'Pan Mops', b: 'mops', o: { l: 1.5, h: 0.8, r: 0.62, hip: 0.55, hd: 3.9, leg: 0.12 }, hp: 2000, kc: 1800, v: 6, ai: 'skok', sk: 4.2, R: 3.2, rodi: 'mops', zv: 'chro', boss: 1 },
   usak: { n: 'Ušák', b: 'jack', o: { collar: null, l: 1.0, h: 0.8, r: 0.45, hip: 0.6, hd: 3.4, sn: 0.42, ear: 'hare', tail: 'stub', c: 0xd8d2c6, belly: 0xffffff, mask: 0xd8d2c6, earc: 0xd99a94, patch: null, eye: 1.3, leg: 0.11, neck: 0.5 }, hp: 1700, kc: 1500, v: 8, ai: 'skok', sk: 6.5, R: 3, rodi: 'zajda', zv: 'pisk', boss: 1 },
@@ -212,9 +214,9 @@ function mozek(n, dt, g) {
   if (g.piti && g.piti.zpomal()) dt *= 0.25;
   const la = g.piti && !H.boss && g.piti.laska();
   if (la && hyp(la.pos.x - n.pos.x, la.pos.z - n.pos.z) < 26) return laska(n, dt, g, la);
-  if (n.pl > 0) return utek(n, dt, g, H), true;
+  if (n.utk > 0) return utek(n, dt, g, H), true;
   if (n.klid && pase(n, dt, g, H)) return true;
-  if (n.pl > 0) return true;
+  if (n.utk > 0) return true;
   if (provaz(n, g, H)) return true;
   // stuck behind something: under the ground and out again next to you
   n.age = (n.age || 0) + dt;
@@ -232,13 +234,15 @@ function mozek(n, dt, g) {
       return true;
     }
   }
-  const e = near(g, n.pos, 70);
+  let e = near(g, n.pos, 70);
+  if (e && H.boss && g.triky) e = g.triky.cil(n, e);
   if (!e) {
     if ((n.far = (n.far || 0) + dt) > 6) pak(g, 0, () => g.despawn(n));
     return true;
   }
   n.far = 0;
   const d = hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z);
+  if (H.boss && g.triky && g.triky.krok(n, dt, H, e, d)) return true;
   if (!H.boss && (n.ut > 0 || !smi(g, n, e))) {
     // bitten and back again, or waiting for its turn
     n.ut = Math.max(0, (n.ut || 0) - dt);
@@ -286,10 +290,10 @@ function smi(g, n, e) {
 }
 const PLACH = { krysa: 1, zajda: 1, koza: 1, jezevec: 1 };
 function utek(n, dt, g, H) {
-  n.pl -= dt;
+  n.utk -= dt;
   const e = near(g, n.pos, 60);
-  if (!e || n.pl <= 0) {
-    n.pl = 0;
+  if (!e || n.utk <= 0) {
+    n.utk = 0;
     n.klid = { x: n.pos.x, z: n.pos.z, t: 0 };
     return;
   }
@@ -325,10 +329,10 @@ function pase(n, dt, g, H) {
     n.hpK = n.hp;
     n.klid = null;
     n.wt = 0.3;
-    if (PLACH[n.o.k]) n.pl = rnd(4, 7);
+    if (PLACH[n.o.k]) n.utk = rnd(4, 7);
     for (const q of g.npcs)
       if (q !== n && q.klid && !HAVET[q.o.k]?.boss && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 8) {
-        if (PLACH[q.o.k]) q.pl = rnd(3, 6);
+        if (PLACH[q.o.k]) q.utk = rnd(3, 6);
         else ((q.klid = null), (q.out = Math.random() * 0.5));
       }
     bum(H.zv, n.pos, 0.5);
@@ -564,7 +568,7 @@ function zasah(g, n, o) {
   const H = HAVET[n.o.k],
     P = V3(n.pos.x, n.pos.y + (n.air || 0) + (n.a?.air || 0) + 0.4, n.pos.z);
   g.parts.burst(P, 6, [0.85, 0.16, 0.14], { v: 2.4, up: 3, s: 0.035 });
-  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * sila(e)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b };
+  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * (g.triky ? g.triky.kolik(n, e) : 1)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b };
   if (g.simHost()) ublizit(g, m);
   else g.send(m);
   if (every('hzv' + n.o.k, 0.15)) bum(H.zv, P, 0.45);
@@ -586,6 +590,7 @@ function ublizit(g, m) {
   n.x.hp = r2(Math.max(0, n.hp / n.hpM));
   if (n.on) ((n.on = null), delete n.x.na, (n.ut = 9));
   if (n.hp <= 0) {
+    if (n.x.zb) pustVse(g, n);
     const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((n.x.f || 1) * cena(g, n.o.k) * (n.x.zl ? 8 : 1)), b: H.boss ? 1 : 0 };
     g.send(q);
     return smrt(g, q);
@@ -785,7 +790,7 @@ export default {
   order: 60,
   init(g) {
     S = { g, t: 5, ser: 0, serT: 0, red: 0, st: null, q: [], let: [] };
-    g.hony = { hurt, sila, piv, pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
+    g.hony = { hurt, ublizit, dopad, dym: (g, x, z) => (hole(g, x, z), g.send({ k: 'hony:d', x: r2(x), z: r2(z), b: 0, s: '' })), hurt, sila, piv, pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
     for (const k in HAVET) g.defs['havet_' + k] = { breed: HAVET[k].b, o: HAVET[k].o, name: HAVET[k].n };
     guns(g, g.zb);
     g.way = () => null; // no arrows and routes

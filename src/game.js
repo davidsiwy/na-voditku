@@ -836,10 +836,13 @@ export class Game {
     a.air = e.air / (a.big || 1); // the whole model is scaled around the ground
     a.x = e.x; // held poses travel in the shared flags
     if (e.kind === 'owner') {
-      const c = (t.cart || e.x.se) && e.down <= 0;
+      const c = (t.cart || e.x.se || e.x.jed) && e.down <= 0;
+      if (e.x.jed) a.pos.y += 0.72;
       a.sit = damp(a.sit || 0, c ? 1 : 0, 9, dt);
       if (c && t.cart) a.pos.y += 0.2;
     }
+    if (e.kind === 'dog' && t.owner.x.jed) a.pos.y += 0.86;
+    if (e.kind === 'owner' && e.x.jed) a.sit = 1;
     a.v = e.kind === 'dog' ? (e.run === 1 ? 0 : e.v) : a.mode === 'drag' ? e.sp : e.v;
     a.fat = Math.max((e.fat || 0) + (e.x.br || 0), e.naf || 0); // munice: belly full of ammo, fetaci: blown up like a balloon
     a.drunk = e.drunk;
@@ -966,6 +969,7 @@ export class Game {
       H = (m.kind === 'dog' ? (m.def.breed ? 0.55 : 0.85) : 1.32) * big;
     if (big < 1) D *= 0.3 + 0.7 * big; // a tiny body wants a close camera
     if (this.ui.portrait) D *= 1.22;
+    if (t.owner.x.jed) D *= 1.5;
     D *= c.zoom || 1;
     const tg = (this._t ||= V3());
     // a little over his shoulder: the middle of the screen stays free for what he shoots at
@@ -1097,7 +1101,12 @@ export class Game {
         if (n.type === 'hare') n.a.big = damp(n.a.big, this.haresHunt && n.big ? 3.4 : 1, 3, dt);
         n.acc = (n.acc || 0) + dt;
         if ((this.frameN + n.i) % st === 0) {
-          n.render(Math.min(n.acc, 0.12), d < 12);
+          try {
+            n.render(Math.min(n.acc, 0.12), d < 12);
+          } catch (e) {
+            if (!n.rE) console.error('render ' + n.type, e);
+            n.rE = 1;
+          }
           n.acc = 0;
         }
       }
