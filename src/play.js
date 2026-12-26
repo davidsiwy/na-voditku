@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { V3, clamp, lerp, damp, dampA, wrap, Quad } from './actors.js';
 import { LEASHES } from './leash.js';
-import { FINDS, FOOD, UPS, GUNS, LEAGUE, MISS, GOAL, L, RAR } from './data.js';
+import { FINDS, FOOD, UPS, LEAGUE, MISS, GOAL, L, RAR } from './data.js';
 import { findMesh } from './finds.js';
 import { item } from './bits.js';
 import { BOSSES } from './roster.js';
@@ -255,12 +255,9 @@ export const play = {
     if (!this.tug && u.in.act && this.actK && this.actK.hold) this.actK.f(dt);
     if (!every('ctx', 0.12)) return;
     this.actK = this.findAct(m) || (both ? this.findAct(t.dog) : null);
-    const g = t.gun && GUNS.find(q => q.id === t.gun);
     u.act(this.actK, {
       leash: t.on ? 'Pustit' : t.owner.dist(t.dog) < 3 ? 'Připnout' : null,
-      gun: g && (this.role !== 'dog' ? [g.n, t.ammo[g.id] || 0] : null),
-      thr: !g && this.thrBtn ? this.thrBtn() : null, // munice: exists only with a bag on the belt
-      rocket: t.guns.raketa && this.role !== 'owner' ? t.ammo.raketa || 0 : null,
+      gun: this.armHud ? this.armHud(t) : null, // the one throw button, see src/zbrane
       call: t.dog.dist(t.owner) > 5,
     });
     u.stats(m, t, this);
@@ -272,7 +269,8 @@ export const play = {
     if (this.tug) return { i: '💪', n: 'TÁHNI', hold: 1, f() {} };
     if (e.down > 0) return null;
     const nr = (type, r) => this.npcs.find(n => n.type === type && n.a && hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < r);
-    const bs = this.npcs.find(n => n.type === 'boss' && !n.beat && hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < 3.6);
+    const bs = this.npcs.find(n => n.type === 'boss' && !n.beat && !n.show && // alphas with a show live in mod/alfy.js
+       hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < 3.6);
     if (bs) return { i: '👑', n: 'VYZVAT', f: () => this.challenge(bs) };
     const sh = this.shopAt(e);
     const bk = nr('bookie', 3.2);
@@ -712,7 +710,7 @@ export const play = {
     this.prog(t, 'mark');
     this.send({ k: 'ev', t: 'mark', m: k });
     for (const b of this.npcs)
-      if (b.type === 'boss' && !b.beat && hyp(b.home.x - x, b.home.z - z) < 40 && !this.duel) {
+      if (b.type === 'boss' && !b.beat && !b.show && hyp(b.home.x - x, b.home.z - z) < 40 && !this.duel) {
         b.mad = 9;
         b.tg = e;
         b.say(['To byl můj strom!', 'Tady čůrám já!'], { force: 1 });
@@ -879,138 +877,8 @@ export const play = {
       },
     });
   },
-  // ---------- guns ----------
-  gunPose(e) {
-    const t = e.team,
-      G = t.gun;
-    if (e.gk !== G) {
-      e.gm && e.gm.removeFromParent();
-      e.gk = G;
-      e.gm = new T.Mesh(gunGeo(G), flatMat({ ns: '20.' }));
-      e.gm.layers.enable(2);
-      e.gm.frustumCulled = false;
-      this.scene.add(e.gm);
-    }
-    const a = e.a,
-      p = a.pos,
-      s = Math.sin(e.yaw),
-      c = Math.cos(e.yaw);
-    e.gm.visible = a.mode === 'stand';
-    e.rc = Math.max(0, (e.rc || 0) - 0.02);
-    e.gm.position.set(p.x + c * 0.2 + s * (0.18 - e.rc), p.y + 1.02 + (e.air || 0), p.z - s * 0.2 + c * (0.18 - e.rc));
-    e.gm.rotation.set(-(e.aim || 0), e.yaw, 0, 'YXZ');
-    a.beer = true;
-    a.clink = -0.1;
-  },
-  shoot(e, held) {
-    const t = e.team,
-      G = GUNS.find(g => g.id === t.gun);
-    if (!G || e.down > 0 || e.a.mode !== 'stand') return;
-    const am = t.ammo[G.id] || 0;
-    if (am <= 0) {
-      if (every('emp', 0.7)) {
-        fx('klik');
-        this.note(t, 'Došla munice. Zajdi do krámu.');
-      }
-      return;
-    }
-    if (!every('gun' + t.id, G.cd)) return;
-    t.ammo[G.id] = am - (G.id === 'wapka' ? 0.5 : 1);
-    let yaw = this.cam.yaw,
-      best = null,
-      bd = 30;
-    for (const n of [...this.npcs, ...this.ents]) {
-      if (n === e || n === t.dog || !n.a) continue;
-      const dx = n.pos.x - e.pos.x,
-        dz = n.pos.z - e.pos.z,
-        d = hyp(dx, dz);
-      if (d < 1 || d > (G.id === 'wapka' ? 9 : 30)) continue;
-      const w = Math.abs(wrap(Math.atan2(dx, dz) - yaw));
-      if (w < 0.38 && d + w * 25 < bd) {
-        bd = d + w * 25;
-        best = n;
-      }
-    }
-    if (best) yaw = Math.atan2(best.pos.x - e.pos.x, best.pos.z - e.pos.z);
-    e.yaw = yaw;
-    e.rc = G.id === 'burt' ? 0.22 : 0.06;
-    const s = Math.sin(yaw),
-      c = Math.cos(yaw),
-      d = best ? hyp(best.pos.x - e.pos.x, best.pos.z - e.pos.z) : 12;
-    const y0 = e.pos.y + 1.05,
-      y1 = best ? best.pos.y + (best.quad || best.kind === 'dog' ? 0.4 : 0.95) : e.pos.y + 1,
-      tm = d / G.sp,
-      gr = G.id === 'wapka' ? 7 : 9;
-    const vy = (y1 - y0) / tm + (gr * tm) / 2,
-      sp = G.id === 'knedlik' ? 0.05 : G.id === 'wapka' ? 0.06 : 0.01;
-    const o = {
-      id: G.id,
-      x: e.pos.x + c * 0.2 + s * 0.8,
-      y: y0 + 0.03,
-      z: e.pos.z - s * 0.2 + c * 0.8,
-      vx: (s + (Math.random() - 0.5) * sp) * G.sp,
-      vy: vy + (Math.random() - 0.5) * sp * 20,
-      vz: (c + (Math.random() - 0.5) * sp) * G.sp,
-      g: gr,
-      by: e,
-    };
-    this.shot(o);
-    this.send({ k: 'shot', o: { ...o, by: 0 } });
-  },
-  shot(o) {
-    fx(o.id === 'burt' ? 'prask' : o.id === 'knedlik' ? 'skyt' : 'svist', { x: o.x, z: o.z, vol: o.id === 'wapka' ? 0.15 : 0.6 });
-    if (o.id === 'burt') {
-      fx('start', { x: o.x, z: o.z, vol: 0.6 });
-      this.shake(0.2, o.by || null);
-    }
-    const m = o.id === 'wapka' ? null : o.id === 'knedlik' ? new T.Mesh(kned(), (flatMat.k ||= flatMat({ ns: '20.' }))) : item('parek', this.scene);
-    if (m) {
-      m.scale.setScalar(o.id === 'burt' ? 3 : 1.5);
-      m.frustumCulled = false;
-      if (o.id === 'knedlik') this.scene.add(m);
-    }
-    this.shots.push({ ...o, m, t: 0 });
-  },
+  // ---------- finds that have just come out of the ground (weapons fly in src/zbrane) ----------
   shotStep(dt) {
-    for (let i = this.shots.length - 1; i >= 0; i--) {
-      const q = this.shots[i];
-      q.t += dt;
-      q.vy -= q.g * dt;
-      q.x += q.vx * dt;
-      q.y += q.vy * dt;
-      q.z += q.vz * dt;
-      let end = q.t > 3;
-      const gy = this.W.height(q.x, q.z);
-      if (q.m) {
-        q.m.position.set(q.x, q.y, q.z);
-        q.m.rotation.set(q.t * 9, Math.atan2(q.vx, q.vz) + 1.57, 0);
-      } else this.parts.add(q.x, q.y, q.z, q.vx * 0.3, q.vy * 0.3, q.vz * 0.3, { c: [0.98, 0.78, 0.3], s: 0.035, g: 6, d: 0.3 });
-      if (q.by !== 0)
-        for (const n of [...this.npcs, ...this.ents]) {
-          if (n === q.by || !n.a) continue;
-          const r = n.quad || n.kind === 'dog' ? 0.5 : 0.42;
-          if (hyp(n.pos.x - q.x, n.pos.z - q.z) < r + (n.fat || 0) * 0.2 && q.y > n.pos.y - 0.1 && q.y < n.pos.y + (n.quad || n.kind === 'dog' ? 1.1 : 1.8)) {
-            this.hitBy(n, q);
-            end = true;
-            break;
-          }
-        }
-      if (q.y < gy) end = true;
-      if (end) {
-        if (q.id === 'burt') {
-          this.parts.burst(q, 12, [0.75, 0.3, 0.15], { v: 3, up: 4, s: 0.05 });
-          this.addFood('parek', q.x, q.z, q.by ? 1 : 0);
-          for (const n of this.npcs)
-            if (n.type === 'dog' && !n.master && hyp(n.pos.x - q.x, n.pos.z - q.z) < 60) {
-              n.pack = null;
-              n.call = 0;
-            }
-          fx('plesk', { x: q.x, z: q.z });
-        }
-        if (q.m) q.m.removeFromParent();
-        this.shots.splice(i, 1);
-      }
-    }
     if (this.rev)
       for (let i = this.rev.length - 1; i >= 0; i--) {
         const r = this.rev[i];
@@ -1024,68 +892,6 @@ export const play = {
           this.rev.splice(i, 1);
         }
       }
-  },
-  hitBy(n, q) {
-    const by = q.by && q.by.team ? q.by : null,
-      k = 1 / hyp(q.vx, q.vz);
-    if (n.team) {
-      if (n.mine) {
-        if (q.id === 'knedlik') {
-          n.fat = Math.min(1.7, (n.fat || 0) + 0.07);
-          this.pop('GLO', n.a.headTop(V3()), '#fff3d0');
-        } else if (q.id === 'wapka') {
-          n.vx += q.vx * 0.12;
-          n.vz += q.vz * 0.12;
-          n.drunk = Math.min(1, n.drunk + 0.01);
-        } else this.fall(n, 1.4, q.vx * k * 6, q.vz * k * 6);
-      }
-      return;
-    }
-    if (by) this.prog(by.team, 'hit:' + q.id);
-    if (q.id === 'knedlik') {
-      const wb = n.ballT;
-      n.feed(0.075);
-      if (by && wb === undefined && n.ballT !== undefined) this.prog(by.team, 'ball');
-      fx('mlask');
-      sample('mlask', { x: n.pos.x, z: n.pos.z, vol: 0.4 });
-      this.parts.burst(q, 2, [0.95, 0.92, 0.82], { s: 0.025 });
-      if (by && every('kn', 0.8)) this.earn(by.team, 5, null, 1);
-    } else if (q.id === 'wapka') {
-      n.vx = q.vx * 0.25;
-      n.vz = q.vz * 0.25;
-      n.pos.x += q.vx * 0.012;
-      n.pos.z += q.vz * 0.012;
-      n.drunk = Math.min(1, (n.drunk || 0) + 0.03);
-    } else {
-      if (n.type === 'hare') {
-        n.fall(5);
-        n.fl = 0;
-      } else this.knock(n, q.vx * k * 5, q.vz * k * 5, by);
-    }
-    this.send({ k: 'x', t: 'hit', i: n.i, w: q.id, vx: q.vx, vz: q.vz });
-  },
-  rocket(e) {
-    const t = e.team;
-    if (!t.guns.raketa) return;
-    if (!(t.ammo.raketa > 0)) {
-      this.note(t, 'Raketa je prázdná');
-      return;
-    }
-    if (e.rocket > 0 || e.down > 0) return;
-    t.ammo.raketa--;
-    this.prog(t, 'rocket');
-    e.rocket = 2.6;
-    e.run = 0;
-    if (!e.rk) {
-      e.rk = new T.Mesh(gunGeo('raketa'), flatMat({ ns: '20.' }));
-      e.rk.frustumCulled = false;
-      e.rk.layers.enable(2);
-      this.scene.add(e.rk);
-    }
-    fx('start');
-    fx('jehla', { vol: 0.3 });
-    this.pop('3, 2, HAF!', e.a.headTop(V3()), '#ffb347');
-    this.shake(0.5, e);
   },
   // ---------- shop ----------
   buy(k, id) {
@@ -1141,28 +947,6 @@ export const play = {
       if (n >= u.p.length || !pay(u.p[n])) return;
       t.ups[id] = n + 1;
       fx('bod');
-    }
-    if (k === 'gun') {
-      const g = GUNS.find(q => q.id === id);
-      if (!t.guns[id]) {
-        if (this.lock('gun', id)) return this.ui.toast('Až od levelu ' + this.lock('gun', id));
-        if (!pay(g.p)) return;
-        this.prog(t, 'gun');
-        t.guns[id] = 1;
-        t.ammo[id] = (t.ammo[id] || 0) + g.a;
-        if (g.w === 'o') t.gun = id;
-        fx('ukol');
-      } else if (g.ap && pay(g.ap)) {
-        t.ammo[id] = (t.ammo[id] || 0) + g.a;
-        fx('klik');
-      }
-    }
-    if (k === 'eq') {
-      t.gun = t.gun === id ? null : id;
-      if (!t.gun) {
-        t.owner.a.clink = 0;
-      }
-      fx('klik');
     }
     if (k === 'sell') {
       const s0 = this.bagSum(t),
@@ -1538,133 +1322,3 @@ export const play = {
     }
   },
 };
-const GG = {};
-const kned = () => (GG.kned ||= toGeo(g => g.ico([0, 0, 0], [0.075, 0.055, 0.055], lin(0xf6eed8), [[0, 1]], { d: 1, wob: 0.08 }), 3));
-export const gunGeo = k =>
-  (GG[k] ||= toGeo(
-    g => {
-      const W = [[0, 1]],
-        Z = [0, 0, 1],
-        X = [1, 0, 0],
-        ring = (z, r, c, m) => ({ p: [0, 0, z], r: [r, r] });
-      const tube = (a, col, m, o = {}) =>
-        g.loft(
-          a.map(([z, r]) => ring(z, r)),
-          { n: 8, x: X, z: [0, 1, 0], col, m, cap0: true, cap1: true, wob: 0.01, ...o },
-        );
-      if (k === 'burt') {
-        tube(
-          [
-            [-0.35, 0.085],
-            [0.45, 0.085],
-          ],
-          lin(0xc9302c),
-          [0.5, 0, 0],
-        );
-        tube(
-          [
-            [0.44, 0.085],
-            [0.52, 0.13],
-            [0.55, 0.13],
-          ],
-          lin(0xf2c21c),
-          [0.6, 0, 0],
-          { c1: [0.02, 0.02, 0.02] },
-        );
-        tube(
-          [
-            [-0.42, 0.11],
-            [-0.35, 0.1],
-          ],
-          lin(0xf2c21c),
-        );
-        g.box([0, -0.13, -0.05], [0.045, 0.15, 0.06], lin(0x2a2a2e));
-        g.box([0, 0.11, 0.1], [0.03, 0.05, 0.12], lin(0x2a2a2e));
-      } else if (k === 'knedlik') {
-        for (let i = 0; i < 6; i++) {
-          const a = i * 1.047;
-          g.tube(
-            [
-              [Math.sin(a) * 0.045, Math.cos(a) * 0.045, 0.05],
-              [Math.sin(a) * 0.045, Math.cos(a) * 0.045, 0.58],
-            ],
-            0.022,
-            lin(0x9aa0a6),
-            W,
-            { n: 5, m: [1.2, 0, 0] },
-          );
-        }
-        tube(
-          [
-            [-0.22, 0.09],
-            [0.1, 0.1],
-          ],
-          lin(0x3b4048),
-          [0.6, 0, 0],
-        );
-        tube(
-          [
-            [0.5, 0.078],
-            [0.54, 0.078],
-          ],
-          lin(0x5b6068),
-          [1, 0, 0],
-        );
-        g.ico([0, 0.17, -0.06], [0.12, 0.11, 0.12], lin(0xe9e2d0), W, { d: 1 });
-        g.box([0, -0.14, -0.12], [0.045, 0.15, 0.06], lin(0x7a4a28));
-      } else if (k === 'hovno') {
-        tube(
-          [
-            [-0.25, 0.1],
-            [0.3, 0.075],
-          ],
-          lin(0x7a4a28),
-        );
-        tube(
-          [
-            [0.29, 0.075],
-            [0.4, 0.14],
-            [0.42, 0.14],
-          ],
-          lin(0x5a3418),
-          undefined,
-          { c1: [0.03, 0.02, 0.01] },
-        );
-        g.box([0, -0.13, -0.08], [0.045, 0.15, 0.06], lin(0x2a2a2e));
-        g.box([0, 0.13, -0.1], [0.13, 0.1, 0.16], lin(0x2f9a4a));
-      } else if (k === 'wapka') {
-        tube(
-          [
-            [-0.1, 0.03],
-            [0.65, 0.018],
-          ],
-          lin(0x2a2a2e),
-          [0.8, 0, 0],
-        );
-        tube(
-          [
-            [0.64, 0.018],
-            [0.7, 0.034],
-          ],
-          lin(0xf2c21c),
-        );
-        g.box([0, -0.02, -0.1], [0.07, 0.13, 0.2], lin(0xf2c21c), W, { m: [0.6, 0, 0] });
-        g.box([0, -0.15, -0.14], [0.045, 0.14, 0.06], lin(0x2a2a2e));
-      } else {
-        for (const s of [1, -1]) {
-          g.loft(
-            [
-              [-0.3, 0.055],
-              [0.18, 0.06],
-              [0.34, 0.008],
-            ].map(([z, r]) => ({ p: [s * 0.075, 0, z], r: [r, r] })),
-            { n: 7, x: X, z: [0, 1, 0], col: i => (i ? lin(0xc9302c) : lin(0xf4f2ec)), cap0: true, c0: lin(0x2a2a2e), m: [0.6, 0, 0] },
-          );
-          g.tri([s * 0.12, 0, -0.3], [s * 0.22, 0, -0.34], [s * 0.13, 0, -0.1], lin(0xc9302c));
-        }
-        g.box([0, -0.05, 0], [0.2, 0.03, 0.16], lin(0x5a3f2c));
-      }
-    },
-    11,
-    0.05,
-  ));

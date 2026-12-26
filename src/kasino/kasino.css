@@ -1,0 +1,14 @@
+/* the tables: only what lies on them, one big button and the way out */
+html.kas #map, html.kas #mis, html.kas #top, html.kas #st, html.kas #ghost, html.kas #ghost2, html.kas #wp, html.kas #bts, html.kas #pch, html.kas #lkh, html.kas #cards, html.kas .stick, html.kas .nm { display: none !important; }
+html.kas #mon { left: calc(16px + var(--sal)) !important; }
+html.kas #why { left: calc(18px + var(--sal)) !important; top: calc(70px + var(--sat)) !important; }
+#kas { position: absolute; inset: 0; pointer-events: auto; touch-action: none; z-index: 4; }
+#kas .kl { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#kas .kl span { position: absolute; left: 0; top: 0; background: #fffaf0; color: var(--k); font-size: 12px; line-height: 1; font-weight: 800; padding: 4px 6px 2px; border-radius: 5px; white-space: nowrap; box-shadow: 0 2px 0 #0004; will-change: transform; }
+#kas .kl b { color: #d8321f; font-size: 14px; }
+#kas .kx { position: absolute; right: calc(14px + var(--sar)); top: calc(12px + var(--sat)); width: 48px; height: 48px; border-radius: 14px; background: var(--c); font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 #0004; }
+#kas .kg { --z: 78px; right: calc(18px + var(--sar)) !important; bottom: calc(18px + var(--sab)) !important; }
+.pc #kas .kg { position: absolute !important; width: 92px; height: 92px; border-radius: 50%; }
+#kas .kg s { text-decoration: none; }
+#kas .kl .sum { background: #ffd23e; font-size: 14px; padding: 5px 8px 3px; }
+#kas .kl .hide { display: none; }

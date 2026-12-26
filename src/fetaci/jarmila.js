@@ -176,7 +176,7 @@ export default {
   // what everybody sees and hears
   vidi(g, e, tr, dt) {
     const near = e.dist(g.cam.p) < 45;
-    e.naf = damp(e.naf || 0, [0, 0.35, 1.45, 1.6, 0][tr.ph], tr.ph === 4 ? 2 : 1.5, dt);
+    e.naf = damp(e.naf || 0, [0, 0.5, 2.3, 2.6, 0][tr.ph], tr.ph === 4 ? 2 : 1.5, dt);
     e.a.face.bulge = Math.max(e.a.face.bulge, tr.ph > 1 ? 0.5 : 0.2);
     if (!near) return;
     if (tr.ph === 2 && e.kind === 'owner' && tr.t < 2.6 && every('jpiv' + e.team.id, 0.07)) {

@@ -70,14 +70,14 @@ function hugStep(g, e, dt) {
   if (!n.a || n.down > 0 || e.down > 0 || e.team.sp || e.thr || !g.npcs.includes(n)) return let_(g, e);
   // lies on his belly behind the man with both hands round the ankle and goes wherever the leg goes
   const s = Math.sin(n.yaw), c = Math.cos(n.yaw), v = Math.max(0, n.v);
-  e.pos.x = n.pos.x - s * .78;
-  e.pos.z = n.pos.z - c * .78;
+  e.pos.x = n.pos.x - s * 0.88;
+  e.pos.z = n.pos.z - c * 0.88;
   e.pos.y = g.W.height(e.pos.x, e.pos.z);
   e.yaw = n.yaw;
   e.vx = s * v;
   e.vz = c * v;
   e.v = 0;
-  e.air = -.3;
+  e.air = -.44;
   e.a.face.open = .05; // eyes closed, he is happy
   if (v > .5 && every('obp' + e.team.id, .12)) g.parts.dust(e.pos.x, e.pos.z, 1, g.dirt(e.pos), .7);
   if (v > 4) g.bowl(e, v);
@@ -186,7 +186,7 @@ export function bot(g, e, dt) {
   }
   // an empty glass is the only order he does not need to hear
   if (t.beer < .12) {
-    const s = guest(g, e, t.on ? 10 : 60);
+    const s = guest(g, e, t.on ? 6 : 60);
     if (s) {
       if (g.steer(e, s.pos.x, s.pos.z, 1, dt, false, 1.9)) take(g, e, s);
       return true;

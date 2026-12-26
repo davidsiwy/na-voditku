@@ -5,7 +5,7 @@ import { Biped, Quad, V3, G, clamp, lerp, damp, dampA, wrap, smooth } from './ac
 import { Leash, LEASHES, mug } from './leash.js';
 import { Particles, Decals, item } from './bits.js';
 import { OWNERS, DOGMEN, REALDOGS, dress } from './roster.js';
-import { L, MISS, GOAL, FINDS, GUNS } from './data.js';
+import { L, MISS, GOAL, FINDS } from './data.js';
 import { populate, Npc } from './npc.js';
 import * as A from './audio.js';
 import { play } from './play.js';
@@ -84,7 +84,6 @@ export class Game {
     this.decals = new Decals(this.scene);
     this.foods = [];
     this.poops = [];
-    this.shots = [];
     this.traps = [];
     this.jeh = [];
     this.cam = { yaw: 0, pitch: 0.16, d: 4.4, p: V3(), t: V3(), free: 0, sh: 0, k: 0 };
@@ -832,8 +831,6 @@ export class Game {
       a.clinkT = Math.max(0, (a.clinkT || 0) - dt);
       a.clink = a.clinkT > 0 ? Math.sin((a.clinkT / 0.5) * Math.PI) : 0;
       a.beer = !t.gun;
-      if (t.gun) this.gunPose(e, dt);
-      else if (e.gm) e.gm.visible = false;
       const sc = a.mode === 'drag' || e.down > 0;
       F.jaw = damp(F.jaw, sc ? 0.9 : 0.04, 10, dt);
       F.bulge = damp(F.bulge, sc ? 1 : 0, 10, dt);
@@ -1015,7 +1012,8 @@ export class Game {
       const a = e.a;
       if (!a) return;
       let k = 1;
-      if (e !== m && this.ui.game) {
+      // a mode with its own film camera (nofade) wants to see everybody
+      if (e !== m && !(m.x.se && e.team === m.team) && this.ui.game && !(this.mode && this.mode.nofade)) {
         const dx = e.pos.x - q.x,
           dz = e.pos.z - q.z,
           t = (dx * tx + dz * tz) / l2,

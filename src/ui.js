@@ -2,11 +2,10 @@
 import * as T from 'three';
 import { OWNERS, DOGMEN, REALDOGS } from './roster.js';
 import { LEASHES } from './leash.js';
-import { FINDS, FOOD, UPS, GUNS, LEAGUE, GOAL, RAR, MISS } from './data.js';
+import { FINDS, FOOD, UPS, LEAGUE, GOAL, RAR, MISS } from './data.js';
 import { fx, setSound, audio } from './audio.js';
 import { findMesh } from './finds.js';
 import { ITEMS, item } from './bits.js';
-import { gunGeo } from './play.js';
 import { COUNTER } from './munice/data.js';
 import { flatMat, TIMES, Q } from './gfx.js';
 import { uiq, kgs } from './uiq.js';
@@ -118,7 +117,7 @@ export class UI {
           this.lock();
           return;
         }
-        const k = e.button === 2 ? (this.game.role === 'dog' ? 'snf' : 'leash') : e.button === 1 ? 'cink' : (this.game.lt.gun || (this.game.thrBtn && this.game.thrBtn())) && this.game.role !== 'dog' && !this.game.tug && !this.game.duel ? 'gun' : 'act';
+        const k = e.button === 2 ? (this.game.role === 'dog' ? 'snf' : 'leash') : e.button === 1 ? 'cink' : this.game.armOut() ? 'gun' : 'act';
         p.k = 'look';
         p.mouse = 1;
         p.act = k;
@@ -185,10 +184,10 @@ export class UI {
       e => {
         const g = this.game;
         if (!g || this.pn) return;
-        if (g.role !== 'dog' && Object.keys(g.lt.guns).some(k => k !== 'raketa')) {
+        if (g.role !== 'dog' && g.arm()) {
           if (performance.now() - wt < 140) return;
           wt = performance.now();
-          g.nextGun(Math.sign(e.deltaY));
+          g.armNext(Math.sign(e.deltaY));
         } else g.cam.zoom = clamp((g.cam.zoom || 1) * (1 + Math.sign(e.deltaY) * 0.08), 0.6, 2.2);
       },
       { passive: true },
@@ -240,7 +239,7 @@ export class UI {
     } catch {}
   }
   keyboard() {
-    const M = { KeyE: 'act', Enter: 'act', KeyQ: 'cink', KeyF: 'leash', KeyR: 'need', KeyC: 'pee', KeyG: 'hod', KeyX: 'rocket', KeyB: 'bark', KeyV: 'zbes', Space: 'jump', ShiftLeft: 'run', ShiftRight: 'run' };
+    const M = { KeyE: 'act', Enter: 'act', KeyQ: 'cink', KeyF: 'leash', KeyR: 'need', KeyC: 'pee', KeyG: 'hod', KeyB: 'bark', KeyV: 'zbes', Space: 'jump', ShiftLeft: 'run', ShiftRight: 'run' };
     const upd = () => {
       const k = this.keys,
         I = this.in;
@@ -273,7 +272,7 @@ export class UI {
         if (this.game) this.pn && this.pn._bag ? this.close(1) : this.atlasP();
       }
       if (e.code === 'KeyT' && this.game && !this.pn) this.swapP();
-      if (/^Digit[1-5]$/.test(e.code) && this.game && !this.pn) this.game.pickGun(+e.code[5] - 1);
+      if (/^Digit[1-5]$/.test(e.code) && this.game && !this.pn) this.game.armPick(+e.code[5] - 1);
       if (e.code === 'Escape') {
         if (this.pn) this.close();
         else if (this.game && !this.wasL) this.menuP();
@@ -337,11 +336,7 @@ export class UI {
     }
     if (k === 'pee') g.peeStart(t.dog);
     if (k === 'poop') g.poop(t.dog);
-    if (k === 'rocket') g.rocket(t.dog);
-    if (k === 'gun') {
-      if (!t.gun && g.thrTap) g.thrTap();
-      else this.fire = 1;
-    }
+    if (k === 'gun') g.fireDown();
     if (k === 'hod') g.spinDown();
     if (k === 'leash') {
       this.lt = performance.now();
@@ -367,7 +362,7 @@ export class UI {
     if (k === 'snf') this.in.snf = false;
     if (k === 'bark') this.bk0 = 0;
     if (k === 'pee') g.team0 && g.role !== 'owner' && g.peeEnd(g.team0.dog);
-    if (k === 'gun') this.fire = 0;
+    if (k === 'gun') g.fireUp();
     if (k === 'hod') g.spinUp();
     if (k === 'leash' && this.ld) {
       this.ld = 0;
@@ -422,7 +417,7 @@ export class UI {
     this.b = {};
     this.el.gh2.classList.toggle('hide', r !== 'both');
     this.el.s2.classList.toggle('hide', r !== 'both');
-    const KL = { act: 'E', run: 'SHIFT', bark: 'Q', leash: 'F', need: 'R', gun: 'klik', rocket: 'X', jump: 'MEZERNÍK' };
+    const KL = { act: 'E', run: 'SHIFT', bark: 'Q', leash: 'F', need: 'R', gun: 'klik', jump: 'MEZERNÍK' };
     const B = (k, e, s, x, y, z, cls = '') => {
       const el = $(`<button class="bt b_${k} ${cls}" style="right:calc(${x}px + var(--sar));bottom:calc(${y + py}px + var(--sab));--z:${z}px"><e>${e}</e><s>${s}</s><k>${KL[k] || ''}</k></button>`, b);
       let p = null;
@@ -433,6 +428,16 @@ export class UI {
           el.setPointerCapture(ev.pointerId);
         } catch {}
         p = [ev.clientX, ev.clientY, 0];
+        // the throw button: tap throws, a swipe over it takes the next thing. Waits a moment only when there is a choice
+        if (k === 'gun' && T && this.game.armMany && this.game.armMany()) {
+          const q = p;
+          q.x0 = ev.clientX;
+          q.wait = setTimeout(() => {
+            q.wait = 0;
+            this.press(k);
+          }, 110);
+          return;
+        }
         this.press(k);
       });
       // a finger that slides off a button turns the camera
@@ -443,12 +448,23 @@ export class UI {
         p[2] += Math.hypot(dx, dy);
         p[0] = ev.clientX;
         p[1] = ev.clientY;
+        if (p.wait && Math.abs(ev.clientX - p.x0) > 16) {
+          clearTimeout(p.wait);
+          p.wait = 0;
+          p.sw = 1;
+          this.game.armNext(Math.sign(ev.clientX - p.x0));
+        }
+        if (p.sw) return;
         if (p[2] > 14) {
           this.in.dx += dx * 1.15;
           this.in.dy += dy;
         }
       });
       const up = () => {
+        if (p && p.wait) {
+          clearTimeout(p.wait);
+          this.press(k);
+        }
         p = null;
         this.release(k);
       };
@@ -475,7 +491,6 @@ export class UI {
       B('bark', '📢', 'HAF', 98, 16, 54);
       B('act', '🐾', 'KOPAT', 30, 100, 62);
       B('need', '💩', 'KADIT', 106, 84, 48, 'hide');
-      B('rocket', '🚀', 'RAKETA', 164, 18, 46, 'hide');
       if (!T) B('run', '🐾', 'BĚŽ', 0, 0, 0);
     }
   }
@@ -494,7 +509,7 @@ export class UI {
       cnt = (el, n) => {
         let q = el.querySelector('n');
         if (!q) q = $('<n></n>', el);
-        n = Math.ceil(n);
+        if (n !== '') n = Math.ceil(n);
         if (q._n !== n) q.textContent = q._n = n;
       };
     const idle = !a || a.idle || ['NAPÍT SE', 'ČMUCHAT', 'ZDRHEJ!'].includes(a.n);
@@ -521,14 +536,12 @@ export class UI {
       b.bark.classList.toggle('hl', z);
     }
     if (b.gun) {
-      b.gun.classList.toggle('hide', !o.gun && !o.thr);
-      if (o.gun) set(b.gun, '🔫', 'PAL');
-      else if (o.thr) set(b.gun, o.thr.i, o.thr.n);
-      if (o.gun || o.thr) cnt(b.gun, o.gun ? o.gun[1] : o.thr.c);
-    }
-    if (b.rocket) {
-      b.rocket.classList.toggle('hide', o.rocket === null);
-      if (o.rocket !== null) cnt(b.rocket, o.rocket);
+      b.gun.classList.toggle('hide', !o.gun);
+      if (o.gun) {
+        set(b.gun, o.gun.i, o.gun.n);
+        if (o.gun.c !== undefined || b.gun.querySelector('n')) cnt(b.gun, o.gun.c ?? '');
+        b.gun.classList.toggle('off', !!o.gun.off && !this.pc);
+      }
     }
   }
   stats(m, t, g) {
@@ -794,9 +807,7 @@ export class UI {
         FINDS.find(f => f[0] === id),
         a === 'z',
       );
-    else if (a === 'g') m = new T.Mesh(gunGeo(id), flatMat({ ns: '20.' }));
     else m = item(id);
-    if (a === 'g') m.rotation.y = -1.15;
     return (this.th[k] = this.gfx.thumb(m));
   }
   // ---------- panels ----------
@@ -841,8 +852,8 @@ export class UI {
     return p;
   }
   shop(g, where) {
-    const T_ = { food: 'Žrádlo', leash: 'Vodítka', up: 'Vylepšení', gun: 'Kanóny', sell: 'Prodat', biz: 'Koupit krám' },
-      tabs = where === 'hospoda' ? ['food', 'sell', 'gun', 'biz'] : where === 'voditka' ? ['leash', 'up', 'gun', 'sell', 'biz'] : ['food', 'sell', 'up', 'biz'];
+    const T_ = { food: 'Žrádlo', leash: 'Vodítka', up: 'Vylepšení', sell: 'Prodat', biz: 'Koupit krám' },
+      tabs = where === 'hospoda' ? ['food', 'sell', 'biz'] : where === 'voditka' ? ['leash', 'up', 'sell', 'biz'] : ['food', 'sell', 'up', 'biz'];
     g.shopW = where;
     let cur = this.lastTab && tabs.includes(this.lastTab) ? this.lastTab : tabs[0];
     const p = this.panel({ hospoda: 'Hospoda Parukářka', voditka: 'Vodítka a výzbroj', parky: 'Párky u Milana', parky2: 'Párky u louky' }[where] || 'Krám', '', null, 1);
@@ -887,21 +898,6 @@ export class UI {
             u.n + (n ? ` ${n}/${u.p.length}` : ''),
             u.t,
             n >= u.p.length ? go('Max', 'x', '', 'ok') : g.lvl < (UPLOCK[n] || 1) ? lk(UPLOCK[n]) : go(u.p[n] + ' Kč', 'up', u.id, no(u.p[n])),
-          );
-        }).join('');
-      if (cur === 'gun')
-        h = GUNS.map(q => {
-          const own = t.guns[q.id],
-            am = Math.ceil(t.ammo[q.id] || 0);
-          return row(
-            img('g:' + q.id),
-            q.n + (own ? ` (${am})` : ''),
-            q.t,
-            own
-              ? `<div style="display:grid;gap:7px">${q.w === 'o' ? go(t.gun === q.id ? 'Schovat' : 'Vytáhnout', 'eq', q.id, t.gun === q.id ? 'ok' : '') : ''}${q.ap ? go(`+${q.a} za ${q.ap}`, 'gun', q.id, no(q.ap)) : ''}</div>`
-              : g.lock('gun', q.id)
-                ? lk(g.lock('gun', q.id))
-                : go(q.p + ' Kč', 'gun', q.id, no(q.p)),
           );
         }).join('');
       if (cur === 'sell') {
@@ -1334,7 +1330,6 @@ export class UI {
       this.bk0 = 0;
       g.howl(g.team0.dog);
     }
-    if (this.fire && g.team0.gun && g.role !== 'dog') g.shoot(g.team0.owner, 1);
   }
   // ---------- title menu ----------
   title(o) {

@@ -541,21 +541,12 @@ export const bots = {
       const n = this.npcBy(o.i);
       if (!n) return;
       if (o.t === 'fall') n.fall(2.2, o.vx, o.vz);
-      if (o.t === 'hit' && this.net.isHost) this.hitBy(n, { id: o.w, vx: o.vx, vz: o.vz, x: n.pos.x, y: n.pos.y + 1, z: n.pos.z, by: null });
       if (o.t === 'hare' && who) {
         n.carried = who.dog;
         setTimeout(() => {
           n.carried = null;
           n.pos.copy(n.home);
         }, 60000);
-      }
-      return;
-    }
-    if (o.k === 'shot') {
-      this.shot({ ...o.o, by: 0 });
-      if (o.o.id !== 'burt') {
-        const q = this.shots[this.shots.length - 1];
-        q.by = { rem: 1 };
       }
       return;
     }

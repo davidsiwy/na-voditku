@@ -31,11 +31,11 @@ export const STORY = [
   q(3, 'vystekat', 'Pes třikrát zažene feťáky štěkáním.', 'Třikrát zažeň feťáky štěkáním.', { k: 'fetrun', c: 3, go: 'bouda', r: 550, xp: 420 }),
   q(3, 'lv10', 'Dostaň se na level 10.', null, { st: 'lvl', c: 10, r: 600, xp: 0 }),
   q(3, 'krepelka', 'Poraz Kinga Křepelku. Les je jeho.', null, { st: 'tag:krepelka', c: 1, go: 'alfa_krepelka', r: 2000, xp: 1100 }),
-  q(4, 'zbran', 'Kup si první kanón.', 'Přemluv páníčka na první kanón.', { st: 'n:gun', c: 1, go: 'voditka', r: 400, xp: 380 }),
-  q(4, 'burty', 'Tref 6 lidí buřtem.', 'Pomoz páníčkovi trefit 6 lidí buřtem.', { k: 'hit:burt', c: 6, r: 700, xp: 520 }),
+  q(4, 'zbran', 'Sežeň si něco do ruky.', 'Ať má páníček něco do ruky.', { st: 'n:gun', c: 1, go: 'parky2', r: 400, xp: 380 }),
+  q(4, 'burty', 'Tref 6 lidí.', 'Pomoz páníčkovi trefit 6 lidí.', { k: 'trefa', c: 6, r: 700, xp: 520 }),
   q(4, 'liga4', 'Dostaň se v Psí lize přes 4 soupeře.', null, { st: 'lg', c: 4, go: 'liga', r: 1200, xp: 700 }),
-  q(4, 'koule', 'Vykrm 2 lidi knedlíkama tak, že se kutálí.', null, { k: 'ball', c: 2, r: 1200, xp: 800 }),
-  q(4, 'raketa', 'Vystřel psa na raketě.', 'Nech se odpálit na raketě.', { k: 'rocket', c: 1, go: 'voditka', r: 900, xp: 700 }),
+  q(4, 'koule', 'Sraz dvakrát tři lidi v řadě.', null, { k: 'domino', c: 2, r: 1200, xp: 800 }),
+  q(4, 'raketa', 'Hoď psem ještě pětkrát.', 'Nech se hodit ještě pětkrát.', { k: 'hod', c: 5, r: 900, xp: 700 }),
   q(4, 'biz3', 'Vlastni 3 podniky.', null, { st: 'biz', c: 3, r: 2000, xp: 1200 }),
   q(5, 'epik', 'Vykopejte epickej nález.', 'Vykopej epickej nález.', { k: 'rar3', c: 1, r: 1500, xp: 1000 }),
   q(5, 'druhy', 'Najděte 25 různejch věcí.', 'Najdi 25 různejch věcí.', { st: 'kinds', c: 25, r: 2500, xp: 1500 }),
@@ -80,11 +80,11 @@ export const DAILY = [
 export const RANK = ['Štěně', 'Čokl', 'Ořech', 'Toulavej', 'Podvraťák', 'Čmuchal', 'Hrabal', 'Rafan', 'Postrach holubů', 'Vlčák', 'Rváč z louky', 'Kápo hřiště', 'Noční můra kurýrů', 'Buřtovej baron', 'Alfa', 'Vládce kopce', 'Žižkovskej zabiják', 'Hrabě Hrabal', 'Pán vodítek', 'Legenda Žižkova'];
 export const xpFor = l => Math.round(70 * (l - 1) * (l - 1) * 1.05 + 90 * (l - 1)); // total XP needed for level l
 export const lvlOf = x => { let l = 1; while (l < 40 && x >= xpFor(l + 1)) l++; return l; };
-export const LOCK = { flexi: 2, guma: 3, burt: 4, buty: 5, wapka: 6, svetylka: 7, hovno: 8, hadice: 9, knedlik: 11, kotva: 12, raketa: 13, bluetooth: 14, papir: 16 };
+export const LOCK = { flexi: 2, guma: 3, buty: 5, svetylka: 7, hadice: 9, kotva: 12, bluetooth: 14, papir: 16 };
 export const UPLOCK = [1, 6, 12];
 export const ALFALV = { gril: 5, krepelka: 10, sef: 15 };
 export const BIZ = [
-  { id: 'parky2', n: 'Stánek Párky u louky', i: '🌭', p: 4000, lv: 6, inc: 6 }, { id: 'parky', n: 'Párky u Milana', i: '🌭', p: 7000, lv: 8, inc: 10 }, { id: 'voditka', n: 'Vodítka a kanóny', i: '🪢', p: 12000, lv: 10, inc: 17 }, { id: 'liga', n: 'Psí liga', i: '🏆', p: 22000, lv: 13, inc: 31 }, { id: 'hospoda', n: 'Hospoda Parukářka', i: '🍺', p: 80000, lv: 15, inc: 110, tags: 3 }
+  { id: 'parky2', n: 'Stánek Párky u louky', i: '🌭', p: 4000, lv: 6, inc: 6 }, { id: 'parky', n: 'Párky u Milana', i: '🌭', p: 7000, lv: 8, inc: 10 }, { id: 'voditka', n: 'Vodítka', i: '🪢', p: 12000, lv: 10, inc: 17 }, { id: 'liga', n: 'Psí liga', i: '🏆', p: 22000, lv: 13, inc: 31 }, { id: 'hospoda', n: 'Hospoda Parukářka', i: '🍺', p: 80000, lv: 15, inc: 110, tags: 3 }
 ];
 export const CAPH = 12; // hours of income kept while away
 export const ACH = [

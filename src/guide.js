@@ -4,7 +4,7 @@ import { V3, clamp } from './actors.js';
 import { toGeo, lin } from './lp.js';
 import { flatMat, U } from './gfx.js';
 import { fx, every, sample } from './audio.js';
-import { L, GUNS } from './data.js';
+import { L } from './data.js';
 import { play } from './play.js';
 const hyp = Math.hypot,
   pick = a => a[Math.floor(Math.random() * a.length)];
@@ -30,7 +30,7 @@ export const guide = {
     const v = p('voditka'),
       a = p('parky2'),
       b = p('parky');
-    add('voditka', '🪢', 'Vodítka a kanóny', v.x, v.z, 1);
+    add('voditka', '🪢', 'Vodítka', v.x, v.z, 1);
     add('parky2', '🌭', 'Párky u louky', a.x, a.z, 1);
     add('parky', '🌭', 'Párky u Milana', b.x, b.z);
     const bk = n('bookie');
@@ -196,28 +196,6 @@ export const guide = {
       this.paw.setMatrixAt(i, M);
     }
     this.paw.instanceMatrix.needsUpdate = true;
-  },
-  // ---------- weapon wheel ----------
-  nextGun(d) {
-    const t = this.team0,
-      l = [null, ...['burt', 'knedlik', 'wapka'].filter(k => t.guns[k])];
-    if (l.length < 2) return;
-    this.setGun(l[(l.indexOf(t.gun) + d + l.length) % l.length]);
-  },
-  pickGun(i) {
-    const t = this.team0,
-      l = ['burt', 'knedlik', 'wapka'].filter(k => t.guns[k]);
-    if (i < l.length) this.setGun(t.gun === l[i] ? null : l[i]);
-  },
-  setGun(k) {
-    const t = this.team0;
-    if (t.gun === k || this.role === 'dog') return;
-    t.gun = k;
-    if (!k) t.owner.a.clink = 0;
-    fx('klik');
-    const G = GUNS.find(q => q.id === k);
-    this.ui.toast(G ? `${G.n}, náboje ${Math.ceil(t.ammo[k] || 0)}` : 'Zbraň schovaná');
-    this.save();
   },
   // ---------- director: something always happens near you ----------
   director(dt) {

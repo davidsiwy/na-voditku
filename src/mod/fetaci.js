@@ -535,7 +535,14 @@ function tlacitko(g, e) {
 function robot(g, e, dt) {
   const p = pal(e),
     tr = p.trip,
-    I = p.in;
+    I = p.in,
+    my = e.trip;
+  // hanging in the air or sitting in a glass he does not dig
+  if (my && (my.id === 'jarmila' ? my.ph > 1 : e.x.bi === 2 || p.x.ve)) {
+    e.in.m = 0;
+    e.in.run = false;
+    return true;
+  }
   if (e.kind === 'dog' && !tr && !e.trip && hry.robotPes(g, e, dt)) return true;
   if (e.down > 0 || !tr || p.ctl === 'bot') {
     // a tiny robot owner climbs on you when you stand still

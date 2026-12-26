@@ -70,7 +70,7 @@ export default {
     if (tr.ph === 4) p.zds = null;
   },
   haf(g, e) {
-    if (e.kind === 'dog') setTimeout(() => g.ui.bubble(e, dalsi(PES), { force: 1 }), 60);
+    if (e.kind === 'dog') setTimeout(() => g.bubble(e, dalsi(PES), { force: 1 }), 60);
   },
   vidi(g, e, tr, dt) {
     const t = e.team,

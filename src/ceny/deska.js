@@ -98,24 +98,26 @@ export const papir = (c, p) => {
       x.fill();
     }
   }
+  const L = p.win ? 40 : 20, // the golden frame needs its room
+    up = p.win ? 22 : 0;
   const w = p.t.split(' '),
     s = w.slice(0, p.n ?? 99).join(' ');
   x.fillStyle = '#221a14';
   x.textAlign = 'left';
   x.textBaseline = 'alphabetic';
   x.font = 'bold 39px ' + MONO;
-  const all = lines(x, p.t, CW - 40);
+  const all = lines(x, p.t, CW - L * 2);
   const f = all.length > 2 ? 31 : all.length > 1 ? 36 : 39;
   x.font = `bold ${f}px ${MONO}`;
   const y0 = all.length > 1 ? 434 : 448;
-  lines(x, s, CW - 40).forEach((l, i) => x.fillText(l, 20, y0 + i * (f + 3)));
+  lines(x, s, CW - L * 2).forEach((l, i) => x.fillText(l, L, y0 - (up ? 6 : 0) + i * (f + 1)));
   x.font = '17px ' + MONO;
   x.fillStyle = '#7a6a58';
-  x.fillText(TX.hlava + p.c, 20, CH - 12);
+  x.fillText(TX.hlava + p.c, L, CH - 12 - up);
   x.textAlign = 'right';
   x.font = 'italic 25px "Snell Roundhand","Segoe Script",cursive';
   x.fillStyle = '#27408c';
-  if ((p.n ?? 99) >= w.length) x.fillText(TX.podpis, CW - 22, CH - 13);
+  if ((p.n ?? 99) >= w.length) x.fillText(TX.podpis, CW - L - 2, CH - 13 - up);
   for (const [dog, sd] of p.h || []) {
     const R = seeded(sd * 7919 + 13);
     R();

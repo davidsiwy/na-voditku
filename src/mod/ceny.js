@@ -36,7 +36,7 @@ const panel = g => {
     q.append(b);
     let f = null;
     const im = new Image();
-    im.onload = () => karta(g, { ...w, img: im, win: 1 }).then(r => (f = r));
+    im.onload = () => karta(g, { ...w, img: im, win: VECER || w === l[0] ? 1 : 0 }).then(r => (f = r));
     im.src = w.u;
     b.onclick = () => {
       fx('klik');

@@ -171,6 +171,7 @@ export function speak(e, text, o = {}) {
   begin(job);
   return len;
 }
+S.say = speak;
 function begin(job) {
   const t = now();
   cur = { ...job, t0: t, end: t + job.len + 1, env: null };
