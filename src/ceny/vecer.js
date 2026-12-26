@@ -15,6 +15,8 @@ const LEAD = 3.2,
   RES = 2.2,
   GRP = 2.7;
 const smooth = t => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
+// flags of a body that is carrying, holding, tied, knocked out, asleep, in a bush or on the cleaners' cart
+const ZABRAN = ['nes', 'hc', 'hs', 'hold', 'vl', 'ko', 'spi', 'nal', 'nj', 'up', 'hl'];
 const KEY = 'navoditkuF';
 const DIL = 12000;
 export class Vecer {
@@ -30,7 +32,7 @@ export class Vecer {
   // ---------- the bell ----------
   zvon(remote, late = 0) {
     const g = this.g;
-    if (g.ceny.jenHod || this.S || !g.ceny.deska || g.paused) return false;
+    if (this.S || !g.ceny.deska || g.paused) return false;
     if (!remote) g.send({ k: 'ceny:zvon' });
     this.S = { t: -LEAD + late, of: [], busy: new Set(), list: null, votes: [{}, {}, {}], win: -1, step: -1, pip: 0 };
     this.lastEnd = g.time;
@@ -49,7 +51,10 @@ export class Vecer {
     const g = this.g,
       e = g.me,
       t = g.team0;
-    return !!(g.paused || g.duel || g.tug || g.dlg || g.mode || t.cart || t.sp || e.thr || e.x.hl || g.ui.pn || (g.room && g.room !== null));
+    if (g.paused || g.duel || g.tug || g.dlg || g.mode || g.kob > 0 || t.cart || t.sp || g.ui.pn || g.room) return true;
+    if (g.time - (this.rana ?? -99) < 9) return true; // in the middle of a fight
+    if ((g.hauls || []).some(h => Math.hypot(h.x - e.pos.x, h.z - e.pos.z) < 5)) return true; // hauling a bathtub to the pub
+    return [t.owner, t.dog].some(b => b.thr || b.trip || ZABRAN.some(k => b.x[k]));
   }
   nabidni() {
     // what my pair has: only short notes, pictures go after the choice
@@ -179,7 +184,7 @@ export class Vecer {
     for (const e of [g.team0.owner, g.team0.dog])
       if (e.mine) {
         S.back.push([e, e.pos.x, e.pos.z, e.yaw]);
-        const q = D.w(lx + (e.kind === 'dog' ? 0.55 : -0.35), e.kind === 'dog' ? 0.75 : 0.95);
+        const q = D.w(lx + (e.kind === 'dog' ? 0.55 : -0.35), e.kind === 'dog' ? 2.6 : 2.9);
         this.poloz(e, q.x, q.z, D.yaw + Math.PI);
       }
     S.cy = g.cam.yaw;
@@ -196,7 +201,7 @@ export class Vecer {
       look: 0,
       act: (_, e) => (e.kind === 'dog' ? { i: '🐾', n: 'HLAS', pri: 9, f: () => g.bark(e) } : { i: '🍺', n: 'HLAS', pri: 9, f: () => g.cink(e.team) }),
       cam: (_, dt, c) => this.kamera(dt, c),
-      close: () => S.on && !S.end && this.domu(0),
+      close: () => S.on && !S.end && this.odejdi(),
     });
   }
   cas(k) {
@@ -219,15 +224,13 @@ export class Vecer {
       S = this.S;
     if (!S || S.end) return;
     S.end = 1;
-    const D = S.d,
-      mine = g.me,
-      away = Math.hypot(mine.pos.x - D.x, mine.pos.z - D.z) > 9;
-    // walked out of the picture = stays at the pub
-    if (!away) for (const [e, x, z, y] of S.back) if (e.mine) this.poloz(e, x, z, y);
+    // wherever you were, there you are again
+    for (const [e, x, z, y] of S.back) if (e.mine) this.poloz(e, x, z, y);
     g.vecer = 0;
     if (g.mode && g.mode.id === 'vecer') g.closeMode();
-    document.documentElement.classList.remove('ceny');
-    if (g.setDay) {
+    document.documentElement.classList.remove('ceny', 'cenyf');
+    if (g.setDay && !flash) g.setDay(null, { hold: 0 });
+    else if (g.setDay) {
       if (g.net ? g.net.isHost : 1) g.setDay('rano', { hold: 0 });
       else g.setDay(null, { hold: 0 });
     } else if (S.tod !== 'noc') this.cas(S.tod);
@@ -240,7 +243,14 @@ export class Vecer {
       setTimeout(() => f.remove(), 900);
       zvuk('blesk', { vol: 0.7 });
     }
-    this.pohled();
+    if (flash) this.pohled();
+  }
+  // the evening goes on without this pair, its papers will be on the board anyway
+  odejdi() {
+    const S = this.S;
+    if (!S || !S.on || S.end) return;
+    this.domu(0);
+    S.on = 0;
   }
   // the small print that waits a moment in the corner: one tap sends it to friends
   async pohled(w = this.win) {
@@ -281,28 +291,34 @@ export class Vecer {
         A.copy(D.w(ax, az, ay));
       };
     let fov = 40;
-    const all = fit(5.4, 2.1),
+    // from behind the backs of the crew, over their heads to the paper, and back again for the result
+    const all = Math.max(5.6, fit(5.6, 2.4)),
       one = fit(PSX / 0.94, PSY / 0.8),
       R0 = IN + n * ONE;
     if (T0 < R0 + RES) {
-      const pose = i => (i < 0 || i >= n ? [0, PYY - 0.05, all] : [PX[this.slot(i, n)], PYY - 0.07, one]);
-      const i = T0 < IN * 0.55 ? -1 : Math.min(n, Math.floor((T0 - IN * 0.55) / ONE)),
-        k = smooth((T0 - (IN * 0.55 + i * ONE)) / 0.5),
+      const pose = i => (i < 0 ? [0, PYY - 0.35, all] : [PX[this.slot(Math.min(i, n - 1), n)], PYY - 0.07, one]);
+      let i = T0 < IN * 0.55 ? -1 : Math.min(n - 1, Math.floor((T0 - IN * 0.55) / ONE)),
         a = pose(i - 1),
         b = pose(i),
-        x = a[0] + (b[0] - a[0]) * k,
+        k = smooth((T0 - (IN * 0.55 + i * ONE)) / 0.5);
+      if (T0 > R0) {
+        // the stamp falls on the winner
+        a = pose(n - 1);
+        b = pose(S.win < 0 ? n - 1 : S.win);
+        k = S.win < 0 ? 0 : smooth((T0 - (S.winT ??= T0)) / 0.3);
+      }
+      const x = a[0] + (b[0] - a[0]) * k,
         y = a[1] + (b[1] - a[1]) * k,
-        z = (a[2] + (b[2] - a[2]) * k) * (1 - 0.02 * Math.min(1, T0 / R0)) + (i < 0 ? 1.2 * (1 - T0 / IN) : 0);
-      set(x, y - 0.02, z, x, y, 0);
+        z = (a[2] + (b[2] - a[2]) * k) * (1 - 0.02 * Math.min(1, T0 / R0));
+      set(x, y + (z > one ? Math.min(0.5, (z - one) * 0.25) : -0.02), z, x, y, 0);
       if (S.kick > 0) {
         S.kick -= dt;
         E.y += Math.sin(S.kick * 90) * 0.012;
       }
     } else {
-      // Václav on the roof, everybody looks up, the pub behind them
-      const q = asp > 1 ? 0 : 1.1;
-      set(0.15, 3.5 + q, 0.35 - q * 0.3, 0, 0.75, 3.1);
-      fov = 58;
+      // Václav sits on the board, everybody looks up, the pub behind them
+      set(0.1, 2.75, asp > 1 ? 0.25 : -0.3, 0, 0.95, 3.1);
+      fov = asp > 1 ? 56 : 74;
     }
     c.position.copy(E);
     c.up.set(0, 1, 0);
@@ -352,6 +368,11 @@ export class Vecer {
     }
     g.cam.yaw = S.d.yaw + Math.PI;
     g.cam.free = 1;
+    // out of the light of the lamp = you have better things to do, and your other half goes with you
+    if (g.me.mine && Math.hypot(g.me.pos.x - S.d.x, g.me.pos.z - S.d.z) > 6) {
+      g.send({ k: 'ceny:pryc', t: g.team0.id });
+      return this.odejdi();
+    }
     for (let i = 0; i < n; i++) {
       const t = S.t - IN - i * ONE,
         w = was - IN - i * ONE;
@@ -379,6 +400,13 @@ export class Vecer {
     // the picture of everybody
     for (let i = 0; i < 3; i++) if (at(G0 + 0.55 + i * 0.6)) zvuk('pip', { vol: 0.5 });
     if (at(G0 + 0.05)) for (const e of [g.team0.owner, g.team0.dog]) if (e.ctl === 'bot') e.in.m = 0;
+    if (at(G0)) document.documentElement.classList.add('cenyf');
+    if (at(G0 + 0.6) && S.list[S.win]) {
+      const p = S.list[S.win],
+        t = g.teams.find(q => q.id === p.tid),
+        e = t && (p.f === 'dog' ? t.dog : t.owner);
+      if (e && e.a && !S.busy.has(t.id)) g.bubble(e, TX.vitez[p.c % TX.vitez.length], { force: 1 });
+    }
     if (at(G0 + 2.25)) this.spolecna();
     if (at(G0 + 2.4)) this.domu(1);
     if (S.t > G0 + GRP) this.konec();
@@ -455,16 +483,9 @@ export class Vecer {
   konec() {
     const S = this.S,
       g = this.g;
-    if (!S.on)
-      S.list.forEach((p, i) => {
-        const q = this.pics.get(p.id);
-        if (q) {
-          q.win = S.win === i ? 1 : 0;
-          S.d.dej(this.slot(i, S.list.length), q);
-        }
-      });
     this.S = null;
     this.lastEnd = g.time;
+    this.obnov();
     g.ceny.vaclav.novyDen();
     g.emit('vecer', {});
   }
@@ -485,8 +506,9 @@ export class Vecer {
     if (l.l.some(q => q.id === p.id)) return;
     l.t = Date.now();
     l.l.push({ id: p.id, u: p.u, t: p.t, a: p.a, c: p.c, v: p.v });
-    if (this.g.ceny.jenHod) l.l = l.l.sort((a, b) => (a.v || 0) - (b.v || 0)).slice(-3); // the longest one is last
-    l.l = l.l.slice(-6);
+    // two longest throws, four last winners of the evening; the longest throw is the very last one
+    const h = l.l.filter(q => q.v).sort((a, b) => a.v - b.v);
+    l.l = [...l.l.filter(q => !q.v).slice(-4), ...h.slice(-2)];
     for (const k of Object.keys(A)
       .sort((a, b) => A[b].t - A[a].t)
       .slice(4))
@@ -495,7 +517,7 @@ export class Vecer {
       localStorage.setItem(KEY, JSON.stringify(A));
     } catch {
       // full: the saved game matters more than pictures
-      l.l = l.l.slice(-2);
+      l.l = l.l.slice(-1);
       try {
         localStorage.setItem(KEY, JSON.stringify({ [this.key()]: l }));
       } catch {}
@@ -508,11 +530,11 @@ export class Vecer {
     const D = this.g.ceny.deska;
     if (!D || this.S) return;
     this.klic = this.key();
-    const l = this.drive().slice(-3);
-    if (this.g.ceny.jenHod) {
-      // the longest throw in the middle in gold, the beaten ones beside it
-      l.reverse();
-      [1, 0, 2].forEach((s, i) => D.dej(s, l[i] ? { ...l[i], win: i ? 0 : 1 } : null));
-    } else D.p.forEach((_, i) => D.dej(i, l[i] ? { ...l[i], win: 1 } : null));
+    // the longest throw in the middle in gold, the last two winners of the evening beside it
+    const l = this.drive().slice().reverse(),
+      h = l.filter(q => q.v),
+      w = l.filter(q => !q.v),
+      r = [h.shift() || w.shift(), ...w, ...h];
+    [1, 0, 2].forEach((s, i) => D.dej(s, r[i] ? { ...r[i], win: i && r[i].v ? 0 : 1 } : null));
   }
 }

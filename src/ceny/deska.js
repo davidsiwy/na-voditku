@@ -140,7 +140,7 @@ export const papir = (c, p) => {
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.font = '900 52px Hra, sans-serif';
-    x.fillText(p.v ? TX.rekord : TX.razitko, 0, 4, 280);
+    x.fillText(p.v ? TX.rekord : TX.razitka[(p.c || 0) % TX.razitka.length], 0, 4, 280);
     x.restore();
   }
 };
@@ -320,7 +320,11 @@ export class Deska {
   }
   step(dt, me) {
     const d = Math.hypot(me.x - this.x, me.z - this.z);
-    this.m.visible = d < 90;
+    // (naklad) with the camera behind it you would only see its green back
+    const c = this.g.cam.p,
+      bx = c.x - this.x,
+      bz = c.z - this.z;
+    this.m.visible = d < 90 && !(bx * Math.sin(this.yaw) + bz * Math.cos(this.yaw) < 0 && Math.hypot(bx, bz) < 7);
     if (this.dirty && d < 25) {
       this.dirty = 0;
       this.krida();

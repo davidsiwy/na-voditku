@@ -4,6 +4,8 @@ import * as vz from '../policajti/vzhled.js';
 import * as K from '../policajti/kere.js';
 import * as S from '../policajti/socha.js';
 import * as A from '../policajti/akce.js';
+import * as KL from '../policajti/klec.js';
+import * as CP from '../policajti/cepice.js';
 import { POSTAVY } from '../policajti/postavy.js';
 import { TX } from '../policajti/texty.js';
 import { panel } from '../policajti/panel.js';
@@ -30,6 +32,12 @@ const ASK = {
     if (op && op.t === id && op.f === 'hon' && t) setTimeout(() => H.op === op && op.f === 'hon' && A.grabbed(g, H, n, t.owner.dist(n) < t.dog.dist(n) ? t.owner : t.dog), 900);
   },
   voda: (g, H, id) => H.op && H.op.t === id && A.water(g, H),
+  cepice: (g, H, id, o) => {
+    const n = g.npcBy(o.i);
+    n && CP.taken(g, H, id, n, A.API);
+  },
+  pokuta: (g, H, id, o) => CP.fined(g, H, id, o, A.API),
+  vratil: g => g.npcs.forEach(n => n.type === 'cop' && delete n.x.nc),
   mokro: g => {
     const n = A.cop(g, 'ker');
     A.line(g, n, 'kerMokro', { gap: 12 });
@@ -51,6 +59,19 @@ const msg = {
     }
   },
   plat: (g, o) => g.pol.pay(g, o.id, o.kc),
+  chyt: (g, o) => {
+    const t = g.teams.find(q => q.id === o.id);
+    t && KL.lock(g, t.dog);
+  },
+  strk: (g, o) => {
+    const t = g.teams.find(q => q.id === o.id);
+    t && KL.push(g, t.dog, o.x, o.z);
+  },
+  cepz: (g, o) => g.pol.capBack(g, o.id),
+  pok: (g, o, who) => {
+    const n = g.npcBy(o.i);
+    n && who && CP.show(g, o.d ? who.dog : who.owner, n, o.l, o.v);
+  },
   konec: (g, o) => over(g, o.id, o.how),
 };
 for (const k in ASK) msg[k] = (g, o, who, p) => g.simHost() && who && ASK[k](g, g.pol.H, who.id, o, p ? p.id : who.id);
@@ -125,6 +146,10 @@ function heldStep(g, dt) {
     f = c[1] ? t.owner : t.dog;
   P.heldBy = e;
   if (e.mine) {
+    if (CP.wears(e)) {
+      CP.drop(g, e);
+      up(g, 'vratil');
+    }
     if (e.x.kr) K.leave(g, e, 0, 1); // written down standing in the open, not from inside a bush
     e.held = g.time + 0.2;
     const d = hyp(e.pos.x - c[3], e.pos.z - c[4]);
@@ -155,7 +180,7 @@ function look(g) {
     n = A.cop(g, 'ker'),
     c = g.cam.p;
   let s = 0;
-  if (n && !n.x.off && P.st && P.st.f === 'hon') {
+  if (n && !n.x.off && (P.st && P.st.f === 'hon' || g.ents.some(CP.wears))) {
     const dx = n.pos.x - c.x,
       dz = n.pos.z - c.z,
       d = hyp(dx, dz);
@@ -203,6 +228,13 @@ function dress(g, dt) {
     const D = (n.dr ||= {}),
       gone = n.x.off || (!g.simHost() && n.net && n.net.t > 2.5);
     if (n.a && gone) n.a.mesh.visible = false;
+    // without the cap he looks like anybody's uncle
+    if (!!n.x.nc !== !!D.nc) {
+      D.nc = !!n.x.nc;
+      n.def = D.nc ? { ...g.defs[n.def.id], hat: null } : g.defs[n.def.id];
+      n.kill();
+    }
+    if (n.o.k === 'chyt') KL.netLook(g, n, D, gone, dt, v);
     if (n.o.k === 'ker') {
       const b = gone ? 0 : n.x.b || 0;
       if (!D.b) {
@@ -312,13 +344,19 @@ function dress(g, dt) {
   }
 }
 
+function capBack(g, id) {
+  const t = g.teams.find(q => q.id === id);
+  if (t) for (const e of [t.owner, t.dog]) CP.drop(g, e);
+  if (g.simHost()) ASK.vratil(g);
+}
+
 export default {
   id: 'policajti',
   order: 40,
   islands: ['park', 'vyhlidka'],
   init(g) {
     Object.assign(g.defs, POSTAVY);
-    const P = (g.pol = { vz, H: A.newHost(), kdo: A.KDO, role: A.ROLE, st: null, wt: new Map(), tmp: [], state, pay, cos: 0.8, up: (k, o) => up(g, k, o) });
+    const P = (g.pol = { capBack, vz, H: A.newHost(), kdo: A.KDO, role: A.ROLE, st: null, wt: new Map(), tmp: [], state, pay, cos: 0.8, up: (k, o) => up(g, k, o) });
     P.watched = () => {
       for (const t of P.wt.values()) if (t > g.time) return true;
       return false;
@@ -357,6 +395,7 @@ export default {
     for (const k of ['moveOwner', 'moveDog']) {
       const m0 = g[k];
       g[k] = function (e, dt) {
+        if (e.x.kl && k === 'moveDog') return KL.move(this, e, dt);
         if (e.nk || e.x.kr || e.held > this.time) S.hold(this, e, dt);
         else e.kin = null;
         return m0.call(this, e, dt);
@@ -374,6 +413,8 @@ export default {
     if (c && c.fov) P.cos = Math.cos(Math.min(1.2, Math.atan(Math.tan((c.fov * Math.PI) / 360) * c.aspect) + 0.06));
     look(g);
     K.step(g, dt);
+    KL.draw(g, dt);
+    CP.step(g, dt);
     heldStep(g, dt);
     dress(g, dt);
     const at = o.t !== undefined && hyp(g.me.pos.x - o.x, g.me.pos.z - o.z) < 60;
@@ -383,6 +424,8 @@ export default {
     const P = g.pol,
       o = P.st || {};
     if (e.down > 0 || e.team.sp || e.thr) return null;
+    const kl = KL.act(g, e);
+    if (kl) return kl;
     if (e.x.kr) return { i: '🌿', n: 'VEN', pri: 6, f: () => K.leave(g, e, Math.sin(g.cam.yaw), Math.cos(g.cam.yaw)) };
     if (e.kind === 'dog' && ['pocita', 'kouka', 'ji'].includes(o.f) && !e.x.bx && !e.nk && hyp(e.pos.x - o.x, e.pos.z - o.z) < 1.7)
       return {
@@ -397,6 +440,8 @@ export default {
         },
       };
     if (e.loot || e.krOut > 0 || g.tug) return null;
+    const cp = CP.act(g, e, o);
+    if (cp) return cp;
     // an ordinary bush and the other one look the same
     const n = A.cop(g, 'ker'),
       i = K.near(g, e.pos, 1.6),
@@ -405,6 +450,7 @@ export default {
     if (i >= 0) return { i: '🌿', n: 'SCHOVAT', pri, idle: !g.kob, f: () => K.enter(g, e, i) };
     return null;
   },
+  bot: (g, e, dt) => KL.bot(g, e, dt),
   msg,
   on: {
     knock({ n, by }, g) {

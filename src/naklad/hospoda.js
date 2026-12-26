@@ -22,6 +22,7 @@ export const MILAN_SAY = {
   sold: ['Napíšu to. Křída je na dluh taky.', 'To se sem ještě vejde.', 'Kdo to bude utírat?', 'Tohle jsem míval doma.', 'Dám to k tomu ostatnímu.', 'Hezký. Ošklivý, ale hezký.', 'Na tohle čeká žena.', 'Ještě pár a uvidíte dno.'],
   zero: ['Ta tabule je najednou nějaká prázdná.'],
 };
+const UPY = 4.4; // how high the chair hangs when nothing is paid
 const cz = n => Math.round(n).toLocaleString('cs-CZ');
 
 export class Pub {
@@ -35,6 +36,7 @@ export class Pub {
     this.scale();
     this.board();
     this.wall();
+    this.chair();
   }
   add(geo, x, y, z, yaw = 0, mat = thingMat()) {
     const m = new T.Mesh(geo, mat);
@@ -100,10 +102,10 @@ export class Pub {
   // the debt in chalk
   board() {
     const W = this.g.W,
-      B = BOARD,
-      y = W.height(B.x, B.z) + 0.75;
+      B = BOARD;
+    const y = W.height(B.x, B.z) + 0.75;
     this.by = y;
-    this.add(
+    this.frame = this.add(
       toGeo(q => {
         const d = lin(0x6b4226);
         for (const s of [1, -1]) {
@@ -178,6 +180,109 @@ export class Pub {
       x.globalAlpha = 1;
     }
     this.tex.needsUpdate = true;
+  }
+  // Šéf's guest chair: hangs above his table and comes down with everything that is paid here
+  chair() {
+    const g = this.g,
+      W = g.W,
+      b = g.npcs.find(n => n.type === 'boss' && n.b && n.b.id === 'sef'),
+      hx = b ? b.home.x : -152,
+      hz = b ? b.home.z : 66,
+      C = { x: hx + 0.5, z: hz + 3.1, yaw: Math.PI, k: 0, y: 0, v: 0 },
+      wood = lin(0x5c381d),
+      px = C.x + 1.55,
+      top = UPY + 1.75;
+    C.g = W.height(C.x, C.z);
+    this.ch = C;
+    const py = W.height(px, C.z);
+    this.add(
+      toGeo(q => {
+        q.box([0, top / 2, 0], [0.18, top, 0.18], wood);
+        q.box([-0.75, top - 0.1, 0], [1.9, 0.16, 0.16], mulc(wood, 1.2));
+        q.tube([[-0.05, top - 1.1, 0], [-0.85, top - 0.16, 0]], 0.05, wood, W1, { n: 4 });
+        q.tube([[-1.55, top - 0.24, -0.05], [-1.55, top - 0.24, 0.05]], 0.12, lin(0x4b4f55), W1, { n: 9, ref: [0, 1, 0], m: [0.8, 0, 0] });
+        q.tube([[0.1, 1.1, 0], [0.24, 1.1, 0]], 0.17, lin(0x7a5230), W1, { n: 8, ref: [0, 1, 0] }); // winch
+        q.tube([[-1.55, top - 0.13, 0], [-0.1, top - 0.02, 0.12], [0.17, 1.15, 0.12]], 0.018, lin(0xd9c08a), W1, { n: 4 });
+      }, 31, 0.07),
+      px, py, C.z,
+    );
+    W.addCircle(px, C.z, 0.14, 3);
+    // small round table with a cloth
+    const ty = W.height(C.x, C.z - 1.35);
+    this.add(
+      toGeo(q => {
+        q.tube([[0, 0, 0], [0, 0.72, 0]], 0.06, wood, W1, { n: 6 });
+        q.loft([[0.42, 0.62], [0.74, 0.57], [0.77, 0.55]].map(([y, r]) => ({ p: [0, y, 0], r: [r, r] })), { n: 10, e: 2, col: (i, k) => (k % 2 ? lin(0xc23a2a) : lin(0xf2f0ea)), cap1: true, c1: lin(0xf2f0ea), wob: 0.05 });
+        for (const [x, z, a] of [[0.1, 0.12, 0.3], [-0.16, 0.05, 1.2], [0.04, -0.2, 2]]) q.box([x, 0.785, z], [0.09, 0.01, 0.13], lin(0xfaf6ea), W1, { x: [Math.cos(a), 0, Math.sin(a)] });
+      }, 32, 0.05),
+      C.x, ty, C.z - 1.35,
+    );
+    W.addCircle(C.x, C.z - 1.35, 0.5, 0.8);
+    const gold = lin(0xe0a92e),
+      red = lin(0xa3202a);
+    this.chm = this.add(
+      toGeo(q => {
+        for (const x of [-0.23, 0.23]) {
+          for (const z of [-0.22, 0.22]) q.tube([[x, 0, z], [x * 0.94, 0.42, z * 0.94]], [0.022, 0.036], gold, W1, { n: 5, m: [1.2, 0, 0] });
+          q.tube([[x, 0.44, -0.23], [x, 1.18, -0.3]], 0.034, gold, W1, { n: 5, m: [1.2, 0, 0] });
+          q.ico([x, 1.23, -0.3], 0.055, gold, W1, { m: [1.4, 0, 0] });
+        }
+        q.box([0, 0.47, 0], [0.54, 0.12, 0.52], red, W1, { taper: [0.92, 0.92] });
+        q.box([0, 0.86, -0.26], [0.42, 0.56, 0.08], red, W1, { y: [0, 0.995, -0.09] });
+        q.box([0, 1.17, -0.3], [0.5, 0.07, 0.06], gold, W1, { m: [1.2, 0, 0] });
+        q.tube([[-0.22, 1.2, -0.3], [0, 1.62, -0.1], [0.22, 1.2, -0.3]], 0.014, lin(0xd9c08a), W1, { n: 4 });
+        q.box([0.27, 0.62, 0.12], [0.02, 0.2, 0.16], lin(0xf2e6c4)); // the price tag
+      }, 33, 0.05),
+      C.x, C.g, C.z, C.yaw,
+    );
+    this.rope = this.add(toGeo(q => q.tube([[0, 0, 0], [0, 1, 0]], 0.018, lin(0xd9c08a), W1, { n: 4 }), 34, 0.04), C.x, C.g, C.z);
+    C.top = py + top - 0.3;
+    C.k = -1;
+  }
+  chairStep(dt) {
+    const C = this.ch,
+      g = this.g;
+    if (!C) return;
+    const k = g.naklad.quarter(g);
+    if (C.k < 0) {
+      C.k = k;
+      C.y = UPY * (1 - k);
+    }
+    // it only moves once the sponge has done its work
+    if (k > C.k && !this.job && !this.rub) {
+      C.k = k;
+      C.move = 1;
+      C.v = 1;
+    }
+    const to = UPY * (1 - C.k);
+    if (C.move) {
+      C.y = Math.max(to, C.y - dt * 0.6);
+      if (every('vrz', 0.34)) snd.vrz(C.x, C.z);
+      if (C.y <= to + 1e-3) {
+        C.move = 0;
+        if (C.k >= 1) {
+          snd.rana(C.x, C.z, 0.8);
+          g.parts.dust(C.x, C.z, 9, [0.6, 0.52, 0.36], 1.4);
+          g.emit('zidle', { x: C.x, z: C.z, yaw: C.yaw });
+        }
+      }
+    }
+    C.v = damp(C.v, C.move ? 1 : 0.16, 1, dt);
+    const s = C.y > 0.05 ? Math.sin(g.time * 1.7) * 0.07 * C.v : 0,
+      m = this.chm,
+      L = C.top - (C.g + C.y + 1.62);
+    m.position.set(C.x + s * L, C.g + C.y, C.z);
+    m.rotation.set(0, C.yaw + (C.y > 0.05 ? Math.sin(g.time * 0.6) * 0.25 : 0), -s, 'YXZ');
+    this.rope.position.set(C.x + s * L, C.g + C.y + 1.6, C.z);
+    this.rope.rotation.z = s;
+    this.rope.scale.y = Math.max(0.1, L);
+    // he says it once an evening
+    const e = g.me;
+    if (!this.told && C.k < 1 && e && hyp(e.pos.x - C.x, e.pos.z - C.z) < 7 && !g.busy()) {
+      const n = g.npcs.find(q => q.type === 'boss' && q.b && q.b.id === 'sef');
+      this.told = 1;
+      n && !n.beat && n.say(['Ke stolu se sedá. Židle je za dvacet.'], { force: 1 });
+    }
   }
   // planks with dark shapes of everything that is still missing
   slot(i) {
@@ -260,6 +365,13 @@ export class Pub {
     const g = this.g,
       far = hyp(g.cam.p.x - SCALE.x, g.cam.p.z - SCALE.z);
     this.root.visible = far < 170;
+    // a camera behind a board would show nothing but its back
+    const q = g.cam.p,
+      B = BOARD,
+      bx = q.x - B.x,
+      bz = q.z - B.z,
+      back = bx * Math.sin(B.yaw) + bz * Math.cos(B.yaw) < 0 && hyp(bx, bz) < 7;
+    this.face.visible = this.frame.visible = !back;
     const d = g.debt(),
       J = this.job;
     if (this.shown === null) {
@@ -275,6 +387,7 @@ export class Pub {
     this.needle.rotation.set(0, 1.2, 2.3 - clamp(this.kg / 300, 0, 1.06) * 4.6);
     this.plate.position.y = damp(this.plate.position.y, g.W.height(SCALE.x, SCALE.z) - (J && J.t < 2.6 ? 0.05 : 0), 14, dt);
     this.bell.rotation.x = Math.sin(g.time * 22) * (this.bk = Math.max(0, (this.bk || 0) - dt)) * 0.9;
+    this.chairStep(dt);
     if (J) this.show(J, dt);
     // somebody else in the party paid, or an alpha lost his part
     else if (Math.abs(d - this.shown) > 0.5 && !this.rub) this.rub = { t: 0, to: d };
@@ -317,8 +430,11 @@ export class Pub {
       this.cheer();
       if (J.m.mine) g.earn(g.team0, J.m.cash, o.D.n);
     }
-    if (at(1.5)) {
+    if (at(2.9)) {
       this.rub = { t: 0, to: g.debt() };
+      const n = g.npcs.find(q => q.type === 'milan');
+      }
+    if (at(1.5)) {
       const n = g.npcs.find(q => q.type === 'milan');
       n && n.say([J.m.line], { force: 1 });
     }
@@ -366,10 +482,15 @@ export function milanDefs(g) {
     n.v = 0;
     const P = G.pubN;
     const b = P && P.rub;
-    if (b) {
-      n.yaw = dampA(n.yaw, BOARD.yaw + Math.PI, 9, dt);
-      if (n.a && every('milr', 0.5)) n.a.play('wave', { dur: 0.6 });
-    } else {
+    const at = [BOARD.x + Math.sin(BOARD.yaw) * 0.75, BOARD.z + Math.cos(BOARD.yaw) * 0.75];
+    if (b || (P && P.job && P.job.t > 0.4)) {
+      if (n.go(at[0], at[1], 3.4, dt, 0.35)) {
+        n.v = 0;
+        n.yaw = dampA(n.yaw, BOARD.yaw + Math.PI, 9, dt);
+        if (n.a && every('milr', 0.5)) n.a.play('wave', { dur: 0.6 });
+      }
+    } else if (hyp(n.pos.x - MILAN.x, n.pos.z - MILAN.z) > 0.6) n.go(MILAN.x, MILAN.z, 1.6, dt, 0.3);
+    else {
       const e = G.ents.find(q => hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 9);
       if (e) n.face(e.pos.x, e.pos.z, dt);
       else n.yaw = dampA(n.yaw, MILAN.yaw, 3, dt);

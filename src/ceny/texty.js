@@ -32,7 +32,10 @@ export const T = {
   deska: 'ÚŘEDNÍ DESKA',
   hlava: 'Stížnost č. ',
   podpis: 'Holubová',
-  razitko: 'VYHOVĚNO',
+  // the office has a different opinion every evening
+  razitka: ['VYHOVĚNO', 'VZOR PRO MLÁDEŽ', 'DO SPISU', 'ZOPAKOVAT', 'NA VĚDOMÍ', 'BEZ KOMENTÁŘE', 'POCHVALA', 'NEPROMLČENO'],
+  // the winner, while everybody is being photographed
+  vitez: ['To je focené zespoda.', 'Já to vysvětlím ráno.', 'Mám i lepší profil.', 'Tu fotku znám. Je doma v rámečku.', 'Hlavně že je vidět pivo.', 'To jsem nebyl já. Příště taky ne.'],
   rekord: 'REKORD',
   chybi: 'Tady měl Václav křídlo.',
   prazdno: 'Zatím žádné stížnosti.',

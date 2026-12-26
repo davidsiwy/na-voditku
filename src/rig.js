@@ -15,13 +15,40 @@ export class Rig {
   write() { for (let i = 0; i < this.n; i++) this.bones[i].matrixWorld.compose(this.wp[i], this.wq[i], this.s[i]); }
   setWorldQ(i, q) { const p = this.par[i]; this.r[i].copy(this.wq[p]).multiply(this.pre[i]).invert().multiply(q); this.wq[i].copy(q); }
 }
-const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new T.Vector3(), _q = new T.Quaternion(), _q2 = new T.Quaternion();
-// two bone IK in world space: a root, b middle, c end -> target t, bend hint h (direction)
+const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new T.Vector3(), _e = new T.Vector3(), _q = new T.Quaternion(), _q2 = new T.Quaternion();
+// turns bone i so that its child lies in the direction `to`
+function swing(rig, i, child, to, k) {
+  _d.copy(rig.wp[child]).sub(rig.wp[i]).normalize();
+  _q.setFromUnitVectors(_d, to);
+  if (k < 1) _q.slerp(_q2.identity(), 1 - k);
+  rig.setWorldQ(i, _q.multiply(rig.wq[i]));
+}
+// two bone IK in world space: a root, b middle, c end -> target t, bend hint h (direction). Runs for every limb of everybody, so it never allocates.
 export function ik2(rig, a, b, c, t, h, k = 1) {
-  const A = rig.wp[a], L1 = rig.t[b].length(), L2 = rig.t[c].length(); _a.copy(t).sub(A); let d = _a.length(); const mx = (L1 + L2) * .999; if (d > mx) { _a.multiplyScalar(mx / d); d = mx; } d = Math.max(d, Math.abs(L1 - L2) + .01); const dir = _a.normalize(); const x = (L1 * L1 - L2 * L2 + d * d) / (2 * d), y = Math.sqrt(Math.max(0, L1 * L1 - x * x));
-  _b.copy(h).addScaledVector(dir, -h.dot(dir)); if (_b.lengthSq() < 1e-6) _b.set(0, 0, 1).addScaledVector(dir, -dir.z); _b.normalize(); const mid = _c.copy(A).addScaledVector(dir, x).addScaledVector(_b, y);
-  const swing = (i, child, to) => { const cur = _d.copy(rig.wp[child]).sub(rig.wp[i]).normalize(); _q.setFromUnitVectors(cur, to); if (k < 1) _q.slerp(_q2.identity(), 1 - k); rig.setWorldQ(i, _q.multiply(rig.wq[i])); };
-  const m1 = mid.clone().sub(A).normalize(); swing(a, b, m1); rig.fkOne(b); const e = _d.copy(A).addScaledVector(dir, d).sub(rig.wp[b]).normalize().clone(); rig.fkOne(c); swing(b, c, e); rig.fkOne(c);
+  const A = rig.wp[a],
+    L1 = rig.t[b].length(),
+    L2 = rig.t[c].length(),
+    mx = (L1 + L2) * 0.999;
+  _a.copy(t).sub(A);
+  let d = _a.length();
+  if (d > mx) {
+    _a.multiplyScalar(mx / d);
+    d = mx;
+  }
+  d = Math.max(d, Math.abs(L1 - L2) + 0.01);
+  const dir = _a.normalize(),
+    x = (L1 * L1 - L2 * L2 + d * d) / (2 * d),
+    y = Math.sqrt(Math.max(0, L1 * L1 - x * x));
+  _b.copy(h).addScaledVector(dir, -h.dot(dir));
+  if (_b.lengthSq() < 1e-6) _b.set(0, 0, 1).addScaledVector(dir, -dir.z);
+  _b.normalize();
+  _c.copy(A).addScaledVector(dir, x).addScaledVector(_b, y);
+  swing(rig, a, b, _e.copy(_c).sub(A).normalize(), k);
+  rig.fkOne(b);
+  _e.copy(A).addScaledVector(dir, d).sub(rig.wp[b]).normalize();
+  rig.fkOne(c);
+  swing(rig, b, c, _e, k);
+  rig.fkOne(c);
 }
 export const SK = SKEL.map(b => ({ n: b[0], p: b[1], t: new T.Vector3(...b[2]), q: new T.Quaternion(...b[3]), bp: new T.Vector3(...b[4]), bq: new T.Quaternion(...b[5]) }));
 export function humanDefs(k = {}) { // k: per bone length factors

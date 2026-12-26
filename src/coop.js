@@ -93,8 +93,9 @@ export const coop = {
     return i === 0 || (this.team0.tags || []).includes(TERR[i - 1].boss);
   },
   cut() {
-    const q = this.terr(this.team0.owner.pos.x);
-    return this.mine_(q) ? 0 : 0.3;
+    // munice: every tree of ours takes a tenth of his share away
+    const q = this.terrOf ? this.terrOf(this.team0.owner.pos.x) : null;
+    return !q || q.mine ? 0 : 0.3 * (1 - q.n / q.of);
   },
   cutName() {
     return BN[this.terr(this.team0.owner.pos.x).boss];
@@ -107,40 +108,6 @@ export const coop = {
   },
   bagSum(t = this.team0) {
     return t.bag.reduce((a, b) => a + b[1], 0);
-  },
-  // digging where another alpha still rules brings him running
-  poach(e) {
-    const q = this.terr(e.pos.x),
-      i = TERR.indexOf(q);
-    if (this.open_(i) || this.mine_(q)) return false;
-    const b = this.npcs.find(n => n.type === 'boss' && n.b.id === q.boss);
-    if (!b || b.beat || b.mad > 0 || !every('poach', 9)) return false;
-    if (e.dist(b) > 46) {
-      const s = this.spotNear(e, 34, 42);
-      if (s) {
-        b.pos.set(s.x, this.W.height(s.x, s.z), s.z);
-        if (b.a) b.a.pos.copy(b.pos);
-      }
-    }
-    b.mad = 13;
-    b.tg = e;
-    b.rob = 1;
-    this.ui.toast(`POPLACH! ${q.n} patří ${BN3[q.boss]}`);
-    fx('spatne');
-    b.say(['Hej! Tady kopu jen já!', 'Kdo to hrabe v mým revíru?!', 'Stůj, krtku!'], { force: 1 });
-    return true;
-  },
-  robbed(e) {
-    const t = e.team;
-    if (t !== this.team0 || !t.bag.length) return;
-    let k = 0;
-    t.bag.forEach((b, i) => {
-      if (b[1] > t.bag[k][1]) k = i;
-    });
-    const [b] = t.bag.splice(k, 1);
-    this.ui.card('👑', 'Sebral ti nález', `Zpátky ho nedá. Přišels o ${b[1].toLocaleString('cs-CZ')} Kč.`);
-    this.save();
-    this.sendTeam(t);
   },
   // ---------- throwing the dog like a hammer ----------
   spinDown() {
@@ -219,10 +186,7 @@ export const coop = {
     t.fl = this.time;
     if (d.ctl === 'net') {
       this.send({ k: 'ev', t: 'hod', dir, p: k });
-      // he flies on my screen at once, his phone hears of it a moment later
-      const S = 8 + k * 15;
-      d.net = { x: d.pos.x, z: d.pos.z, yaw: dir, v: 0, vx: Math.sin(dir) * S, vz: Math.cos(dir) * S, air: Math.max(d.air, 0.8), vy: 4.5 + k * 6.8, thr: 2, t: 0 };
-      d.predT = this.time + 0.7;
+      this.predThrow(d, dir, 8 + k * 15, 4.5 + k * 6.8);
     }
     else this.thrown(d, dir, k);
     this.pop(k > 0.85 ? 'LETÍ, LETÍ PES!' : 'HOD PSEM!', t.owner.a.headTop(V3()), '#ffd23e');
@@ -308,32 +272,17 @@ export const coop = {
       this.bowl(e, S);
       T_.hit += this.hits - n0;
     }
-    if (h > 0.3 && S > 5 && e.air > 0.3) {
-      this.pop('PLESK!', a.headTop(V3()), '#ff6a4d');
-      fx('bowling', { x: e.pos.x, z: e.pos.z });
-      this.shake(0.5, e);
-      this.parts.burst(e.a.headTop(V3()), 16, [0.35, 0.6, 0.2], { v: 2.4, up: 1.5, s: 0.06 });
-      e.vx *= -0.12;
-      e.vz *= -0.12;
-      e.vy = Math.min(0, e.vy);
-      this.prog(t, 'strom');
-      T_.wall = 1;
-    }
-    if (e.air <= 0 && e.vy <= 0) {
+    // into a tree at full speed: the flight ends here, telo spreads him over the trunk
+    const wall = h > 0.3 && S > 5 && e.air > 0.3;
+    if (wall || (e.air <= 0 && e.vy <= 0)) {
       const D = hyp(e.pos.x - T_.x, e.pos.z - T_.z),
         q = t.q,
         best = q.rec._hod || 0;
       e.thr = null;
       a.spin = 0;
-      e.down = 1.35;
-      a.tumD = a.tumble = 1.35;
-      a.tumN = Math.max(1, Math.round(S / 6));
-      e.vx *= 0.5;
-      e.vz *= 0.5;
-      fx('drzka', { x: e.pos.x, z: e.pos.z });
-      this.stars(e);
-      this.shake(0.45, e);
-      this.parts.dust(e.pos.x, e.pos.z, 14, this.dirt(e.pos), 2);
+      const at = this._at ||= V3();
+      at.copy(e.pos);
+      if (this.launch(e, e.vx * (wall ? 1 : 0.7), wall ? 0.5 : Math.min(4, 1.2 + S * 0.16), e.vz * (wall ? 1 : 0.7), { spin: wall ? 0 : 3 + S * 0.35 }) && !wall) this.juice('pes', at, clamp(0.4 + S / 25), e);
       this.pop(`${D.toFixed(1).replace('.', ',')} m`, a.headTop(V3()), '#ffd23e');
       if (t === this.team0) {
         if (D > best && D > 6) {

@@ -3,27 +3,30 @@
 //   kc   money, n = sum                    wins money
 //   vec  a find from the bag, d = entry    the same find comes back worth 2x or 10x and keeps it
 //   jid  food, d = id, n = pieces          comes back as 2x or 10x pieces
-//   gun  weapon, d = id                    comes back with 2x or 10x ammunition
-//   lt   the leash, d = id                 comes back as a better leash, a lost one is replaced by toilet paper
+//   gun  weapon in hand or on the dog      stays, its value is paid out once or nine times in cash
+//   lt   a bought leash, d = id            brings another leash and the rest in cash, whoever loses it is left with the classic one
 // Gear that is lost stays with the bookmaker: it can be bought back, gets cheaper every minute and after ten he returns it for nothing.
 import { FINDS, FOOD } from '../data.js';
-const GUNS = []; // weapons moved to src/zbrane, betting them comes with the next slice
 import { LEASHES } from '../leash.js';
+import { WEAPONS } from '../zbrane/jadro.js';
+import { KASTXT } from './texty.js';
 import { PAY } from './kolo.js';
 
 export const PAWN = 10 * 60e3;
-const gunOf = id => GUNS.find(q => q.id === id),
+// weapons are found, never sold, so only the bookmaker has a price for them
+const GUNKC = { kapr: 400, hak: 800 },
+  slotOf = (t, id) => ['$a', '$b'].find(k => t.guns[k] === id),
   foodOf = id => FOOD.find(q => q.id === id);
 
 export const nameOf = s =>
-  s.t === 'vec' ? (FINDS.find(f => f[0] === s.d[0]) || [0, 'Věc'])[1] : s.t === 'gun' ? gunOf(s.d).n : s.t === 'lt' ? LEASHES[s.d].name : s.t === 'jid' ? foodOf(s.d).n : 'Peníze';
+  s.t === 'vec' ? (FINDS.find(f => f[0] === s.d[0]) || [0, 'Věc'])[1] : s.t === 'gun' ? KASTXT.zbran[s.d] || KASTXT.zbran._ : s.t === 'lt' ? LEASHES[s.d].name : s.t === 'jid' ? foodOf(s.d).n : 'Peníze';
 
 // how much is it worth right now, in crowns
 export function worth(g, s) {
   if (s.t === 'kc') return s.n;
   if (s.t === 'vec') return Math.round(g.defThing ? g.val(s.d) : s.d[1]);
-  if (s.t === 'gun') return gunOf(s.d).p;
-  if (s.t === 'lt') return Math.max(60, LEASHES[s.d].price);
+  if (s.t === 'gun') return GUNKC[s.d] || 600;
+  if (s.t === 'lt') return LEASHES[s.d].price;
   if (s.t === 'jid') return foodOf(s.d).p * s.n;
   return 0;
 }
@@ -47,10 +50,12 @@ export function pocket(g, t, bets, max = 8) {
     .sort((a, b) => worth(g, b) - worth(g, a));
   const gear = [];
   const on = (ty, d) => bets.some(b => b.t === ty && b.d === d);
-  if (t.lt && t.lt !== 'papir' && !on('lt', t.lt)) gear.push({ t: 'lt', d: t.lt });
-  const guns = GUNS.filter(q => t.guns[q.id] && !on('gun', q.id));
-  guns.sort((a, b) => (b.id === t.gun) - (a.id === t.gun) || b.p - a.p);
-  if (guns[0]) gear.push({ t: 'gun', d: guns[0].id });
+  if (LEASHES[t.lt]?.price > 0 && !on('lt', t.lt)) gear.push({ t: 'lt', d: t.lt });
+  // a carp that is just running home cannot be put on the table
+  for (const id of [t.guns.$a, t.guns.$b]) {
+    const w = WEAPONS[id];
+    if (w && !on('gun', id) && !(w.gone && w.gone(g, t))) gear.push({ t: 'gun', d: id });
+  }
   const food = Object.keys(t.inv || {}).filter(k => t.inv[k] > 0 && foodOf(k) && !on('jid', k));
   food.sort((a, b) => t.inv[b] - t.inv[a]);
   if (food[0]) gear.push({ t: 'jid', d: food[0], n: t.inv[food[0]] });
@@ -109,11 +114,15 @@ export function settle(g, t, bets, c) {
       if (!n) continue;
       t.inv[s.d] += ok ? n * (k - 1) : -n;
     } else if (s.t === 'gun') {
-      if (!t.guns[s.d]) continue;
-      if (ok) t.ammo[s.d] = Math.min(999, Math.max(t.ammo[s.d] || 0, 1) * k);
+      const slot = slotOf(t, s.d);
+      if (!slot) continue;
+      if (ok) cash += v * (k - 1);
       else {
-        delete t.guns[s.d];
-        if (t.gun === s.d) t.gun = null;
+        if (t.gun === s.d) g.setGun(null);
+        // the spare one from the dog comes into the hands
+        if (slot === '$a' && t.guns.$b) t.guns.$a = t.guns.$b;
+        else delete t.guns[slot];
+        if (slot === '$a') delete t.guns.$b;
         pawn(t, 'gun', s.d);
       }
     } else if (s.t === 'lt') {
@@ -121,16 +130,18 @@ export function settle(g, t, bets, c) {
       t.own ||= { klasika: 1 };
       if (ok) {
         const best = Object.keys(LEASHES)
-          .filter(id => id !== 'papir' && !t.own[id] && LEASHES[id].price <= v * k)
+          .filter(id => !t.own[id] && !t.own['@lt:' + id] && LEASHES[id].price <= v * (k - 1))
           .sort((a, b) => LEASHES[b].price - LEASHES[a].price)[0];
         if (best) {
           t.own[best] = 1;
           wear(t, best);
-        } else cash += v * (k - 1);
+        }
+        cash += v * (k - 1) - (best ? LEASHES[best].price : 0);
       } else {
         delete t.own[s.d];
         pawn(t, 'lt', s.d);
-        wear(t, 'papir');
+        t.own.klasika = 1;
+        wear(t, 'klasika');
       }
     }
     ok ? (won += v * k) : (lost += v);
@@ -159,10 +170,12 @@ export const pawned = t =>
 export const backPrice = (g, p) => Math.ceil((worth(g, p) * Math.max(0, Math.min(1, (p.due - Date.now()) / PAWN))) / 5) * 5;
 export function giveBack(g, t, p) {
   delete t.own[p.key];
-  if (p.t === 'gun') t.guns[p.d] = 1;
-  else {
+  if (p.t === 'gun') {
+    const free = ['$a', '$b'].find(k => !t.guns[k]);
+    if (free && !slotOf(t, p.d)) t.guns[free] = p.d; // both hands full: it waits with the others the crew owns
+  } else {
     t.own[p.d] = 1;
-    if (t.lt === 'papir') wear(t, p.d);
+    if (t.lt === 'klasika') wear(t, p.d);
   }
   g.save();
   g.sendTeam(t);

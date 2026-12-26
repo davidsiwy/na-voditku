@@ -282,7 +282,8 @@ export class Ruleta {
       S.hh = 0.35;
       return o;
     }
-    let r = R.pocket + (R.track - R.pocket) * q.q,
+    // lying on his back he needs the whole pocket, not its inner end
+    let r = R.pocket + (R.track - R.pocket) * q.q + (q.st === 'lezi' ? 0.3 * q.u : 0),
       a = q.a + S.side * STEP;
     S.a = a;
     S.hh = q.h * 1.15 + (1 - q.q) * R.h;
@@ -396,7 +397,7 @@ export class Ruleta {
           if (own) g.emit('svindl', { t, ok: S.kick.ok });
           this.lastC = c;
         }
-        if (B.some(b => b.t === 'lt' && b.c !== c)) this.say('papir');
+        if (B.some(b => b.t === 'lt' && b.c !== c)) this.say('vodi');
       }
     }
     this.bets.clear();
@@ -888,8 +889,8 @@ export class Ruleta {
     } else if (t < S.td) {
       if (S.dog === g.me) {
         // the dog sees his own face with the park flying behind it
-        const a = S.a + 0.16;
-        p.set(this.x + Math.sin(a) * 0.75, this.y + 1.15, this.z + Math.cos(a) * 0.75);
+        const a = S.a - 0.5;
+        p.set(this.x + Math.sin(a) * 2.9, this.y + 0.95, this.z + Math.cos(a) * 2.9);
         l.set(S.p.x, this.y + 0.62, S.p.z);
         k = 30;
         fov = 64;

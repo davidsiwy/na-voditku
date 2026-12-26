@@ -103,10 +103,6 @@ export const play = {
     if (e.a.actn !== 'dig') e.a.do('dig', 0.7);
     else e.a.actT = Math.min(e.a.actT, 0.35);
     s.p = (s.p || 0) + dt * (0.62 + (e.team.ups.drapy || 0) * 0.3);
-    if (s.p > 0.4 && !s.al) {
-      s.al = 1;
-      this.poach(e);
-    }
     if (every('dg' + e.team.id, 0.07)) {
       const p = e.fwd(0.6);
       this.parts.add(p.x, p.y + 0.1, p.z, -Math.sin(e.yaw) * 2.6 + Math.random() - 0.5, 2.4 + Math.random() * 1.4, -Math.cos(e.yaw) * 2.6 + Math.random() - 0.5, { c: [0.36, 0.24, 0.13], s: 0.05, g: 9, d: 0.9 });
@@ -269,7 +265,7 @@ export const play = {
     if (this.tug) return { i: '💪', n: 'TÁHNI', hold: 1, f() {} };
     if (e.down > 0) return null;
     const nr = (type, r) => this.npcs.find(n => n.type === type && n.a && hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < r);
-    const bs = this.npcs.find(n => n.type === 'boss' && !n.beat && !n.show && // alphas with a show live in mod/alfy.js
+    const bs = this.npcs.find(n => n.type === 'boss' && !n.beat && !n.show && (!this.alfaCalls || this.alfaCalls(n)) && // alphas with a show live in mod/alfy.js
        hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < 3.6);
     if (bs) return { i: '👑', n: 'VYZVAT', f: () => this.challenge(bs) };
     const sh = this.shopAt(e);
@@ -323,7 +319,8 @@ export const play = {
     if (this.fount(e)) return { i: '⛲', n: 'CHLEMTAT', f: () => this.drinkW(e) };
     const tr = this.npcs.find(q => ['tour', 'walker', 'holub'].includes(q.type) && q.a && hyp(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 2.6);
     if (tr) return { i: '🎩', n: 'PŘEDVÉST SE', f: () => this.trick(e, tr) };
-    const tw = e.pee > 0.14 && !e.peeing && W.near(e.pos.x, e.pos.z, 1.5, []).find(c => c.h > 0.4 && c.r > 0.05 && !(this.marks_ && this.marks_.get(c.x.toFixed(1) + ',' + c.z.toFixed(1)) === t.id));
+    // munice: in the park only the trees with a ribbon are worth it (mod/munice.js)
+    const tw = (this.isl || 'park') !== 'park' && e.pee > 0.14 && !e.peeing && W.near(e.pos.x, e.pos.z, 1.5, []).find(c => c.h > 0.4 && c.r > 0.05 && !(this.marks_ && this.marks_.get(c.x.toFixed(1) + ',' + c.z.toFixed(1)) === t.id));
     if (tw)
       return {
         i: '💦',
@@ -550,7 +547,8 @@ export const play = {
     e.a.face.talk = 0;
     for (const n of this.npcs) {
       const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
-      if (n.type === 'joga' && d < 13 && !n.pack && n.down <= 0 && this.npcs.some(q => q.type === 'joga' && hyp(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 6)) {
+      // the class has its own rule now (src/mod/pravidla.js)
+      if (n.type === 'joga' && !this.trida && d < 13 && !n.pack && n.down <= 0 && this.npcs.some(q => q.type === 'joga' && hyp(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 6)) {
         setTimeout(() => {
           n.fall(1.6);
           setTimeout(() => {
@@ -705,8 +703,6 @@ export const play = {
     if (this.marks_.get(k) === t.id) return;
     this.marks_.set(k, t.id);
     t.marks++;
-    this.pop('MOJE!', V3(o.x, this.W.height(o.x, o.z) + 1.4, o.z), '#ffe14a');
-    this.earn(t, 5, null, 1);
     this.prog(t, 'mark');
     this.send({ k: 'ev', t: 'mark', m: k });
     for (const b of this.npcs)
@@ -954,7 +950,7 @@ export const play = {
         s = Math.round(s0 * (1 - ct));
       if (s0) {
         this.earn(t, s, t.bag.length + '× nález');
-        if (ct) this.note(t, `30 % si nechal ${this.cutName()}`);
+        if (ct) this.note(t, `${Math.round(ct * 100)} % si nechal ${this.cutName()}`);
         this.prog(t, 'sell');
         this.emit('sell', { t, sum: s, n: t.bag.length });
         t.bag = [];
@@ -1072,12 +1068,8 @@ export const play = {
     if (n.mad > 0) {
       n.mad -= dt;
       const e = n.tg;
-      if (n.go(e.pos.x, e.pos.z, n.rob ? 7.4 : 6.4, dt, 0.9)) {
+      if (n.go(e.pos.x, e.pos.z, 6.4, dt, 0.9)) {
         n.mad = 0;
-        if (n.rob) {
-          n.rob = 0;
-          this.robbed(e);
-        }
         this.fall(e, 1.5, Math.sin(n.yaw) * 7, Math.cos(n.yaw) * 7);
         this.pop('MŮJ REVÍR!', n.a ? n.a.headTop(V3()) : n.pos, '#ff6a4d');
       }

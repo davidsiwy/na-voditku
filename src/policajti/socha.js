@@ -5,7 +5,7 @@ const hyp = Math.hypot,
   GRACE = 0.35;
 export function begin(g, box) {
   for (const e of g.ents) {
-    if (!e.mine || e.down > 0 || e.thr || e.team.sp || e.team.cart || e.air > 0.25 || g.hidden(e) === 1) continue;
+    if (!e.mine || e.down > 0 || e.thr || e.team.sp || e.team.cart || e.x.kl || e.air > 0.25 || g.hidden(e) === 1) continue;
     if (hyp(e.pos.x - box.x, e.pos.z - box.z) > 45) continue;
     const v = Math.min(7, hyp(e.vx, e.vz)),
       ux = v > 0.2 ? e.vx / hyp(e.vx, e.vz) : 0,

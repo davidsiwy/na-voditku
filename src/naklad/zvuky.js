@@ -98,6 +98,15 @@ export const snd = {
     const g = out(0.3, x, z);
     if (g) tone(g, 700 + i * 60, S.ctx.currentTime, 0.05, 0.5, 'square');
   },
+  // dry pulley
+  vrz(x, z) {
+    const g = out(0.35, x, z);
+    if (!g) return;
+    const t = S.ctx.currentTime,
+      f = 420 + Math.random() * 90;
+    tone(g, f, t, 0.24, 0.28, 'sawtooth', f * 1.5);
+    noise(g, t, 0.2, 1500, 0.3, 6);
+  },
   krida(x, z) {
     const g = out(0.4, x, z);
     if (!g) return;

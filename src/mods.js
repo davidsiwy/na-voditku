@@ -136,7 +136,11 @@ export const mods = {
     if (!n) return;
     o.n = n;
     this.emit('hurt', o);
-    if (!o.done && n.a && !(n.down > 0)) this.knock(n, o.vx || 0, o.vz || 0, o.by || null);
+    if (!o.done && n.a) {
+      // hit again in the air he flies on
+      if (n.rag) this.launch(n, o.vx || 0, o.vy || 2, o.vz || 0, { by: o.by });
+      else if (!(n.down > 0)) this.knock(n, o.vx || 0, o.vz || 0, o.by || null, o.vy);
+    }
     return o;
   },
   // ---------- one thing at a time: boss shows, casino tables, interiors ----------

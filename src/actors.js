@@ -1,5 +1,5 @@
 // Living characters: two legged owners, four legged "dogs" (human or real) and their silly faces.
-import * as T from 'three'; import { Rig, ik2, newPose } from './rig.js'; import { buildHuman } from './people.js'; import { buildDog, buildHare } from './dogs.js'; import { flatMat } from './gfx.js';
+import * as T from 'three'; import { Rig, ik2, newPose } from './rig.js'; import { buildHuman } from './people.js'; import { buildDog, buildHare } from './dogs.js'; import { flatMat } from './gfx.js'; import { poseBefore, poseAfter, POSE } from './telo/poses.js';
 export const V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V3(0, 1, 0), RX = V3(1, 0, 0), FZ = V3(0, 0, 1); const I4 = new T.Matrix4();
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), dampA = (a, b, k, dt) => a + wrap(b - a) * (1 - Math.exp(-k * dt)), smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 const e = new T.Euler(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3();
@@ -17,7 +17,7 @@ class Base {
   doFace(dt) {
     const F = this.face, r = this.rig, ix = this.ix, h = ix.Head; q1.copy(r.bq[h]).invert(); this.faceQ = (this.faceQ || new T.Quaternion()).copy(r.wq[h]).multiply(q1); F.bl -= dt; if (F.bl < 0) { F.bl = 1.4 + Math.random() * 3.6; F.blink = 1; } F.blink = Math.max(0, F.blink - dt * 7);
     let ty = Math.sin(this.t * .7) * .12, tp = 0; if (F.look) { v1.copy(F.look).sub(r.wp[h]); q2.copy(this.faceQ).invert(); v1.applyQuaternion(q2); ty = clamp(Math.atan2(v1.x, Math.max(.05, v1.z)), -.62, .62); tp = clamp(-Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -.5, .5); } F.ly = damp(F.ly, ty, 14, dt); F.lp = damp(F.lp, tp, 14, dt);
-    const dz = F.dizzy; [['L', 1], ['R', -1]].forEach(([n, s]) => { const a = this.t * (s > 0 ? 5.1 : -6.3); const j = F.bulge > .5 ? (Math.random() - .5) * .1 : 0; r.r[ix['Eye' + n]].setFromEuler(e.set(F.lp * (1 - dz) + Math.sin(a) * .55 * dz + j, F.ly * (1 - dz) + Math.cos(a) * .55 * dz - s * .06 + j, 0)); const k = 1 + F.bulge * .38; r.s[ix['Eye' + n]].setScalar(k); r.s[ix['Lid' + n]].setScalar(k); const cl = clamp(Math.max(F.blink > .5 ? (1 - F.blink) * 2 : F.blink * 2, 1 - F.open - (s > 0 ? 0 : .06) * (F.open < .9 ? 1 : 0))); r.r[ix['Lid' + n]].setFromEuler(e.set(lerp(-1.12, .62, cl), 0, 0)); r.r[ix['Brow' + n]].setFromEuler(e.set(0, 0, -s * F.brow * .5)); r.off.set(0, F.browUp * .022, 0); r.t[ix['Brow' + n]].copy(this['bt' + n] ||= r.t[ix['Brow' + n]].clone()); q2.copy(r.pre[ix['Brow' + n]]); r.t[ix['Brow' + n]].add(r.off.applyQuaternion(q2)); });
+    const dz = F.dizzy; [['L', 1], ['R', -1]].forEach(([n, s]) => { const a = this.t * (s > 0 ? 5.1 : -6.3); const j = F.bulge > .5 ? (Math.random() - .5) * .1 : 0; r.r[ix['Eye' + n]].setFromEuler(e.set(F.lp * (1 - dz) + Math.sin(a) * .55 * dz + j, F.ly * (1 - dz) + Math.cos(a) * .55 * dz - s * .06 + j, 0)); const k = 1 + F.bulge * .38; r.s[ix['Eye' + n]].setScalar(k); r.s[ix['Lid' + n]].setScalar(k); const cl = clamp(Math.max(F.blink > .5 ? (1 - F.blink) * 2 : F.blink * 2, 1 - F.open - (s > 0 ? 0 : .06) * (F.open < .9 ? 1 : 0))); r.r[ix['Lid' + n]].setFromEuler(e.set(lerp(-1.12, .62, cl), 0, 0)); r.r[ix['Brow' + n]].setFromEuler(e.set(0, 0, s * F.brow * .5)); /* brow 1 = frown, -1 = begging */ r.off.set(0, F.browUp * .022, 0); r.t[ix['Brow' + n]].copy(this['bt' + n] ||= r.t[ix['Brow' + n]].clone()); q2.copy(r.pre[ix['Brow' + n]]); r.t[ix['Brow' + n]].add(r.off.applyQuaternion(q2)); });
     const jw = clamp(F.jaw + (F.voi >= 0 ? F.voi * .62 : F.talk > 0 ? Math.abs(Math.sin(this.t * 17)) * .35 * Math.min(1, F.talk * 4) : 0), 0, 1); F.talk = Math.max(0, F.talk - dt); r.r[ix.Jaw].setFromEuler(e.set(jw * .62, 0, 0)); const tg = F.tongue, wob = Math.sin(this.t * 13) * .12 * tg; r.r[ix.Tongue].setFromEuler(e.set(-jw * .30 + wob * .3, wob * .5, 0)); const tz = 1 + tg * .95; r.s[ix.Tongue].set(1 + tg * .1, 1, tz); this.tb2 ||= r.t[ix.Tongue2].clone(); r.t[ix.Tongue2].copy(this.tb2).multiplyScalar(tz); r.s[ix.Tongue2].set(1 + tg * .15, 1 + tg * .4, 1 + tg * 3.6); r.r[ix.Tongue2].setFromEuler(e.set(tg * 1.15 + wob * 1.6 + jw * .1, wob * 2.2, 0)); this.mesh.material.uniforms.uBlush.value = F.blush; if (ix.Hair !== undefined) { const sp = Math.abs(this.v || 0), up = clamp((sp - 3.2) / 7) * .95 + clamp((this.air || 0) * 1.2) * .55; F.flap = damp(F.flap || 0, up, up > (F.flap || 0) ? 7 : 11, dt); r.r[ix.Hair].setFromEuler(e.set(0, 0, -F.flap * (1 + Math.sin(this.t * 27) * .16) - Math.abs(Math.sin(this.t * 1.3)) * .015)); }
     r.fk(this.fx0);
   }
@@ -26,16 +26,39 @@ class Base {
   neck(o = V3()) { return o.copy(this.rig.wp[this.ix.Neck]).lerp(this.rig.wp[this.ix.Head], .5); }
   across(n, k) { const i = this.ix[n], r = this.rig; if (i === undefined) return; const ax = (this.axs ||= {})[n] ||= (() => { const l = V3(0, 1, 0).applyQuaternion(r.bq[i].clone().invert()); if (this.H.B) l.set(0, 0, 1); const a = [Math.abs(l.x), Math.abs(l.y), Math.abs(l.z)], m = a.indexOf(Math.max(...a)); return [0, 1, 2].map(j => j === m ? 0 : 1); })(); r.s[i].set(1 + ax[0] * (k - 1), 1 + ax[1] * (k - 1), 1 + ax[2] * (k - 1)); }
   fatten(dt) { const f = this.fat || 0; if (f < .01 && !this.wasFat) return; this.wasFat = f > .01; const a = (this.bounce || 0) - (this.lb || 0); this.lb = this.bounce || 0; this.jv = (this.jv || 0) + (-90 * (this.jg || 0) - 7 * (this.jv || 0) + a / Math.max(dt, .004) * 9) * dt; this.jg = clamp((this.jg || 0) + this.jv * dt, -.25, .25); const j = 1 + this.jg * Math.min(1, f); if (this.H.B) { this.across('Root', (1 + f * .85) * j); this.across('Hips', (1 + f * .55) * j); this.across('Chest', (1 + f * .50) * j); this.across('Neck', 1 + f * .25); ['FL', 'FR', 'BL', 'BR'].forEach(n => this.across(n, 1 + f * .25)); } else { this.across('Bip01', (1 + f * .50) * j); this.across('Spine', (1 + f * .95) * j); this.across('Spine1', (1 + f * .95) * j); this.across('Spine2', (1 + f * .42) * j); this.across('Neck', 1 + f * .55); ['LThigh', 'RThigh'].forEach(n => this.across(n, 1 + f * .42)); ['LUpperArm', 'RUpperArm', 'LCalf', 'RCalf'].forEach(n => this.across(n, 1 + f * .26)); } this.rig.s[this.ix.Jaw].set(1 + f * .20, 1 + f * .10, 1 + f * .08); }
-  commit() { if (this.big !== 1 || this.wasBig) { const k = this.big, p = this.pos; this.mesh.matrix.set(k, 0, 0, p.x * (1 - k), 0, k, 0, p.y * (1 - k), 0, 0, k, p.z * (1 - k), 0, 0, 0, 1); this.mesh.matrixWorldNeedsUpdate = true; this.wasBig = k !== 1; } this.fatten(this.dtl || .016); this.rig.write(); this.rig.skel.update(); }
+  commit() { const sq = this.sq > .004 ? this.sq *= Math.exp(-9 * (this.dtl || .016)) : this.sq = 0;
+    if (this.big !== 1 || this.wasBig || sq) { const k = this.big * (1 + sq * .5), ky = this.big * (1 - sq), p = this.pos; this.mesh.matrix.set(k, 0, 0, p.x * (1 - k), 0, ky, 0, p.y * (1 - ky), 0, 0, k, p.z * (1 - k), 0, 0, 0, 1); this.mesh.matrixWorldNeedsUpdate = true; this.wasBig = k !== 1 || sq > 0; } this.fatten(this.dtl || .016); if (this.post) this.post(this); /* last touch of a module on the finished pose */ this.rig.write(); this.rig.skel.update(); }
+  // short acts and poses, see telo/poses.js; anything else is a recorded clip
+  do(n, d = 1) {
+    if (this.kind === 'biped' && !POSE[n]) return this.play(n, { dur: d });
+    this.actn = n;
+    this.actT = 0;
+    this.actD = d;
+  }
+  // between the two hands: where a carried thing lies
+  carry(o = V3()) {
+    const r = this.rig,
+      i = this.ix;
+    if (this.H.B) return this.mouth(o);
+    return o.copy(r.wp[i.LHand]).add(r.wp[i.RHand]).multiplyScalar(0.5).setY(Math.max(r.wp[i.LHand].y, r.wp[i.RHand].y) + 0.09);
+  }
+  // the grip of a thing swung with both hands and its direction (pose palka)
+  club(p, d) {
+    const r = this.rig,
+      i = this.ix,
+      an = this.yaw + (this.clA || 0) * 1.15;
+    p.copy(r.wp[i.LHand]).add(r.wp[i.RHand]).multiplyScalar(0.5);
+    return d.set(Math.sin(an), 0.25 + (this.clU || 0) * 2.2, Math.cos(an)).normalize();
+  }
   dispose() { this.mesh.removeFromParent(); this.mesh.material.dispose(); this.rig.skel.dispose(); }
 }
 // ------------------------------------------------------------------ two legs
 export class Biped extends Base {
-  constructor(def) { super(def); this.kind = 'biped'; this.fx0 = 20; this.pose = newPose(); this.pose2 = newPose(); this.ph = Math.random() * 5; this.act = null; this.lean = V3(); this.leanT = V3(); this.leashT = null; this.tension = 0; this.beer = false; this.beerLv = 1; this.sit = 0; this.mode = 'stand'; this.modeT = 0; this.roll = 0; this.drunk = 0; this.f = def.sex === 'f'; this.dance = 0; this.crouch = 0; this.hold = 0; this.up = V3(0, 1, 0); }
+  constructor(def) { super(def); this.kind = 'biped'; this.actn = null; this.actT = 0; this.actD = 0; this.fx0 = 20; this.pose = newPose(); this.pose2 = newPose(); this.ph = Math.random() * 5; this.act = null; this.lean = V3(); this.leanT = V3(); this.leashT = null; this.tension = 0; this.beer = false; this.beerLv = 1; this.sit = 0; this.mode = 'stand'; this.modeT = 0; this.roll = 0; this.drunk = 0; this.f = def.sex === 'f'; this.dance = 0; this.crouch = 0; this.hold = 0; this.up = V3(0, 1, 0); }
   play(name, o = {}) { const c = G.clips.h.clips[name]; this.act = { name, t: o.from || 0, d: o.dur || c.dur, w: 0, full: !!o.full, loop: !!o.loop, sp: o.sp || 1 }; }
   setMode(m) { if (this.mode !== m) { this.mode = m; this.modeT = 0; } }
   update(dt) {
-    this.t += dt; this.dtl = dt; this.modeT += dt; const r = this.rig, ix = this.ix, H = this.H, P = this.pose, C = G.clips, f = this.f, v = Math.abs(this.v), leg = H.leg * 1.0; P.w = 0;
+    this.t += dt; this.dtl = dt; this.modeT += dt; this.actT += dt; if (this.actn && this.actT > this.actD) this.actn = null; if (this.frz > 0) { this.frz -= dt; return; } if (this.rag) return this.rag.show(this, dt); poseBefore(this, dt); const r = this.rig, ix = this.ix, H = this.H, P = this.pose, C = G.clips, f = this.f, v = Math.abs(this.v), leg = H.leg * 1.0; P.w = 0;
     const n = f ? ['idle', 'walk', 'run', 'sprint'] : ['midle', 'mwalk', 'mrun', 'msprint'], cw = C.h.clips[n[1]], cr = C.h.clips[n[2]], cs = C.h.clips[n[3]], sw = cw.trav * leg / cw.dur, sr = cr.trav * leg / cr.dur, ss = cs.trav * leg / cs.dur;
     // blend idle, walk, run, sprint on one shared step phase
     let w = [0, 0, 0, 0]; if (v < sw) { w[1] = clamp(v / sw); w[0] = 1 - w[1]; } else if (v < sr) { w[2] = (v - sw) / (sr - sw); w[1] = 1 - w[2]; } else { w[3] = clamp((v - sr) / (ss - sr)); w[2] = 1 - w[3]; }
@@ -59,7 +82,7 @@ export class Biped extends Base {
     // leash hand (right) follows the rope, beer hand (left) keeps the mug upright
     const sh = (n2, o) => o.copy(r.wp[ix[n2 + 'UpperArm']]); if (this.leashT) { this.hold = damp(this.hold, 1, 8, dt); sh('R', v2); v3.copy(this.leashT).sub(v2); const d = v3.length() || 1; v3.multiplyScalar(1 / d); const rch = lerp(.30, .46, clamp(this.tension)); v3.y = lerp(-.65, v3.y, clamp(this.tension * .8 + .15)); v3.normalize(); v2.addScaledVector(v3, rch); v2.lerp(r.wp[ix.RHand], 1 - this.hold); ik2(r, ix.RUpperArm, ix.RForearm, ix.RHand, v2, v4.set(-.7, -.5, -.5).applyQuaternion(q1)); } else this.hold = 0;
     if (this.beer && !(a && ['drink', 'cheer'].includes(a.name))) { const cl = this.clink || 0; sh('L', v2); v3.set(.05 - .10 * cl, lerp(-.20, .16, cl), .33 + .06 * cl).applyQuaternion(dn > .5 ? q1 : q2.setFromAxisAngle(UP, this.yaw)); v2.add(v3); if (dn > .5) v2.y = Math.max(v2.y, gy + .42); ik2(r, ix.LUpperArm, ix.LForearm, ix.LHand, v2, v4.set(.8, -.6, -.3).applyQuaternion(q1)); } if (this.wave > 0) { this.wave -= dt; sh('L', v2); v2.add(v3.set(.18, .34 + Math.sin(this.t * 12) * .08, .10).applyQuaternion(q1)); ik2(r, ix.LUpperArm, ix.LForearm, ix.LHand, v2, v4.set(.8, -.6, -.3).applyQuaternion(q1)); }
-    this.doFace(dt); this.commit();
+    poseAfter(this, dt); this.doFace(dt); this.commit();
   }
   hand(s, o = V3()) { const d = s === 'L' ? 1 : -1, w = this.ix[s + 'Hand']; return o.set(d * .05, -.066, .052).normalize().multiplyScalar(.075).applyQuaternion(q3.copy(this.rig.wq[w]).multiply(q2.copy(this.rig.bq[w]).invert())).add(this.rig.wp[w]); }
 }
@@ -71,10 +94,9 @@ export class Quad extends Base {
     const ix = this.ix, r = this.rig; if (this.human) { this.fx0 = 20; this.L = [['LUpperArm', 'LForearm', 'LHand'], ['RUpperArm', 'RForearm', 'RHand'], ['LThigh', 'LCalf', 'LFoot'], ['RThigh', 'RCalf', 'RFoot']].map(a => a.map(n => ix[n])); this.hs = .50; this.hh = .575; this.span = .60; this.reach = .40; this.sx = [.21, -.21, .13, -.13]; this.sc = 1.0; const b = (s) => { const d = V3(s * .05, -.066, .052).normalize(), a = V3(0, .1, 1); a.addScaledVector(d, -a.dot(d)).normalize(); const n = V3().crossVectors(d, a).normalize().multiplyScalar(-s); return new T.Matrix4().makeBasis(d, n, V3().crossVectors(d, n)); }; this.handB = [1, -1].map(s => new T.Quaternion().setFromRotationMatrix(b(s)).invert()); }
     else { this.fx0 = 0; this.L = ['FL', 'FR', 'BL', 'BR'].map(n => [ix[n], ix[n + '2'], ix[n + '3']]); const H = this.H; this.by = H.by; this.span = H.l * .9; this.sx = this.L.map(l => r.bp[l[2]].x); this.sz = this.L.map(l => r.bp[l[2]].z); this.reach = H.h * .62; this.sc = clamp(H.h / .5, .34, 1.1); }
   }
-  do(n, d = 1) { this.actn = n; this.actT = 0; this.actD = d; }
   get size() { return this.human ? 1 : this.sc; }
   update(dt) {
-    this.t += dt; this.dtl = dt; this.actT += dt; const r = this.rig, ix = this.ix, S = this.human ? .92 : this.sc, v = Math.abs(this.v), F = this.face; if (this.actn && this.actT > this.actD) this.actn = null; const act = this.actn, at = this.actT, aw = act ? smooth(0, .18, at) * (1 - smooth(this.actD - .2, this.actD, at)) : 0;
+    this.t += dt; this.dtl = dt; this.actT += dt; const r = this.rig, ix = this.ix, S = this.human ? .92 : this.sc, v = Math.abs(this.v), F = this.face; if (this.actn && this.actT > this.actD) this.actn = null; if (this.frz > 0) { this.frz -= dt; return; } if (this.rag) return this.rag.show(this, dt); poseBefore(this, dt); const act = this.actn, at = this.actT, aw = act ? smooth(0, .18, at) * (1 - smooth(this.actD - .2, this.actD, at)) : 0;
     const vr = v / Math.sqrt(S); const g = vr < 1.7 ? 'walk' : vr < 4.0 ? 'trot' : 'gallop', gt = GAIT[g]; this.gb = this.gb || gt.o.slice(); for (let i = 0; i < 4; i++) { let d = gt.o[i] - this.gb[i]; d -= Math.round(d); this.gb[i] += d * Math.min(1, dt * 7); } this.duty = damp(this.duty ?? .6, gt.d, 7, dt);
     const stride = (g === 'walk' ? .55 + vr * .20 : g === 'trot' ? .85 + vr * .16 : 1.15 + vr * .14) * S; const fr = this.spin > 0 ? 4.6 : clamp(v / stride, 0, 5.2); this.ph += dt * fr * (this.v < 0 ? -1 : 1); const T_ = 2 * Math.PI, gal = damp(this.gal || 0, g === 'gallop' ? 1 : 0, 8, dt); this.gal = gal; const mov = clamp(v / .35), sp = this.spinK = damp(this.spinK || 0, this.spin > 0 ? 1 : 0, 14, dt);
     const crazy = clamp((vr - 5) / 5); const c0 = Math.cos(T_ * (this.ph + .10)), s0 = Math.sin(T_ * (this.ph + .10)); // accordion spine, bounce and see-saw
@@ -112,7 +134,7 @@ export class Quad extends Base {
       else { q2.setFromEuler(e.set(lf * .8, yw, 0, 'YXZ')); r.setWorldQ(c, q2.clone()); }
       if (p < .08 && this.prevP?.[i] > .9 && this.onStep && v > .5) this.onStep(i, v3); (this.prevP ||= [])[i] = p;
     }
-    this.doFace(dt); this.commit();
+    poseAfter(this, dt); this.doFace(dt); this.commit();
   }
   rear(o = V3()) { const s = this.human ? .36 : this.H.l * .62; return o.set(this.pos.x - Math.sin(this.yaw + this.drift) * s, this.pos.y + (this.human ? .34 : this.by * .7), this.pos.z - Math.cos(this.yaw + this.drift) * s); }
 }

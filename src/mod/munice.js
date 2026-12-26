@@ -8,6 +8,7 @@ import * as B from '../munice/brich.js';
 import * as V from '../munice/vrh.js';
 import * as R from '../munice/stromy.js';
 import * as S from '../munice/stanek.js';
+import * as H from '../munice/hoste.js';
 import { effect, dress, line } from '../munice/lide.js';
 import { foodKey, ICON, TREES_ON } from '../munice/data.js';
 
@@ -73,6 +74,7 @@ export default {
     if (TREES_ON) {
       g.terrOf = x => R.terrOf(g, x);
       g.terrDots = () => R.dots(g);
+      g.alfaCalls = n => H.calls(g, n);
       R.defs(g);
     }
     // the throw button until the deck of the weapons is here
@@ -96,7 +98,10 @@ export default {
     F.step(g, dt);
     dress(g, dt, bagMesh);
     V.belts(g, dt);
-    if (TREES_ON) R.step(g, dt);
+    if (TREES_ON) {
+      R.step(g, dt);
+      H.step(g);
+    }
     for (const e of g.ents)
       if (e.mine && e.x.ho) {
         e.hoE -= dt;

@@ -21,7 +21,8 @@ export function fixLeashes(t) {
   t.lt = leashId(t.lt);
   if (t.own)
     for (const k of Object.keys(t.own))
-      if (leashId(k) !== k) {
+      // keys with @ are lost gear at the roulette (kasino/veci.js), not leashes
+      if (k[0] !== '@' && leashId(k) !== k) {
         t.own[leashId(k)] ||= 1;
         delete t.own[k];
       }

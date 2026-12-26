@@ -4,6 +4,7 @@ import { V3, clamp, lerp, damp, dampA, wrap } from './actors.js';
 import { LEASHES } from './leash.js';
 import { L, MISS } from './data.js';
 import { fx, sample, every } from './audio.js';
+import { DUR } from './telo/poses.js';
 const hyp = Math.hypot,
   pick = a => a[Math.floor(Math.random() * a.length)];
 const r2 = v => Math.round(v * 100) / 100;
@@ -417,6 +418,13 @@ export const bots = {
       t = e.team;
     if (!N) return;
     N.t += dt;
+    if (e.rag) {
+      // he flies here on his own, late news only correct him a little
+      const k = e.rag.t < 0.9 ? 0 : 1 - Math.exp(-3 * dt);
+      e.pos.x += (N.x - e.pos.x) * k;
+      e.pos.z += (N.z - e.pos.z) * k;
+      return;
+    }
     const fly = N.vy || N.air > 0.05,
       s = Math.min(N.t, fly ? 1.2 : 0.35);
     // the dog my own owner spins hangs on my leash, not on the message
@@ -473,6 +481,13 @@ export const bots = {
   npcNet(n, dt) {
     const N = n.net;
     n.t += dt;
+    if (n.rag) {
+      if (!N) return;
+      const k = n.rag.t < 0.9 ? 0 : 1 - Math.exp(-3 * dt);
+      n.pos.x += (N.x - n.pos.x) * k;
+      n.pos.z += (N.z - n.pos.z) * k;
+      return;
+    }
     if (n.sunk > 0) {
       n.sunk -= dt;
       n.v = 0;
@@ -524,7 +539,8 @@ export const bots = {
         const n = this.npcBy(q[0]);
         if (!n) continue;
         n.net = { x: q[1], z: q[2], yaw: q[3] || 0, v: q[4] || 0, t: 0 };
-        if (q[5] > 0.3 && n.down <= 0) n.fall(q[5], 0, 0);
+        if (n.rag && !q[5] && n.rag.t > 1.2) n.rag.done = 1; // the host already sees him standing
+        if (q[5] > 0.3 && n.down <= 0 && !(this.time - n.ragEnd < 2.5)) n.fall(q[5], 0, 0);
         n.fat = q[6] || 0;
         n.st = q[7] || 'idle';
         if (q[8] && n.ballT === undefined) n.ballT = 9;
@@ -533,7 +549,7 @@ export const bots = {
           n.ball = 0;
         }
         n.x = q[10] || {};
-        if (n.quad && n.a && q[9] && n.a.actn !== q[9]) n.a.do(q[9], q[9] === 'yoga' ? 99 : 2);
+        if (n.a && q[9] && n.a.actn !== q[9]) n.a.do(q[9], DUR[q[9]] || 2);
       }
       return;
     }
@@ -598,6 +614,11 @@ export const bots = {
       if (o.t === 'duel') this.ui.toast('Partner vyzval alfu');
     }
   },
+  // I threw him: he flies on my screen at once, his own phone hears of it a moment later
+  predThrow(e, dir, S, vy) {
+    e.net = { x: e.pos.x, z: e.pos.z, yaw: dir, v: 0, vx: Math.sin(dir) * S, vz: Math.cos(dir) * S, air: Math.max(e.air, 0.8), vy, thr: 2, t: 0 };
+    e.predT = this.time + 0.7;
+  },
   unpackBody(e, q, p) {
     const [, x, z, yaw = 0, v = 0, vx = 0, vz = 0, air = 0, vy = 0, run = 0, down = 0, m = 0, act = '', brace, rocket, combo = 0, trip, drunk = 0, fat = 0, tired = 0, ex] = q;
     // I threw him and see him fly already, his own phone does not know yet
@@ -611,7 +632,8 @@ export const bots = {
     e.combo = combo;
     e.x = ex || {};
     const dog = e.kind === 'dog';
-    if (down > 0.2 && e.down <= 0) {
+    if (e.rag && !down && e.rag.t > 1.2) e.rag.done = 1; // he already stands on his own phone
+    if (down > 0.2 && e.down <= 0 && !(this.time - e.ragEnd < 2.5)) {
       e.down = down;
       if (dog) {
         e.a.tumD = e.a.tumble = down;
@@ -629,7 +651,7 @@ export const bots = {
     }
     if (act !== (e.lact || '')) {
       e.lact = act;
-      if (act) e.a.do(act, act === 'pee' ? 5 : 2.2);
+      if (act) e.a.do(act, DUR[act] || 2.2);
       else e.a.actn = null;
       if (act === 'pee') e.pee = 1;
     }

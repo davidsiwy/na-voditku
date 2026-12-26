@@ -2,6 +2,7 @@
 // Core in ../zbrane/jadro.js, weapons in park.js, how they are found in zisk.js, models in modely.js.
 import { core, WEAPONS, byRef, stOf } from '../zbrane/jadro.js';
 import { park, TX } from '../zbrane/park.js';
+import { park2 } from '../zbrane/park2.js';
 import { zisk } from '../zbrane/zisk.js';
 
 let Z;
@@ -14,13 +15,16 @@ export default {
     Z.acts = [];
     park(g, Z);
     zisk(g, Z);
+    park2(g, Z);
     Z.holesOn();
     Z.ziskOn();
+    Z.park2On();
   },
   // another island (svet): the places are different
   enter() {
     Z.holesOn();
     Z.ziskOn();
+    Z.park2On();
   },
   leave() {
     while (Z.items.length) Z.take(Z.items[0], 1);
@@ -34,6 +38,7 @@ export default {
     Z.parkStep(dt);
     Z.giveStep(dt);
     Z.ziskStep(dt);
+    Z.park2Step(dt);
   },
   act(g, e) {
     let b = null;
@@ -44,13 +49,18 @@ export default {
     return b;
   },
   bot(g, e, dt) {
-    if (Z.botZisk(g, e, dt)) return true;
+    if (Z.botZisk(g, e, dt) || Z.botPark2(g, e, dt)) return true;
     return e.kind === 'dog' ? Z.botDog(g, e, dt) : Z.botOwner(g, e, dt);
   },
   on: {
     bark(o) {
-      if (o.e && o.e.mine) Z.botBark(o.e);
+      if (!o.e || !o.e.mine) return;
+      Z.barkBirds(o.e);
+      Z.botBark(o.e);
     },
+    fall: o => Z.onFall(o.e),
+    potvora: o => Z.onPotvora(o),
+    sell: o => Z.onSell(o),
   },
   msg: {
     s: (g, o) => Z.onShot(o.q),
@@ -69,6 +79,7 @@ export default {
     },
     h2: (g, o) => Z.hole(o.i, o.o, 1),
     h3: (g, o) => Z.onBurp(o),
+    py: () => Z.pytT(30),
     // another pair of the party found something, it belongs to everybody
     n(g, o) {
       ((g.md('zbrane').own ||= {})[o.id] = 1), g.prog(g.team0, 'gun');

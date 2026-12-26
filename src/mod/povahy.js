@@ -2,6 +2,7 @@
 import * as Z from '../povahy/zblebe.js';
 import * as K from '../povahy/kratom.js';
 import * as LO from '../povahy/lojda.js';
+import * as SP from '../povahy/spunt.js';
 import { SLOVA } from '../povahy/slova.js';
 import { DEFS, spawnPets, frogHost, frogDraw } from '../povahy/zviratka.js';
 import { wearStep } from '../povahy/wear.js';
@@ -15,7 +16,7 @@ export default {
     Object.assign(g.defs, DEFS);
     Z.S.voice = voice;
     g.zbl = zbl;
-    g.pov = e => Z.isZ(e) ? { id: 'zblebe', p: Z.prom(e), st: Z.stage(e), haf: ['ŽBLEBE', 'ŽBLEBE', 'ŽBLEBE', 'ŽBLEBE', 'KRK', 'PRAVIT'][Z.stage(e)] } : K.isK(e) ? { id: 'kratom', p: Z.prom(e), st: 0, vztek: e.x.vz || 0, haf: K.haf(e) } : LO.isL(e) ? { id: 'lojda', p: Z.prom(e), st: 0, haf: 'KŇŮ' } : { id: e?.def?.id, p: (e?.drunk || 0) * 5, st: 0 };
+    g.pov = e => Z.isZ(e) ? { id: 'zblebe', p: Z.prom(e), st: Z.stage(e), haf: ['ŽBLEBE', 'ŽBLEBE', 'ŽBLEBE', 'ŽBLEBE', 'KRK', 'PRAVIT'][Z.stage(e)] } : K.isK(e) ? { id: 'kratom', p: Z.prom(e), st: 0, vztek: e.x.vz || 0, haf: K.haf(e) } : LO.isL(e) ? { id: 'lojda', p: Z.prom(e), st: 0, haf: 'KŇŮ' } : SP.isS(e) ? { id: 'spunt', p: Z.prom(e), st: 0, haf: 'ZÍV' } : { id: e?.def?.id, p: (e?.drunk || 0) * 5, st: 0 };
     // whatever he says by any other module comes out in žblebština, until he is enlightened
     const bubble = g.bubble;
     g.bubble = function (e, t, o) {
@@ -25,6 +26,7 @@ export default {
     g.barkAt = function (e) {
       if (e.team && K.isK(e)) return e.mine ? K.bark(this, e) : K.growl(this, e);
       if (e.team && LO.isL(e)) return void (e.mine && LO.bark(this, e));
+      if (e.team && SP.isS(e)) return void (e.mine && SP.bark(this, e));
       if (!Z.isZ(e)) return barkAt.call(this, e);
       if (e.mine) Z.speak(this, e); // the others get the word by message
     };
@@ -47,8 +49,12 @@ export default {
         K.look(g, e);
       }
       if (e.mine && LO.isL(e)) LO.step(g, e, dt);
+      if (e.mine && SP.isS(e)) SP.step(g, e, dt);
+      if (e.mine && e.kind === 'owner') SP.cold(g, e, dt);
     }
     LO.draw(g);
+    SP.draw(g);
+    SP.snore(g);
     wearStep(g);
     frogDraw(g);
   },
@@ -57,8 +63,8 @@ export default {
     frogHost(g, dt);
     LO.host(g, dt);
   },
-  act: (g, e) => (Z.isZ(e) ? Z.act(g, e) : LO.isL(e) ? LO.act(g, e) : null),
-  bot: (g, e, dt) => (Z.isZ(e) ? Z.bot(g, e, dt) : K.isK(e) ? K.bot(g, e, dt) : LO.isL(e) ? LO.bot(g, e, dt) : false),
+  act: (g, e) => (Z.isZ(e) ? Z.act(g, e) : LO.isL(e) ? LO.act(g, e) : SP.isS(e) ? SP.act(g, e) : null),
+  bot: (g, e, dt) => (Z.isZ(e) ? Z.bot(g, e, dt) : K.isK(e) ? K.bot(g, e, dt) : LO.isL(e) ? LO.bot(g, e, dt) : SP.isS(e) ? SP.bot(g, e, dt) : false),
   on: {
     eat({ e, k }, g) {
       if (Z.isZ(e) && e.mine && (k === 'vodka' || k === 'miska') && e.drunk >= .92) Z.okno(g, e);
@@ -68,6 +74,8 @@ export default {
     cink({ t }, g) {
       Z.loud(g, t.owner.pos);
       LO.cink(g, t);
+      SP.cink(g, t);
+      SP.wake(g, t.owner.pos, 20); // a clink wakes everybody
     },
   },
   msg: {
@@ -76,6 +84,13 @@ export default {
       const w = SLOVA[o.w] || { id: 'zblebe', cz: '', z: 'Žblebe.', long: 1 };
       Z.say(g, who.dog, w);
       Z.use(g, who.dog, w, o.i && g.npcBy(o.i), false);
+    },
+    ziv(g, o, who) { who && SP.yawn(g, who.dog); },
+    kych(g, o, who) { who && SP.wake(g, who.owner.pos, 20); },
+    bos(g, o, who) {
+      const n = o.i !== undefined && g.npcBy(o.i);
+      if (n) SP.bos(g, n);
+      else if (who && who === g.team0) SP.ownerBos(who.owner);
     },
     vrr(g, o, who) { const n = g.npcBy(o.i); who && n && K.back(g, n, who.dog); },
     oci(g, o, who) { who && LO.eyes(g, who.dog); },

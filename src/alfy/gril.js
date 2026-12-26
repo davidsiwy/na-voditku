@@ -301,12 +301,15 @@ function walkToPub(n, dt, g) {
 }
 // how many of his trees are ours: munice tells it exactly, alone we count the marks around the table
 function countTrees(g) {
-  let k = S.mun || 0;
-  if (g.marks_)
+  let k = 0;
+  // munice counts his ten trees exactly, the marks are only for a park without them
+  if (g.terrOf) k = Math.max(k, g.terrOf(C.x).n);
+  else if (g.marks_)
     for (const c of g.marks_.keys()) {
       const [x, z] = c.split(',');
       if (hyp(x - C.x, z - C.z) < AROUND) k++;
     }
+  k = Math.max(k, S.mun || 0);
   const m = g.md('alfy');
   if (k > (m.st || 0)) {
     m.st = k;
@@ -467,7 +470,6 @@ const show = {
           z.lt = 1.7;
           z.ck = 0;
           api.ev(g, 'koukl');
-          if (z.F > 0) setTimeout(() => api.z === z && z.ph === JIDLO && say('kdo'), 600);
         }
       } else {
         if (z.plb) {
@@ -477,6 +479,7 @@ const show = {
           if (!b || !b.x.tl) z.plb = 0;
           return;
         }
+        if (z.F > 0 && z.lt < 1.1) say('kdo');
         const thief = z.lt < 1.4 && !z.ck && pal(g, z, 'owner').find(e => e.x.nj && e.down <= 0);
         if (thief) {
           z.ck = 1;

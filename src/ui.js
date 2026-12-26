@@ -525,7 +525,7 @@ export class UI {
     }
     const d = g.team0.dog;
     if (b.need) {
-      const k = d.poo > 0.55 || (d.poo > 0.12 && g.wantPoo()) ? 'poo' : d.pee > 0.92 ? 'pee' : null;
+      const k = d.poo > 0.55 || (d.poo > 0.12 && g.wantPoo()) ? 'poo' : d.pee > 0.92 && !(g.actK && g.actK.pee) ? 'pee' : null;
       b.need.classList.toggle('hide', !k && !d.peeing && !d.str);
       if (k) set(b.need, k === 'poo' ? (g.gutIcon ? g.gutIcon(d) : '💩') : '💦', k === 'poo' ? 'KADIT' : 'ČŮRAT');
       this.nk = k;
@@ -904,7 +904,7 @@ export class UI {
         const ct = g.cut(),
           s = Math.round(g.bagSum(t) * (1 - ct));
         h = t.bag.length
-          ? `<div style="text-align:center">${go(`Prodat všechno za ${s.toLocaleString('cs-CZ')} Kč`, 'sell', '', 'ok')}${ct ? `<p class=nt>30 % jde ${esc(g.cutName3())}, revír je jeho. Poraz ho a bereš všechno.</p>` : ''}</div>` +
+          ? `<div style="text-align:center">${go(`Prodat všechno za ${s.toLocaleString('cs-CZ')} Kč`, 'sell', '', 'ok')}${ct ? `<p class=nt>${Math.round(ct * 100)} % jde ${esc(g.cutName3())}. Stojí tu jeho stromy.</p>` : ''}</div>` +
             t.bag
               .slice()
               .reverse()
@@ -1337,24 +1337,15 @@ export class UI {
     const s = (this.sel = o.pick);
     const rk = o.room ? 'w' : 'r',
       kc = v => v.toLocaleString('cs-CZ') + ' Kč';
-    if (o.room) s.w = ['any', 'owner', 'dog'].includes(s.w) ? s.w : 'any';
+    if (o.room) s.w = 'any'; // the free seat decides who he is, he only picks how he looks
     const m = (this.mn = $(
-      `<div id=menu><button id=snd>🔊</button><div id=logo><span>NA</span> <span>VODÍTKU</span><small>${o.room ? 'Parta ' + esc(o.room) + (o.saved !== null ? ', uloženo ' + kc(o.saved) : '') : 'Parukářka, Žižkov. Jeden drží, druhej táhne.'}</small>${o.room ? '<small id=who></small>' : ''}</div><input id=nm maxlength=14 placeholder="Přezdívka" value="${esc(s.n)}" autocomplete=off><div id=pick class=pt><div class=row><div class=ch data-w=o></div><div class=ch data-w=d></div></div><div class=seg>${(o.room
-        ? [
-            ['any', 'VOLNÝ MÍSTO', 'půlka dvojice kámoše'],
-            ['owner', 'PÁNÍČEK', 'vlastní dvojice'],
-            ['dog', 'PES', 'k páníčkovi, co ho nemá'],
-          ]
-        : [
-            ['owner', 'PÁNÍČEK', 'pes je robot'],
-            ['dog', 'PES', 'páníček je robot'],
-            ['both', 'OBA', 'dva palce, dvě postavy'],
-          ]
-      )
+      `<div id=menu><button id=snd>🔊</button><div id=logo><span>NA</span> <span>VODÍTKU</span><small>${o.room ? 'Parta ' + esc(o.room) + (o.saved !== null ? ', uloženo ' + kc(o.saved) : '') : 'Parukářka, Žižkov. Jeden drží, druhej táhne.'}</small>${o.room ? '<small id=who></small>' : ''}</div><input id=nm maxlength=14 placeholder="Přezdívka" value="${esc(s.n)}" autocomplete=off><div id=pick class=pt><div class=row><div class=ch data-w=o></div><div class=ch data-w=d></div></div>${o.room ? '' : `<div class=seg>${[
+        ['owner', 'PÁNÍČEK', 'pes je robot'],
+        ['dog', 'PES', 'páníček je robot'],
+        ['both', 'OBA', 'dva palce, dvě postavy'],
+      ]
         .map(([k, a, b]) => `<button data-r=${k}>${a}<small>${b}</small></button>`)
-        .join(
-          '',
-        )}</div><div class=cta><button data-go=solo>${o.room ? 'PŘIDAT SE' : o.solo ? 'POKRAČOVAT' : 'HRÁT SÁM'}${!o.room && o.solo ? `<small>${kc(o.solo)}</small>` : o.room ? '' : '<small>druhýho hraje robot</small>'}</button><button data-go=party>${o.room ? 'HRÁT SÁM' : 'S KÁMOŠEMA'}${o.room ? '' : '<small>až 6 lidí přes odkaz</small>'}</button></div></div></div>`,
+        .join('')}</div>`}<div class="cta${o.room ? ' jen' : ''}"><button data-go=solo>${o.room ? 'JDU DO PARKU' : o.solo ? 'POKRAČOVAT' : 'HRÁT SÁM'}${!o.room && o.solo ? `<small>${kc(o.solo)}</small>` : o.room ? '' : '<small>druhýho hraje robot</small>'}</button>${o.room ? '<button data-own class=hide>VLASTNÍ DVOJICE</button>' : '<button data-go=party>S KÁMOŠEMA<small>až 6 lidí přes odkaz</small></button>'}</div></div></div>`,
       this.root,
     ));
     const draw = () => {
@@ -1400,8 +1391,14 @@ export class UI {
         this.sndP();
         return;
       }
+      if ('own' in b.dataset) {
+        s.w = s.w === 'owner' ? 'any' : 'owner';
+        this.who(this.whoN);
+        return;
+      }
       if (b.dataset.go) {
-        s.n = m.querySelector('#nm').value.trim() || 'Bezejmennej';
+        // no name is a name too: the one of his character
+        s.n = m.querySelector('#nm').value.trim() || (m.dataset.r === 'dog' ? DOGS[s.d] : OWNERS[s.o]).name.slice(0, 14);
         if (b.dataset.go === 'party' && !o.room) {
           this.partyP(o);
           return;

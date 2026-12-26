@@ -44,7 +44,7 @@ const yq = new T.Quaternion(),
 const total = q => Object.values(q || {}).reduce((a, b) => a + b, 0);
 const M = {
   id: 'naklad',
-  order: 40,
+  order: 38,
   H,
   // ---------- set up ----------
   init(g) {
@@ -78,6 +78,11 @@ const M = {
       (d.owe ||= {})[key] = (d.owe[key] || 0) + n;
       g.save();
     };
+    g.ui.dluh = n => M.hud(g, n);
+  },
+  // wrapped after every other module has put in its own version, otherwise theirs would replace mine
+  late(g) {
+    M.inn = 1;
     // a harnessed dog pulls the thing, not his friend
     const ls = g.leashStep,
       dl = g.drawLeash,
@@ -126,7 +131,6 @@ const M = {
       d.n = (d.n || 0) + 1;
       return fo.call(this, e, o);
     };
-    g.ui.dluh = n => M.hud(g, n);
   },
   // both hands on the thing: above the head, in front of the chest, or up in the air when riding
   hands(e) {
@@ -184,6 +188,8 @@ const M = {
     const d = g.md('naklad');
     return Math.max(0, GOAL + total(d.owe) - Math.min(PART, total(d.pay)) - Math.min(3, (g.team0.tags || []).length) * PART);
   },
+  // how much of Milan's quarter is paid, 0..1. The chair at Šéf's table hangs by it
+  quarter: g => clamp(total(g.md('naklad').pay) / PART),
   paid(g, n) {
     const d = g.md('naklad');
     (d.pay ||= {})[key] = (d.pay[key] || 0) + Math.round(n);
@@ -239,7 +245,7 @@ const M = {
     const n = g.npcBy(q.i);
     if (!n) return;
     n.ov = null;
-    if (n.a) n.a.act = null;
+    if (n.a) n.a.sit = 0;
     n.pos.x = o.wx(o.D.size[0] / 2 + 0.6, (q.s - 1) * 0.5);
     n.pos.z = o.wz(o.D.size[0] / 2 + 0.6, (q.s - 1) * 0.5);
     if (n.type === 'dedek') {
@@ -261,7 +267,7 @@ const M = {
       n.down = 0;
       if (g.simHost() && !n.ov) n.ov = () => true;
       if (n.a) {
-        if (!n.a.act || !['sit', 'sit2', 'drink'].includes(n.a.act.name)) n.a.play(n.def.sex === 'f' ? 'sit2' : 'sit', { loop: 1, full: 1 });
+        n.a.sit = 1;
         n.a.setMode('stand');
         n.a.yaw = n.yaw;
         n.a.v = 0;
@@ -309,9 +315,9 @@ const M = {
     g.parts.burst(V3(p.x, p.y + 0.3, p.z), 26, [0.36, 0.24, 0.13], { v: 3.4, up: 6, s: 0.09 });
     fx('start', { x: p.x, z: p.z });
     g.shake(0.4, e);
-    g.trip_(e);
+    if (!t.hv) g.trip_(e);
     const w = e.team.owner;
-    if (w.mine && w.dist(e) < 6 && !(w.down > 0)) g.fall(w, 1.5, -Math.sin(e.yaw) * 3, -Math.cos(e.yaw) * 3);
+    if (!t.hv && w.mine && w.dist(e) < 6 && !(w.down > 0)) g.fall(w, 1.5, -Math.sin(e.yaw) * 3, -Math.cos(e.yaw) * 3);
     g.prog(e.team, 'nalez');
     g.emit('vykopano', { e, o });
     g.save();
@@ -404,6 +410,7 @@ const M = {
     g.pubN = null;
   },
   step(g, dt) {
+    if (!M.inn) M.late(g);
     if (!g.pubN) M.place(g);
     for (const o of g.hauls) {
       o.hold.length = o.ride.length = 0;
@@ -505,7 +512,7 @@ const M = {
     const o = H.find(g, e.x.hl);
     if (o) {
       const up = e.x.hc;
-      return { i: '✋', n: up ? 'HODIT' : 'PUSTIT', pri: 6, dn: () => H.drop(g, e, 1), up() {} };
+      return { i: '✋', n: up ? 'HODIT' : 'PUSTIT', pri: 8, dn: () => H.drop(g, e, 1), up() {} };
     }
     const q = H.near(g, e, e.kind === 'dog' ? 1.05 : 0.95);
     if (!q) return null;
@@ -513,7 +520,7 @@ const M = {
     return {
       i: e.kind === 'dog' ? '🦷' : '✊',
       n: lift ? 'ZVEDNOUT' : e.kind === 'dog' ? 'ZAPŘÁHNOUT' : 'TLAČIT',
-      pri: 5,
+      pri: 5.5,
       dn: () => {
         if (H.find(g, q.id)) H.grab(g, e, q);
       },

@@ -57,11 +57,11 @@ export class Vaclav {
     }
   }
   // take it only when it can still make tonight's board
-  chce(k, s, e) {
+  chce(k, s, e, vzdy) {
     const g = this.g;
-    if (g.ceny.jenHod && k !== 'hod') return false;
-    if (g.vecer || g.paused || g.mode || this.busy || g.time - this.last < (s >= 60 ? 2.5 : 6)) return false;
-    if (g.ceny.jenHod) return true; // whether it is worth a picture was decided from the flight
+    if (g.vecer || g.paused || g.mode || this.busy) return false;
+    if (vzdy) return true;
+    if (g.time - this.last < (s >= 60 ? 4 : 20)) return false;
     const same = this.l.find(p => p.k === k && p.e === e);
     if (same) return s > same.s + 4;
     return this.l.length < MAX || s > Math.min(...this.l.map(p => p.s));
@@ -70,7 +70,7 @@ export class Vaclav {
   foto(k, e, o = {}) {
     const s = o.s ?? 40,
       g = this.g;
-    if (!e || !e.a || !this.chce(k, s, e)) return null;
+    if (!e || !e.a || !this.chce(k, s, e, o.vzdy)) return null;
     this.last = g.time;
     const b = o.b || (e.team && (e === e.team.dog ? e.team.owner : e.team.dog)) || null,
       p = { id: Math.random().toString(36).slice(2, 9), k, s, e, b, v: o.v, own: o.t, tid: e.team && e.team.id, i: (this.n[k] = (this.n[k] || 0) + 1) - 1, u: null };
@@ -130,7 +130,7 @@ export class Vaclav {
     const f = Math.sin(L.t * 26) * 0.9;
     m.r.rotation.z = f;
     m.l.rotation.z = -f;
-    if (low && L.p.u && !g.ceny.jenHod)
+    if (low && L.p.u && !L.p.rek && L.p !== this.w.get(L.e)?.f)
       for (const e of g.ents)
         if (e.mine && e.kind === 'dog' && e.air > 0.12 && !e.thr && hyp(e.pos.x - L.x, e.pos.z - L.z) < 1.15) {
           this.zuby(e, L);
@@ -172,32 +172,7 @@ export class Vaclav {
       t = e.team;
     let w = this.w.get(e);
     if (!w) this.w.set(e, (w = {}));
-    if (g.ceny.jenHod) this.hod(e, w);
-    // flying after a throw: picture at the top, metres at the landing, a better one when a tree comes
-    else if (e.thr) {
-      const T_ = e.thr;
-      if (w.T !== T_) {
-        w.T = T_;
-        w.f = null;
-        w.d = 0;
-      }
-      w.d = hyp(e.pos.x - T_.x, e.pos.z - T_.z);
-      if (!w.f && w.d > 2.5 && e.air > 1.3 && e.vy < 1.2) w.f = this.foto('hod', e, { s: 34 + Math.min(40, hyp(e.vx, e.vz) * 1.4), v: w.d });
-      if (T_.wall && !w.wall) {
-        w.wall = 1;
-        this.last = -99;
-        this.foto('strom', e, { s: 72 });
-      }
-    } else if (w.T) {
-      if (w.f && w.f.k === 'hod') {
-        w.f.v = Math.max(5, w.d);
-        w.f.s = 26 + Math.min(50, w.d * 1.1);
-        this.popis(w.f);
-      }
-      g.record('hod', w.d, e, { p: g.vitrK > 1.5 ? 'vítr' : undefined });
-      w.T = w.f = null;
-      w.wall = 0;
-    }
+    this.hod(e, w);
     // on the belly behind the dog
     if (e.a.mode === 'drag') {
       w.b = (w.b || 0) + hyp(e.vx, e.vz) * dt;
@@ -237,8 +212,8 @@ export class Vaclav {
     if (w.pd > 0 && (w.pd -= dt) <= 0) this.foto('pad', e, { s: 24 });
     w.dn = dn;
   }
-  // Only the longest throw of the crew hangs on the board. Halfway through the flight Václav already knows
-  // whether it can be a record: his click in the air is the first sign, the metres come at the landing.
+  // Halfway through the flight Václav already knows whether it can be the longest throw of the crew. Then he always takes it,
+  // his click in the air is the first sign and the metres come at the landing. Ordinary throws only when the evening needs them.
   hod(e, w) {
     const g = this.g,
       T_ = e.thr;
@@ -246,30 +221,38 @@ export class Vaclav {
       if (w.T !== T_) {
         w.T = T_;
         w.f = null;
+        w.z = 0;
       }
       w.d = hyp(e.pos.x - T_.x, e.pos.z - T_.z);
       w.wall = T_.wall;
-      if (w.f || w.d < 2.5 || e.vy > 1.2 || e.air < 0.8) return;
+      if (w.z || w.d < 2.5 || e.vy > 1.2 || e.air < 0.8) return;
       const best = (g.md('ceny').rek || {}).hod,
         left = (e.vy + Math.sqrt(e.vy * e.vy + 22 * e.air)) / 11, // seconds to the ground
         far = w.d + hyp(e.vx, e.vz) * left;
-      if (far >= Math.max(8, best ? best.v * 0.97 : 0)) w.f = this.foto('hod', e, { s: 90 });
+      w.z = 1;
+      w.f = this.foto('hod', e, { s: 26 + Math.min(50, far * 1.1), v: far, vzdy: far >= Math.max(8, best ? best.v * 0.97 : 0) });
     } else if (w.T) {
       w.T = null;
-      const d = +w.d.toFixed(1);
-      if (!g.record('hod', d, e, { p: g.vitrK > 1.5 ? 'vítr' : undefined, ticho: 1 })) return;
-      w.r = { d, own: w.wall ? HODSTROM : HOD, t: g.time + 2 };
+      const d = +w.d.toFixed(1),
+        own = w.wall ? HODSTROM : HOD;
+      if (w.f) {
+        w.f.v = d;
+        w.f.s = w.wall ? 74 : 26 + Math.min(50, d * 1.1);
+        w.f.own = own;
+        this.popis(w.f);
+      }
+      if (g.record('hod', d, e, { p: g.vitrK > 1.5 ? 'vítr' : undefined, ticho: 1 })) w.r = { d, own, t: g.time + 2 };
     }
     const r = w.r;
     if (!r) return;
     // nobody expected this one, or the camera was still busy: at least the landing
-    if (!w.f) this.last = -99;
-    const q = w.f || this.foto('hod', e, { s: 90 });
+    const q = w.f || this.foto('hod', e, { s: 60, v: r.d, vzdy: 1 });
     if (!q && g.time < r.t) return;
     w.r = null;
     if (!q) return;
     q.v = r.d;
     q.own = r.own;
+    q.rek = 1; // this one cannot be bitten through
     this.popis(q);
     q.hotovo.then(() => q.u && g.ceny.vecer.rekord(q));
   }

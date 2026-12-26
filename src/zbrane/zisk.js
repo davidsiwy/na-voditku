@@ -373,7 +373,8 @@ export function zisk(g, Z) {
     // a new party or a new pair: what the crew owns is ready to be carried
     const t = g.team0;
     if (t.owner.mine && every('zbeq', 2) && !t.guns.$a) {
-      const l = Object.keys(own(g)).filter(k => WEAPONS[k]);
+      // one that was lost at the roulette lies at the bookmaker's (kasino/veci.js)
+      const l = Object.keys(own(g)).filter(k => WEAPONS[k] && !(t.own && t.own['@gun:' + k]));
       if (l.length) {
         t.guns.$a = l[0];
         if (l[1]) t.guns.$b = l[1];
@@ -394,6 +395,7 @@ export function zisk(g, Z) {
     if (!own(g).kapr && K.m) return { id: 'kapr', x: K.x, z: K.z };
     const h = Z.holes[HOLE];
     if (!own(g).hak && h) return { id: 'hak', x: h.x, z: h.z };
+    if (!own(g).rohlik && Z.pytel.m) return { id: 'rohlik', x: Z.pytel.x, z: Z.pytel.z };
     return null;
   };
 }

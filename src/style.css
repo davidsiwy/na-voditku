@@ -114,3 +114,5 @@ html.dlg #bts,html.dlg .stick,html.dlg #st,html.dlg #mis,html.dlg #wp,html.dlg #
 #okno b{font-size:clamp(30px,9vh,64px);font-variant-numeric:tabular-nums;opacity:.55}
 #okno p{margin:0;font-size:clamp(17px,5vh,30px)}
 #st .prom{background:#24150dd9;color:#ffd23e;border-radius:9px;padding:2px 9px;width:max-content;height:auto;font-size:15px;line-height:1.35;text-shadow:none}
+/* title page of a party: one character, one big button */
+.jen1[data-r=dog] [data-w=o],.jen1[data-r=owner] [data-w=d]{display:none}.jen1 .row{grid-template-columns:1fr}.jen1 #pick{width:min(480px,calc(100vw - 20px - var(--sal) - var(--sar)))}#menu .cta.jen{grid-template-columns:1fr;margin-top:10px}#menu .cta.jen button+button{background:none;box-shadow:none;color:var(--c);font-size:14px;padding:5px;-webkit-text-stroke:5px var(--k);paint-order:stroke fill}#who{margin-top:4px}

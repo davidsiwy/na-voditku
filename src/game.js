@@ -288,6 +288,7 @@ export class Game {
   }
   // ---------- owner ----------
   moveOwner(e, dt) {
+    if (e.rag || e.a.frz > 0) return; // telo moves him now
     e.stl = e.in.m > 0.05 || e.down > 0 ? 0 : (e.stl || 0) + dt;
     if (e.team.cart && e.down <= 0) return this.cartStep(e, dt);
     const t = e.team,
@@ -374,7 +375,7 @@ export class Game {
     } else if (d > h.r * 1.6) e.inH = 0;
   }
   // ---------- dog: the silly running ----------
-  launch(e) {
+  dash(e) {
     const k = clamp(e.spT / 0.55),
       t = e.team;
     e.run = 2;
@@ -415,6 +416,7 @@ export class Game {
   trip_(e) {
     e.combo = 0;
     e.run = 0;
+    if (this.launch?.(e, e.vx * 0.85, 1.6 + e.v * 0.28, e.vz * 0.85)) return;
     const d = 1.15 + (e.fat || 0) * 0.5;
     e.down = d;
     e.a.tumD = d;
@@ -426,6 +428,7 @@ export class Game {
     this.stars(e);
   }
   moveDog(e, dt) {
+    if (e.rag || e.a.frz > 0) return; // telo moves him now
     if (e.team.sp || e.thr) return this.airDog(e, dt);
     const t = e.team,
       I = e.in,
@@ -455,7 +458,7 @@ export class Game {
           e.sf = 0;
           if (e.rocket > 0) {
             e.spT = 0.55;
-            this.launch(e);
+            this.dash(e);
           }
         } else if (e.run === 1) {
           e.spT += dt;
@@ -466,10 +469,10 @@ export class Game {
             fx('bongo', { p: 0.9 + e.spT * 0.9, vol: 0.55, x: e.pos.x, z: e.pos.z });
             this.parts.dust(e.pos.x - Math.sin(e.yaw) * 0.5, e.pos.z - Math.cos(e.yaw) * 0.5, 3, this.dirt(e.pos), 1.2);
           }
-          if (e.spT > 0.62) this.launch(e);
+          if (e.spT > 0.62) this.dash(e);
         }
       } else if (e.run === 1) {
-        if (e.spT > 0.16 && I.m > 0.1) this.launch(e);
+        if (e.spT > 0.16 && I.m > 0.1) this.dash(e);
         else {
           e.run = 0;
           a.spin = 0;
@@ -580,12 +583,14 @@ export class Game {
     e.vz += vz;
     e.run = 0;
     e.a.spin = 0;
+    if (e.kind === 'owner') e.team.beer = Math.max(0, e.team.beer - 0.15);
+    const s = hyp(e.vx, e.vz);
+    if (this.launch?.(e, e.vx, 0.8 + s * 0.35, e.vz, { hold: d * 0.45 })) return;
     if (e.kind === 'owner') {
       e.a.fallT = d + 0.4;
       e.a.fallBack = Math.random() < 0.4;
       e.a.setMode('stand');
       e.a.setMode('fall');
-      e.team.beer = Math.max(0, e.team.beer - 0.15);
     } else {
       e.a.tumD = d;
       e.a.tumble = d;
@@ -613,11 +618,17 @@ export class Game {
     }
     if (e.team) for (const o of this.ents) if (o !== e && o.team !== e.team && o.mine && o.down <= 0 && o.dist(e) < 0.7) this.fall(o, 1.3, e.vx * 0.6, e.vz * 0.6);
   }
-  knock(n, vx, vz, by) {
+  knock(n, vx, vz, by, vy) {
     if (n.down > 0) return;
-    n.fall(2 + Math.random(), vx, vz);
+    // who is hit low, by a dog, goes over him backwards; anything else tips him forward
+    const s = hyp(vx, vz),
+      low = by && by.kind === 'dog' && by.air < 0.5;
+    if (!this.launch?.(n, vx, vy || 1.1 + Math.min(s, 11) * 0.42, vz, { by, spin: low ? -1.5 - s * 0.5 : undefined })) {
+      n.fall(2 + Math.random(), vx, vz);
+      this.send({ k: 'x', t: 'fall', i: n.i, vx, vz });
+    }
+    if (n.team) return; // hitting a friend is free, but nobody pays for it
     this.emit('knock', { n, by });
-    this.send({ k: 'x', t: 'fall', i: n.i, vx, vz });
     if (n.type === 'statue') n.st = 'run';
     if (by && by.team === this.team0) {
       this.hits++;
@@ -802,6 +813,7 @@ export class Game {
     a.pos.copy(e.pos);
     a.yaw = e.yaw;
     a.air = e.air / (a.big || 1); // the whole model is scaled around the ground
+    a.x = e.x; // held poses travel in the shared flags
     if (e.kind === 'owner') {
       const c = (t.cart || e.x.se) && e.down <= 0;
       a.sit = damp(a.sit || 0, c ? 1 : 0, 9, dt);
@@ -973,12 +985,13 @@ export class Game {
       }
     }
     c.dd = damp(c.dd || d, d, d < (c.dd || d) ? 18 : 3, dt);
-    g.position.copy(c.t).addScaledVector(v, c.dd);
+    g.position.copy(c.t).addScaledVector(v, c.dd * (c.jz || 1));
     const gy = this.W.height(g.position.x, g.position.z) + 0.32;
     if (g.position.y < gy) g.position.y = gy;
-    c.sh = Math.max(0, c.sh - dt * 0.8);
+    c.sh = Math.max(0, c.sh - dt * 2);
+    this.camJuice && this.camJuice(dt, g);
     if (c.sh > 0) {
-      const k = c.sh * c.sh * 0.5;
+      const k = Math.min(0.08, c.sh * c.sh * 0.32); // never more than 8 cm and a quarter of a second
       g.position.x += Math.sin(this.time * 61) * k;
       g.position.y += Math.sin(this.time * 53) * k;
       g.position.z += Math.cos(this.time * 57) * k;
@@ -1079,6 +1092,7 @@ export class Game {
       }
   }
   petStep(n, dt) {
+    if (n.rag) return;
     const m = n.master,
       s = Math.sin(m.yaw),
       c = Math.cos(m.yaw),

@@ -46,6 +46,12 @@ export const VOICES = {
   zdenek: { size: 0.96, pitch: 0.92, speed: 0.92, wild: 0.4, chain: ['aecho=0.9:0.8:7|13:0.5|0.35', 'highpass=f=250'], kin: 'm', r: 0.95, who: /zdenek|statue|socha/ },
   fanda: { size: 1.01, pitch: 1.14, speed: 1.28, wild: 1, chain: ['highpass=f=520', 'lowpass=f=3600', 'asoftclip=type=tanh:threshold=0.4'], kin: 'm', r: 1.08, radio: 1, who: /fanda|\bbook/ },
   beda: { size: 0.9, pitch: 0.9, speed: 1.02, wild: 0.8, kin: 'm', r: 0.92, who: /\bbeda|^grill$/ },
+  blanka: { size: 1.06, pitch: 1.14, speed: 0.9, wild: 0.5, chain: ['asoftclip=type=tanh:threshold=0.5', 'highpass=f=120'], kin: 'f', r: 0.86, who: /blanka/ },
+  noha: { size: 0.92, pitch: 0.92, speed: 0.74, wild: 0.35, kin: 'm', r: 0.9, who: /_noha$|pan noha/ },
+  // what lives under the lawn
+  trpaslik: { size: 1.3, pitch: 1.75, speed: 1.05, wild: 0.9, chain: ['asoftclip=type=tanh:threshold=0.5', 'highpass=f=200'], kin: 'm', r: 1.35, who: /trpaslik/ },
+  kapr: { size: 0.82, pitch: 0.74, speed: 0.76, uneven: 1.1, wave: [5, 0.06], chain: ['tremolo=f=9:d=0.5', 'lowpass=f=3200'], kin: 'm', r: 0.78, who: /\bkapr/ },
+  sud: { size: 0.78, pitch: 0.56, speed: 0.82, chain: ['aecho=0.9:0.85:11|19:0.55|0.4', 'lowpass=f=3400'], kin: 'm', r: 0.74, who: /^sud$/ },
   // later on
   milan: { size: 0.89, pitch: 0.78, speed: 0.92, wild: 0.5, kin: 'm', r: 0.85, who: /milan|hospodsk/ },
   strejda: { size: 0.8, pitch: 0.58, speed: 0.72, wild: 0.3, uneven: 0.5, kin: 'm', r: 0.74, who: /strejda/ },
@@ -69,7 +75,7 @@ export function voiceOf(e) {
   if (e._hl) return e._hl;
   const d = e.def || {};
   // a trade beats a name only where one type has several people (junkies, stalls)
-  let v = byName(d.id, d.name, e.shop, e.o && e.o.shop, e.type);
+  let v = byName(d.id, d.name, e.o && e.o.key, e.shop, e.o && e.o.shop, e.type);
   let r = 1;
   if (!v || v === 'm' || v === 'f') {
     v = d.sex === 'f' ? 'f' : 'm';

@@ -81,7 +81,7 @@ export const partyUi = {
       } else {
         const r = a === 'go' ? b.dataset.v : norm(p.querySelector('#kod').value);
         if (!r) return this.toast('Napiš kód');
-        location.href = location.pathname + '?room=' + encodeURIComponent(r) + (o.mq || '');
+        o.onJoin(r, document.querySelector('#nm')?.value.trim());
       }
     });
   },
@@ -353,12 +353,27 @@ export const partyUi = {
       } else this.toast('Zvuk vypnutej');
     }, 260);
   },
-  // under the name on the title page of a party: who is in the park right now
+  // title page of a party: who is in the park and which half of a pair is free. The newcomer sees only the character he is going to be
   who(n) {
-    const el = this.mn && this.mn.querySelector('#who');
+    const m = this.mn,
+      el = m && m.querySelector('#who');
     if (!el || !n) return;
-    const l = [...n.peers.values()].filter(p => p.me.set && n.awake(p)).map(p => esc(p.me.n));
-    el.innerHTML = l.length ? 'V parku ' + (l.length > 1 ? 'jsou ' : 'je ') + l.join(', ').replace(/, ([^,]*)$/, ' a $1') : '';
+    this.whoN = n;
+    const P = [...n.peers.values()].filter(p => p.me.set),
+      up = P.filter(p => n.awake(p)),
+      l = up.map(p => esc(p.me.n)),
+      mine = P.find(p => p.me.mt === n.id || p.me.mate === n.id),
+      q = mine || up.filter(p => !p.me.mate && !p.me.mt).sort((a, b) => a.t - b.t)[0],
+      own = !mine && this.sel.w === 'owner',
+      r = q && !own && q.me.r !== 'dog' ? 'dog' : 'owner',
+      e = l.length > 1 ? 'V parku jsou ' + l.join(', ').replace(/, ([^,]*)$/, ' a $1') : l.length ? 'V parku je ' + l[0] : n.online ? 'V parku zatím nikdo není' : 'Hledám ostatní…';
+    el.textContent = '';
+    el.innerHTML = e + (q && !own && !mine ? `. ${esc(q.me.n)} nemá ${r === 'dog' ? 'psa' : 'páníčka'}` : '');
+    m.dataset.r = r;
+    m.classList.add('jen1');
+    const b = m.querySelector('[data-own]');
+    b.classList.toggle('hide', !q || !!mine);
+    b.textContent = own ? 'PŘIDAT SE K: ' + q?.me.n : 'VLASTNÍ DVOJICE';
   },
   sndIcon() {
     const b = this.sb;

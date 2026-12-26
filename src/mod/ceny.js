@@ -6,11 +6,9 @@ import { record, prebito, mergeRek, jmeno } from '../ceny/rekordy.js';
 import { REKORDY, T as TX } from '../ceny/texty.js';
 import { karta, poslat } from '../ceny/sdilet.js';
 import { fx } from '../audio.js';
-// Last orders (the evening show in vecer.js) are the next slice. Until then only the longest throw is photographed.
-const VECER = false;
 const DEN = 14 * 60; // own clock until the day of `svet` is here
 const CSS = `
-html.ceny #map,html.ceny #mon,html.ceny #why,html.ceny #mis,html.ceny #top,html.ceny #st,html.ceny #nose,html.ceny #cds,html.ceny .b_leash,html.ceny .b_need,html.ceny .b_gun,html.ceny .b_rocket,html.ceny .bub,html.ceny .pop,html.ceny #toast,html.ceny .way{display:none!important}
+html.ceny #map,html.ceny #mon,html.ceny #why,html.ceny #mis,html.ceny #top,html.ceny #st,html.ceny #nose,html.ceny #cds,html.ceny .b_leash,html.ceny .b_need,html.ceny .b_gun,html.ceny .b_rocket,html.ceny:not(.cenyf) .bub,html.ceny #wp,html.ceny .pop,html.ceny #toast,html.ceny .way{display:none!important}
 .krida{position:absolute;left:50%;top:calc(14px + var(--sat));z-index:6;transform:translateX(-50%);background:#1f2a26;color:#f4f0e2;border:4px solid #6b4326;padding:7px 18px 5px;font-size:17px;font-weight:800;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis;animation:dn .4s var(--sp),kr0 .4s 2.8s forwards}
 @keyframes kr0{to{opacity:0}}
 .port .krida{top:calc(196px + var(--sat))}
@@ -24,7 +22,7 @@ html.ceny #map,html.ceny #mon,html.ceny #why,html.ceny #mis,html.ceny #top,html.
 const panel = g => {
   const C = g.ceny,
     l = C.vecer.drive().slice().reverse(),
-    can = VECER && !C.vecer.S && g.time - (C.vecer.lastEnd ?? -999) > 60;
+    can = !C.vecer.S && g.time - (C.vecer.lastEnd ?? -999) > 60;
   const p = g.ui.panel(TX.deska, l.length ? '<div class=stz></div>' : `<p class=nt>${TX.prazdno}</p>`, can ? [TX.zvon, () => (g.ui.close(), C.vecer.zvon())] : null);
   const q = p.querySelector('.stz');
   for (const w of l) {
@@ -36,7 +34,7 @@ const panel = g => {
     q.append(b);
     let f = null;
     const im = new Image();
-    im.onload = () => karta(g, { ...w, img: im, win: VECER || w === l[0] ? 1 : 0 }).then(r => (f = r));
+    im.onload = () => karta(g, { ...w, img: im, win: !w.v || w === l[0] ? 1 : 0 }).then(r => (f = r));
     im.src = w.u;
     b.onclick = () => {
       fx('klik');
@@ -51,12 +49,12 @@ const postav = g => {
 };
 export default {
   id: 'ceny',
-  order: 60,
+  order: 5, // during the show the robot belongs to the board, nobody else moves him
   init(g) {
     const st = document.createElement('style');
     st.textContent = CSS;
     document.head.append(st);
-    const C = (g.ceny = { jmeno, schovej: [], jenHod: !VECER });
+    const C = (g.ceny = { jmeno, schovej: [] });
     C.vaclav = new Vaclav(g);
     C.vecer = new Vecer(g);
     postav(g);
@@ -77,7 +75,7 @@ export default {
   },
   host(g, dt) {
     // main alone has no day yet
-    if (!VECER || g.day !== undefined || g.paused || !g.ceny.deska) return;
+    if (g.day !== undefined || g.paused || !g.ceny.deska) return;
     this.t += dt;
     if (this.t > DEN && !g.busy()) {
       this.t = 0;
@@ -116,6 +114,9 @@ export default {
       const t = g.teams.find(q => q.id === o.t);
       t && g.ceny.vecer.hlas(o.dog ? t.dog : t.owner, o.i, 1);
     },
+    pryc(g, o, who) {
+      if (who === g.team0) g.ceny.vecer.odejdi();
+    },
     vit(g, o) {
       g.ceny.vecer.vitez(o.i | 0);
     },
@@ -141,6 +142,9 @@ export default {
     },
     bark(o, g) {
       if (o.e.team === g.team0 && o.e.mine) g.ceny.vecer.hlas(o.e);
+    },
+    hurt(o, g) {
+      if ((o.n && o.n.team === g.team0) || (o.by && o.by.team === g.team0)) g.ceny.vecer.rana = g.time;
     },
     knock(o, g) {
       g.ceny.vaclav.srazil(o.n, o.by);
@@ -170,7 +174,7 @@ export default {
     // whoever comes later finds the last complaints on the board
     if (!g.net) return;
     const V = g.ceny.vecer;
-    for (const q of VECER ? V.drive() : V.drive().slice(-1)) V.posli({ ...q, u: undefined, win: 1, rek: 1, old: 1 }, q.u);
+    for (const q of V.drive().slice(-3)) V.posli({ ...q, u: undefined, win: 1, rek: 1, old: 1 }, q.u);
   },
   merge(a, b) {
     a.rek = mergeRek(a.rek, b.rek);

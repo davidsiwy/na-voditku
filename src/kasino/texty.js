@@ -5,8 +5,9 @@ export const KASTXT = {
   cr: ['Červená.'],
   cb: ['Černá.'],
   cz: ['Zelená.'],
-  papir: ['Toaletní papír. Je třívrstvej.'],
+  vodi: ['Klasiku vám nechám.'],
   kop: ['Kulička nekope.'],
   ban: ['Dneska ne. Kulička kopala.'],
+  zbran: { kapr: 'kapr', hak: 'hák', _: 'zbraň' },
   zpatky: ['Fanda vrátil: '],
 };

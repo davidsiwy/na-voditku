@@ -20,6 +20,7 @@ export const FOODS = {
   sampus: { f: 'gl', s: 6, i: '🍾', d: 0.5, a: 0.25 },
   jitrnice: { f: '', s: 9, i: '🌭', n: 2 },
   zeli: { f: 's', s: 8, i: '🥬' },
+  koule: { f: 'h', s: 12, i: '🎱' }, // billiard ball
   kvasnice: { f: 'x', s: 8, i: '🧊' },
 };
 // old names from saves and from the older code
@@ -31,8 +32,9 @@ const ORDER = 'xhfblmsavg';
 // (and their food belongs on a counter below): l runny, b rubber, m peas, a alive, g gold, x giant, v nice smell
 const OPEN = 'fhs';
 export const prop = k => [...(FOODS[k] || FOODS.parek).f].filter(q => OPEN.includes(q)).join('');
-// Second slice: trees as territory. Until then coop.js TERR rules and stromy.js sleeps
-export const TREES_ON = false;
+// Trees are territory: ten ribbons per alpha, six of them taken = his guests are gone (PRIBEH.md)
+export const TREES_ON = true;
+export const CALLS = 6;
 export const mix = (...l) => [...new Set(l.join(''))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('');
 
 // picture on the button of the dog and on the throw button: he knows what is coming
@@ -117,6 +119,8 @@ export const TXT = {
   ruce: ['Pivo! Pivo mi drž!'],
   poskok: ['S dovolením, jen na malou.', 'Nic osobního, jsem tu v práci.', 'Šéf chce svoje stromy zpátky.', 'Jen to dopíšu a jdu.'],
   poskokJde: ['Řeknu, že tu nikdo nebyl.', 'Dneska už mám padla.', 'Strhne mi to z výplaty.'],
+  hostJde: ['Děkuju, moc poučné.', ['Byl jsem tu od úterý.', 'Byla jsem tu od úterý.'], 'Potlesk vám pošlu poštou.', 'Mně to už stačilo.', ['Já byl jen na záchod.', 'Já byla jen na záchod.'], 'Ve čtvrtým dějství se vrátím.'],
+  kralVola: ['Kůň mi utekl. Zaskočíte.'],
   mince: ['Na ten strom něco přispějem.', 'Aspoň někdo se stará.'],
   plnej: ['Už ne. Praskne mi obojek.', 'Dej to někomu hladovýmu.'],
   drak: ['Pálí to dvakrát.'],

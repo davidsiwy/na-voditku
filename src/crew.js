@@ -12,6 +12,7 @@ const SWAP = 5000,
   FREE = 40000,
   WALK = 30,
   OWNST = ['cop', 'grill', 'kuryr', 'fet', 'statue'];
+const POSE = ['ko', 'mrtvej', 'drz', 'valet', 'lez', 'nes', 'tahni', 'modli', 'zvraci', 'stoj', 'nabidni', 'dazed', 'hold', 'fl', 'vl'];
 const r3 = v => Math.round((v || 0) * 1000) / 1000;
 // everything about a body that its player needs to continue
 const body = e => [e.kind === 'dog' ? 1 : 0, r3(e.pos.x), r3(e.pos.z), r3(e.yaw), r3(e.drunk), r3(e.fat), r3(e.tired), r3(e.pee), r3(e.poo)];
@@ -500,6 +501,7 @@ export const crew = {
     e.in.run = false;
     e.run = 0;
     e.x = { ...e.x, spi: 1 };
+    for (const k of POSE) delete e.x[k]; // what he was just doing ended with him, clothes stay
     e.b = {};
   },
   // hand the body over to its player, with everything it went through meanwhile

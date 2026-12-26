@@ -1,6 +1,6 @@
 // Flying: the hammer throw with the dog, both of you as a bola when you hold too long, and the bungee slingshot.
 import { clamp, wrap, damp } from '../actors.js';
-import { fx, every, say } from '../audio.js';
+import { fx, every } from '../audio.js';
 import { LEASHES } from '../leash.js';
 import { sound } from './sound.js';
 
@@ -83,7 +83,10 @@ export const flying = {
     [dir, k] = this.aimDog(t, dir, k);
     this.setLeash(t, false);
     t.fl = this.time;
-    if (d.ctl === 'net') this.send({ k: 'ev', t: 'hod', dir, p: k });
+    if (d.ctl === 'net') {
+      this.send({ k: 'ev', t: 'hod', dir, p: k });
+      this.predThrow(d, dir, 8 + k * 15, 4.5 + k * 6.8);
+    }
     else this.thrown(d, dir, k);
     fx('start', { x: d.pos.x, z: d.pos.z });
     this.shake(0.2 + k * 0.2, d);
@@ -99,7 +102,7 @@ export const flying = {
     e.v = e.run = e.down = e.pant = 0;
     delete e.x.vl;
     delete e.x.lez;
-    if (e.a.human) say('Áááááááá!', { pitch: 1.5, rate: 0.8, x: e.pos.x, z: e.pos.z, force: 1 });
+    if (e.a.human) this.speak?.(e, 'Áááááááá!', { force: 1 });
     else this.barkAt(e);
     this.emit('hozen', { t: e.team, e, k });
   },

@@ -5,7 +5,8 @@ import { AI } from '../npc.js';
 import { every } from '../audio.js';
 import { TETY, TX, cislo } from '../fetaci/texty.js';
 import { tac, chlebicek } from '../fetaci/veci.js';
-import { pal, dst, hyp, vlajka, zvuk, rekni, dalsi, zmensiBody, damp, V3, sample, fx } from '../fetaci/spol.js';
+import { item } from '../bits.js';
+import { pal, dst, hyp, vlajka, zvuk, rekni, dalsi, zmensiBody, drzi, damp, V3, sample, fx } from '../fetaci/spol.js';
 import jarmila from '../fetaci/jarmila.js';
 import miluska from '../fetaci/miluska.js';
 import olga from '../fetaci/olga.js';
@@ -16,7 +17,7 @@ import { naCtyri } from '../fetaci/modely.js';
 import { hry, pujci, slouciPujcku } from '../fetaci/hrnce.js';
 
 const T_ = { jarmila, miluska, olga, zdena, vlasta, libuse };
-const MAM = ['jarmila', 'miluska', 'zdena']; // aunts they really carry; the others are built, not tuned yet
+const MAM = ['jarmila', 'libuse', 'miluska', 'zdena']; // aunts they really carry; the others are built, not tuned yet
 const DOMA = { x: 110, z: 47 }; // their clearing by the shed
 const LES = 0.3; // W.litter above this is a wood, they never leave it
 const PAUZA = 240; // seconds between two visits
@@ -180,7 +181,8 @@ function lidem(g, n, dt, host) {
   if (!n.a) return;
   if (id) n.teV = 1;
   // Zdena puts a man on all fours, for everybody to see
-  if (id === 'zdena' && !n.quad && !n.zd) {
+  if (host && id === 'libuse' && every('lib' + n.i, 4)) zvuk(g, 'haf', n.pos, { rate: 0.8 });
+  if ((id === 'zdena' || id === 'libuse') && !n.quad && !n.zd) {
     const q = naCtyri(n.def);
     q.pos.copy(n.pos);
     q.yaw = q.lastYaw = n.yaw;
@@ -210,7 +212,7 @@ const P = { st: 'doma', t: 0, kdy: -140, e: null, hafy: 0 };
 const dva = g => {
   const N = P.n;
   if (N && N[0] && N[0].g === g && g.npcs.includes(N[0])) return N;
-  P.kdy = g.time - 140;
+  P.kdy = g.time - PAUZA + 150; // peace at the start
   P.st = 'doma';
   P.e = null;
   return (P.n = g.npcs.filter(n => n.type === 'fet'));
@@ -233,12 +235,13 @@ function parta(g, dt) {
   a.x.ta = P.st === 'nabizi' || P.st === 'jde' ? cislo(P.id) : 0;
   if (!a.x.ta) delete a.x.ta;
   if (P.st !== 'nabizi') delete a.x.oc;
+  if (P.st !== 'jab') delete a.x.jt;
   if (P.st === 'doma') {
-    if (!every('fetst', 0.5) || g.time - P.kdy < 100) return;
+    if (!every('fetst', 0.5) || g.time - P.kdy < PAUZA) return;
     const uz = g.ents.find(e => dst(e, a) < 9 && muze(g, e) && vLese(g, e.pos.x, e.pos.z));
     if (uz) return zacni(g, uz, a, 1);
     // once in a long while they come to see you, but only among trees
-    if (g.time - P.kdy < PAUZA || near < 45) return;
+    if (near < 45) return;
     const e = g.ents.find(q => q.ctl !== 'bot' && muze(g, q) && !pal(q).trip && g.W.litter(q.pos.x, q.pos.z) > 0.36);
     if (!e || !(g.bother?.('fet', 60) ?? true)) return;
     let s = null;
@@ -270,15 +273,40 @@ function parta(g, dt) {
     }
     if (P.e.trip) doOchozu(g);
     else if (P.t > 13 || dst(a, P.e) > 7) {
+      g.emit('fet', { k: 'odmitl', t: P.e.team });
+      // twice refused: now they insist
+      P.odm = (P.odm || 0) + 1;
+      if (P.odm > 1 && !P.e.team.dog.trip && dst(P.e.team.dog, a) < 12) {
+        P.odm = 0;
+        P.d = P.e.team.dog;
+        rekni(g, a, dalsi(TX.chytil));
+        return stav('honi');
+      }
       rekni(g, a, dalsi(TX.odmitl));
       doOchozu(g);
-      g.emit('fet', { k: 'odmitl', t: P.e.team });
+    }
+  } else if (P.st === 'honi') {
+    // Ruda runs after the dog. Six seconds of legs, then he has no breath
+    if (dst(P.d, b) < 1.25 && P.t > 0.9 && chytni(g, P.d, a)) return;
+    if (P.t > 6.5 || !g.ents.includes(P.d)) {
+      rekni(g, a, dalsi(TX.odmitl));
+      zvuk(g, 'kasel', b.pos, { vol: 0.9 });
+      doOchozu(g);
+    }
+  } else if (P.st === 'jab') {
+    const d = P.d;
+    if (!g.ents.includes(d) || dst(d, b) > 4) return pustPsa(g, 0);
+    if (P.t > CAS_JAB) {
+      g.teta(d, P.id);
+      zvuk(g, 'haf', d.pos, { rate: 1.6 });
+      rekni(g, a, dalsi(TX.trefil));
+      doOchozu(g);
     }
   } else if (P.st === 'pivo') {
     if (P.t > 16) doOchozu(g);
   } else if (P.st === 'odchod' || P.st === 'utek') {
     // home when nobody looks
-    if ((near > 32 && P.t > 4) || P.t > 45) {
+    if ((near > 32 && P.t > 4) || P.t > 45 || (P.t > 8 && hyp(a.pos.x - DOMA.x, a.pos.z - DOMA.z) < 4)) {
       [a, b].forEach((n, i) => {
         if (hyp(n.pos.x - DOMA.x, n.pos.z - DOMA.z) > 8) n.pos.set(DOMA.x + i * 1.5, g.W.height(DOMA.x, DOMA.z), DOMA.z - i * 0.8);
       });
@@ -287,6 +315,62 @@ function parta(g, dt) {
   }
 }
 P.vid = {};
+// ---------- compulsory vaccination: Ruda holds the dog by his legs, Pepa comes with the thing ----------
+// Dog kicks (or barks), owner pulls. Alone it is hopeless, together four kicks do it
+const CAS_JAB = 7.5;
+function chytni(g, d, a) {
+  const t = d.team;
+  if (d.down > 0 || d.air > 0.1 || d.trip || d.thr || t.sp || t.cart || g.tug || !vLese(g, d.pos.x, d.pos.z)) return false;
+  P.k = 0;
+  P.jx = a.pos.x;
+  P.jz = a.pos.z;
+  stav('jab', P.e);
+  a.x.jt = t.id;
+  zvuk(g, 'haf', d.pos, { rate: 1.4 });
+  g.emit('fet', { k: 'chytil', t });
+  return true;
+}
+function kopnuti(g) {
+  const o = P.d.team.owner;
+  P.k += drzi(g, o) ? 1 : 0.25;
+  zvuk(g, 'krokT', P.d.pos, { vol: 0.8 });
+  if (P.k >= 4) pustPsa(g, 1);
+}
+// he slips out of Ruda's hands, and Pepa cannot stop any more
+function pustPsa(g, ok) {
+  const [a, b] = dva(g),
+    d = P.d;
+  if (P.st !== 'jab') return;
+  doOchozu(g);
+  delete a.x.jt;
+  if (!ok) return;
+  g.teta(b, P.id);
+  g.tetaFx(d, 'jehla');
+  P.vd = !P.vd;
+  const [kdoRek, i] = P.vd ? [b, 0] : [a, 1];
+  setTimeout(() => rekni(g, kdoRek, TX.vedle[i]), 1100);
+  const o = { k: 'fetaci:volno', tm: d.team.id };
+  volno(g, d.team);
+  g.send(o);
+  g.emit('fet', { k: 'tvrz', t: d.team });
+}
+// on the phones of the pair: the dog shoots out like a cork, the one who pulled sits down
+function volno(g, t) {
+  const o = t.owner,
+    d = t.dog,
+    l = dst(o, d) || 1;
+  if (d.mine) {
+    d.vx = ((o.pos.x - d.pos.x) / l) * 7;
+    d.vz = ((o.pos.z - d.pos.z) / l) * 7;
+    d.vy = 4.2;
+    d.air = 0.05;
+    g.earn(t, 40, 'Rudovi vypadly drobné');
+  }
+  if (o.mine) {
+    const w = drzi(g, o);
+    if (w) g.fall(o, 1, ((o.pos.x - d.pos.x) / l) * 3, ((o.pos.z - d.pos.z) / l) * 3);
+  }
+}
 function zacni(g, e, a, doma) {
   const m = g.md('fetaci');
   m.n = (m.n || 0) + 1;
@@ -323,6 +407,40 @@ AI.fet = (n, dt, g) => {
         n.cool = 12;
         n.a?.play?.('drunkg');
       }
+    }
+    return;
+  }
+  // the cry of a police siren or something else that scared them
+  if (n.st === 'flee') {
+    n.st = 'idle';
+    if (P.st !== 'utek' && P.st !== 'odchod') {
+      P.kdy = g.time;
+      stav('utek', e);
+    }
+  }
+  if (P.st === 'honi') {
+    const d = P.d;
+    if (pepa) jdi(d.pos.x, d.pos.z, 1.6, 2.2);
+    else jdi(d.pos.x - Math.sin(d.yaw) * 0.5, d.pos.z - Math.cos(d.yaw) * 0.5, 4.8, 0.2);
+    return;
+  }
+  if (P.st === 'jab') {
+    const d = P.d,
+      k = Math.min(1, P.t / CAS_JAB);
+    if (pepa) {
+      // slowly, he is looking for his glasses
+      const dx = d.pos.x - P.jx,
+        dz = d.pos.z - P.jz,
+        l = hyp(dx, dz) || 1,
+        s = Math.max(0.7, l * (1 - k * 0.8));
+      n.go(d.pos.x - (dx / l) * s, d.pos.z - (dz / l) * s, 0.9, dt, 0.1);
+      n.face(d.pos.x, d.pos.z, dt);
+    } else {
+      const x = d.pos.x - Math.sin(d.yaw) * 0.95,
+        z = d.pos.z - Math.cos(d.yaw) * 0.95;
+      n.go(x, z, 5, dt, 0.12);
+      if (hyp(x - n.pos.x, z - n.pos.z) < 0.5) n.v = 0;
+      n.face(d.pos.x, d.pos.z, dt, 14);
     }
     return;
   }
@@ -366,6 +484,7 @@ function udelal(g, co, e) {
   const [a, b] = dva(g);
   if (!a) return;
   if (co === 'vzal') return vzal(g);
+  if (P.st === 'jab' && P.d.team === e.team && (co === 'kop' || co === 'haf')) return kopnuti(g);
   if (co === 'ockovan') {
     rekni(g, b, dalsi(TX.ockovan));
     g.emit('fet', { k: 'ockovan', t: e.team });
@@ -392,6 +511,13 @@ function udelal(g, co, e) {
 function vstup(g, e, dt) {
   const s = e.te,
     p = pal(e);
+  if (e.kind === 'dog' && dva(g)[0]?.x.jt === e.team.id) {
+    // Ruda has him by the legs
+    e.in.m = 0;
+    e.in.run = false;
+    e.run = 0;
+    e.v = e.vx = e.vz = 0;
+  }
   if (s) T_[s.id].vstup?.(g, e, s, dt);
   if (p.trip) T_[p.trip.id]?.vstupParta?.(g, e, p, p.trip, dt);
   if (e.zl && e.zl.sed > 0) {
@@ -409,6 +535,19 @@ function tlacitko(g, e) {
   const p = pal(e),
     a = dva(g)[0],
     ow = e.kind === 'owner';
+  if (a && a.x.jt === e.team.id) {
+    if (ow) return { i: '💪', n: 'TÁHNOUT', pri: 9, hold: 1, f: () => (e.dr = g.time) };
+    return {
+      i: '🦵',
+      n: 'KOPNOUT',
+      pri: 9,
+      f() {
+        if (!every('kop' + e.team.id, 0.22)) return;
+        e.a.do('shake', 0.25);
+        vzkaz(g, 'kop', e);
+      },
+    };
+  }
   if (e.trip) {
     const r = T_[e.trip.id].actJa?.(g, e, p);
     if (r) return r;
@@ -536,7 +675,24 @@ function robot(g, e, dt) {
   const p = pal(e),
     tr = p.trip,
     I = p.in,
-    my = e.trip;
+    my = e.trip,
+    jab = dva(g)[0]?.x.jt === e.team.id;
+  if (jab && p.ctl !== 'bot') {
+    // his half: he pulls a second later, or kicks a bit slowly
+    e.in.m = 0;
+    e.b.jt = (e.b.jt || 0) + dt;
+    if (e.kind === 'owner') vlajka(e, 'dr', e.b.jt > 1 ? 1 : 0);
+    else if (e.b.jt > 1.1) {
+      e.b.jt = 0.15;
+      e.a.do('shake', 0.25);
+      vzkaz(g, 'kop', e);
+    }
+    return true;
+  }
+  if (e.b.jt) {
+    e.b.jt = 0;
+    vlajka(e, 'dr', 0);
+  }
   // hanging in the air or sitting in a glass he does not dig
   if (my && (my.id === 'jarmila' ? my.ph > 1 : e.x.bi === 2 || p.x.ve)) {
     e.in.m = 0;
@@ -598,7 +754,11 @@ export default {
       vstup(g, e, dt);
       moveDog.call(g, e, dt);
     };
-    g.jump = e => potom(e, () => jump.call(g, e), 1);
+    g.jump = e => {
+      // out of the glass
+      if (e && e.kind === 'dog' && pal(e).x.ve) return void vlajka(e, 'ven', 1);
+      potom(e, () => jump.call(g, e), 1);
+    };
     g.bark = e => potom(e, () => bark.call(g, e));
     g.cink = t => potom(t.owner, () => cink.call(g, t));
     g.camera = dt => {
@@ -667,6 +827,7 @@ export default {
         ukaz(g, e, dt);
       }
     for (const n of g.npcs) if (n.x.te || n.teV || n.teT > 0) lidem(g, n, dt, host);
+    this.jab(g);
     // the tray in Pepa's hand
     const a = dva(g)[0],
       k = a && a.a && a.down <= 0 ? a.x.ta || 0 : 0;
@@ -684,6 +845,27 @@ export default {
       this.tm.visible = a.a.mesh.visible;
     }
   },
+  // everybody sees: legs running on the spot, a man crouching behind him, and a big needle
+  jab(g) {
+    const [a, b] = dva(g),
+      t = a && a.x.jt && g.teams.find(q => q.id === a.x.jt),
+      on = !!(t && a.a);
+    if (on) {
+      if (!this.je) this.je = item('jehla', g.scene);
+      const h = a.a.hand('R', (this.jh ||= V3()));
+      this.je.position.copy(h);
+      this.je.rotation.set(1.2, a.yaw, 0, 'YXZ');
+      this.je.scale.setScalar(2.4);
+      t.dog.a.spin = 1;
+      if (b.a && !b.a.act) b.a.play('crouch', { dur: 1.6, full: 1 });
+      if (every('jabp', 0.12)) g.parts.dust(t.dog.pos.x, t.dog.pos.z, 2, g.dirt(t.dog.pos), 1);
+      this.js = t.dog;
+    } else if (this.js) {
+      this.js.a.spin = 0;
+      this.js = null;
+    }
+    if (this.je) this.je.visible = on;
+  },
   act: tlacitko,
   bot: robot,
   msg: {
@@ -695,6 +877,10 @@ export default {
       }
       const e = komu(g, o);
       if (e && e.mine) start(g, e, o.id);
+    },
+    volno(g, o) {
+      const t = g.teams.find(q => q.id === o.tm);
+      t && volno(g, t);
     },
     nic(g, o) {
       const e = komu(g, o);
@@ -764,7 +950,15 @@ export default {
       if (n.type !== 'fet' || !g.simHost()) return;
       if (by) g.prog(by.team, 'fetrun');
       setTimeout(() => rekni(g, n, dalsi(TX.spadl)), 1900);
+      if (P.st === 'jab') return pustPsa(g, 1);
+      if (n.x.ta) g.parts.burst({ x: n.pos.x, y: n.pos.y + 1, z: n.pos.z }, 16, [0.95, 0.85, 0.6], { v: 3, up: 3, s: 0.045 });
       if (P.st !== 'doma') doOchozu(g);
+    },
+    tied({ n }, g) {
+      if (!n || n.type !== 'fet' || !g.simHost()) return;
+      rekni(g, n, dalsi(TX.svazani));
+      if (P.st === 'jab') pustPsa(g, 1);
+      else if (P.st !== 'doma') doOchozu(g);
     },
   },
 };

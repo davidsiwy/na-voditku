@@ -6,18 +6,22 @@ import { clamp } from '../actors.js';
 import { TX, DUVOD } from './texty.js';
 import { near as nearBush } from './kere.js';
 import { zvuk } from './zvuky.js';
+import * as KL from './klec.js';
+import * as CP from './cepice.js';
 import { KDO_REK, hasScent, smell, water, roleRek, towed } from './rek.js';
 const hyp = Math.hypot,
   pick = a => a[Math.floor(Math.random() * a.length)],
   AWAY = [-352, 232];
 // who comes with which kobliha; the later ones are added by the next files through g.pol.kdo
+// ids 1951 to 1959 are ours, the cleaners have 1901 and 1902
 export const KDO = [
-  { k: 'ker', i: 1901, def: 'cop_ker', od: 1 },
-  { k: 'kub', i: 1902, def: 'cop_kub', od: 2 },
+  { k: 'ker', i: 1951, def: 'cop_ker', od: 1 },
+  { k: 'kub', i: 1952, def: 'cop_kub', od: 2 },
   KDO_REK,
+  KL.KDO_CHYT,
 ];
 export const SPEED = { ker: 5.3, kub: 4.4 };
-export const sees = { ker: 15, kub: 30, rek: 9 };
+export const sees = { ker: 15, kub: 30, rek: 9, chyt: 22 };
 
 export function newHost() {
   return { h: new Map(), op: null, wit: [], seen: {}, sq: 0 };
@@ -51,7 +55,7 @@ export const kobOf = q => (q ? Math.min(5, Math.floor(q.h + 0.001)) : 0);
 // ---------- somebody did something ----------
 export function crime(g, H, id, p, why, x, z) {
   const q = team(H, id);
-  if (g.time < q.peace || g.time < 60) return;
+  if (g.time < q.peace || g.time < 100) return;
   const at = { x, z },
     op = H.op;
   let c = null;
@@ -169,21 +173,27 @@ export function wake(g, H, id, at) {
   if (op.t !== id) return;
   const T = g.teams.find(t => t.id === id),
     e = T ? T.owner : { pos: at };
-  for (const c of g.pol.kdo)
-    if (c.od <= lv && !op.on.includes(c.k)) {
-      const n = cop(g, c.k);
-      if (!n) continue;
-      op.on.push(c.k);
-      if (n.x.off || hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) > 34) arrive(g, n, e);
-      delete n.x.off;
-      n.bk = 0;
-      n.lost = 0;
-      n.dech = 0;
-      if (c.k === 'rek') setTimeout(() => line(g, n, 'rek', { always: 1 }), 900);
-      else snd(g, c.k === 'ker' ? 'susti' : 'pistalka', n.pos, { vol: c.k === 'ker' ? 1 : 0.8 });
-      c.come && c.come(g, H, n, op);
-    }
+  for (const c of g.pol.kdo) if (c.od <= lv && !op.on.includes(c.k) && !cop(g, c.k)?.x.nc) join(g, H, c, e);
+  // everybody without a cap at home? Then Vomáčka has found a spare one
+  if (!op.on.length) {
+    delete cop(g, 'ker').x.nc;
+    join(g, H, g.pol.kdo[0], e);
+  }
   push(g, H);
+}
+function join(g, H, c, e) {
+  const op = H.op,
+    n = cop(g, c.k);
+  if (!n) return;
+  op.on.push(c.k);
+  if (n.x.off || hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) > 34) arrive(g, n, e);
+  delete n.x.off;
+  n.bk = 0;
+  n.lost = 0;
+  n.dech = 0;
+  if (c.k === 'rek') setTimeout(() => line(g, n, 'rek', { always: 1 }), 900);
+  else snd(g, c.k === 'ker' ? 'susti' : 'pistalka', n.pos, { vol: c.k === 'ker' ? 1 : 0.8 });
+  c.come && c.come(g, H, n, op);
 }
 // somewhere nobody is looking, behind the back of whoever they come for
 function arrive(g, n, e) {
@@ -223,12 +233,12 @@ export function endOp(g, H, how) {
   const q = team(H, op.t);
   q.h = 0;
   q.l = {};
-  q.peace = g.time + (how === 'chycen' ? 50 : 15);
+  q.peace = g.time + (how === 'chycen' || how === 'klec' ? 120 : 60); // calm most of the time
   H.op = null;
   for (const n of g.npcs) if (n.type === 'cop') n.gone = g.time + 4;
   push(g, H);
   g.send({ k: 'policajti:konec', id: op.t, how });
-  g.emit(how === 'chycen' ? 'konec' : 'unik', { t: op.t, how });
+  g.emit(how === 'chycen' || how === 'klec' ? 'konec' : 'unik', { t: op.t, how });
 }
 // everybody has to know the same: who is wanted, what they do now, where the box is
 export function push(g, H) {
@@ -308,6 +318,7 @@ export function host(g, H, dt) {
   }
   if (op.f === 'hon') {
     smell(g, H, T);
+    KL.loose(g, H, op, T, dt, join);
     // nobody is chased for ever: after a while they are out of breath
     if (op.lost > (hasScent(g, H) ? 15 : op.on.length > 1 ? 6 : 5) || op.n > 75) {
       if (op.n > 75) line(g, C[0], 'dech');
@@ -556,7 +567,22 @@ export const ROLE = {
     catchNear(n, g, op, 1.4);
   },
 };
-const API = { line, steer, cop, canSee, wantedBodies, grabbed };
+// into the cage: the phone of the dog does it, and for the others it is over
+function toCage(g, d) {
+  g.send({ k: 'policajti:chyt', id: d.team.id });
+  KL.lock(g, d);
+  endOp(g, g.pol.H, 'klec');
+}
+// the one who was writing has no cap, so nobody holds you any more
+function freed(g, H) {
+  const op = H.op;
+  team(H, op.t).free = g.time + 4;
+  op.c = 0;
+  op.lost = 0;
+  to(g, H, 'hon', 0);
+}
+export const API = { line, steer, cop, canSee, wantedBodies, grabbed, toCage, freed, endOp, crime, team, snd };
+ROLE.chyt = KL.roleChyt(API);
 ROLE.rek = roleRek(API);
 // round the box, backs to the park
 function atBox(g, n, op, dt) {
@@ -579,12 +605,16 @@ function atBox(g, n, op, dt) {
 AI.cop = (n, dt, g) => {
   const H = g.pol.H,
     op = H.op;
+  if (n.x.nc && g.time > (n.ncT || 0)) delete n.x.nc;
   if (n.x.off) return void (n.v = 0);
   if (!op || op.f !== 'hon') {
     delete n.x.vl;
+    delete n.x.sw;
     n.x.zr = 0;
   }
   if (!op || !op.on.includes(n.o.k)) {
+    delete n.x.pad;
+    if (n.o.k === 'chyt' && KL.guard(g, n, dt, API)) return;
     if (n.o.k === 'ker') {
       // on duty for ever
       if (n.gone && g.time < n.gone) return void (n.v = 0);

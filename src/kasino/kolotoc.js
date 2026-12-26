@@ -4,6 +4,7 @@ import { toGeo, lin, mulc } from '../lp.js';
 import { flatMat } from '../gfx.js';
 import { FINDS } from '../data.js';
 import { findMesh } from '../finds.js';
+import { WEAPONS } from '../zbrane/jadro.js';
 import { LEASHES } from '../leash.js';
 import { ITEMS } from '../bits.js';
 import { POCKETS, STEP } from './kolo.js';
@@ -254,14 +255,15 @@ export function stakeMesh(s, note) {
   else if (s.t === 'vec') {
     const f = FINDS.find(q => q[0] === s.d[0]) || FINDS[0];
     m = findMesh(f, s.d[2]);
-  } else if (s.t === 'lt') m = solid(coil(s.d, lin(LEASHES[s.d].c)));
+  } else if (s.t === 'gun') m = WEAPONS[s.d].mesh(null, 0);
+  else if (s.t === 'lt') m = solid(coil(s.d, lin(LEASHES[s.d].c)));
   else m = solid((once['food' + s.d] ||= (ITEMS[s.d] || ITEMS.parek)())); // any food here is a sausage in a roll
   m.frustumCulled = false;
   let k = 1;
   if (s.t !== 'kc' && s.t !== 'lt') {
-    m.geometry.computeBoundingBox();
-    box.copy(m.geometry.boundingBox).getSize(size);
-    k = 0.52 / Math.max(size.x, size.y, size.z, 0.01);
+    // a weapon is a group of parts, a find is one mesh
+    box.setFromObject(m).getSize(size);
+    k = (s.t === 'gun' ? 0.8 : 0.52) / Math.max(size.x, size.y, size.z, 0.01);
   }
   m.userData.k = k;
   m.userData.y0 = s.t === 'gun' ? 0.16 : 0;

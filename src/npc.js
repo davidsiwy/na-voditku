@@ -208,6 +208,7 @@ export class Npc {
   }
   kill() {
     if (!this.a) return;
+    if (this.rag) this.g.ragOff(this);
     this.a.dispose();
     [this.sc, this.box, this.mug, this.pl, this.gl].forEach(m => m && m.removeFromParent());
     this.a = null;
@@ -261,6 +262,8 @@ export class Npc {
   }
   fall(t = 2.2, vx = 0, vz = 0) {
     if (this.down > 0) return;
+    const s = hyp(vx, vz);
+    if (s > 2.4 && this.type !== 'hare' && this.g.launch?.(this, vx, 1 + s * 0.35, vz, { hold: t * 0.4 })) return;
     this.down = t;
     this.vx = vx;
     this.vz = vz;
@@ -298,6 +301,7 @@ export class Npc {
     }
     this.t += dt;
     this.cool -= dt;
+    if (this.rag) return; // flying, see telo
     this.down = Math.max(0, this.down - dt);
     this.fat = Math.max(0, this.fat - dt * 0.018);
     if (this.ov && this.ov(this, dt, g)) {
@@ -382,6 +386,7 @@ export class Npc {
   render(dt, near) {
     const a = this.a,
       g = this.g;
+    a.x = this.x;
     a.pos.copy(this.pos);
     if (this.sunk > 0) {
       const k = Math.min(1, (5.2 - this.sunk) * 5, this.sunk * 2.4);
@@ -935,8 +940,8 @@ export function populate(g) {
     if (s) add('sit', randomWalker(r), s[0], -s[1], { yaw: Math.PI / 2 + s[2] + Math.PI / 2, beer: 1 }).r = 0;
   }
   const F = [
-    [112, 47],
-    [119, 60],
+    [110, 47], // their clearing among the trees, see src/mod/fetaci.js
+    [111.4, 46.2],
   ];
   add('fet', NPCS.fet1, F[0][0], F[0][1]);
   add('fet', NPCS.fet2, F[1][0], F[1][1]);

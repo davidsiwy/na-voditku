@@ -1,7 +1,7 @@
 // Trees are territory: ten of them per alpha, a ribbon shows whose they are. A dog changes that in a second and a half.
 import * as T from 'three';
 import { AI } from '../npc.js';
-import { clamp } from '../actors.js';
+import { clamp, wrap } from '../actors.js';
 import { fx } from '../audio.js';
 import { lin } from '../lp.js';
 import { LANDS, OURS, TREES } from './data.js';
@@ -21,6 +21,7 @@ let IM = null,
   poT = 60;
 
 const on = g => (g.isl || 'park') === 'park';
+export const landOf = boss => Q.length && LANDS.find(l => l.boss === boss);
 export const landAt = x => LANDS.find(l => x >= l.x0) || LANDS[LANDS.length - 1];
 const beaten = (g, l) => (g.team0.tags || []).includes(l.boss);
 const val = (g, q) => ((g.md('munice').st || {})[q.key] || 0) & 1;
@@ -35,7 +36,7 @@ function choose(g) {
     const b = g.npcs.find(n => n.type === 'boss' && n.b && n.b.id === l.boss),
       at = b ? b.home : { x: (l.x0 + l.x1) / 2, z: 0 };
     const C = (W.tr || []).filter(t => {
-      if (t.k === 5 || t.k === 7 || t.h < 5 || t.h > 17 || t.x < l.x0 + 4 || t.x > l.x1 - 4 || hyp(t.x - at.x, t.z - at.z) > 150 || W.dist(t.x, t.z) < 0.8) return false;
+      if (t.k === 5 || t.k === 7 || t.h < 5 || t.h > 17 || t.x < l.x0 + 4 || t.x > l.x1 - 4 || hyp(t.x - at.x, t.z - at.z) > 120 || W.dist(t.x, t.z) < 0.8) return false;
       const n = W.nodes[W.nearest(t.x, t.z)],
         d = hyp(n.x - t.x, n.z - t.z);
       return d > 1.4 && d < 9;
@@ -45,9 +46,9 @@ function choose(g) {
       let best = null,
         bs = -1e9;
       for (const t of C) {
-        let m = 42;
+        let m = 26;
         for (const o of got) m = Math.min(m, hyp(o.x - t.x, o.z - t.z));
-        const s = m - hyp(t.x - at.x, t.z - at.z) * 0.3;
+        const s = m - hyp(t.x - at.x, t.z - at.z) * 0.45; // close to him, so that you see the guest leave
         if (s > bs) {
           bs = s;
           best = t;
@@ -159,7 +160,8 @@ export function act(g, e) {
   return {
     i: '💦',
     n: 'POČŮRAT',
-    pri: 5,
+    pee: 1,
+    pri: e.in.m < 0.2 && Math.abs(e.v) < 0.6 ? 8 : 5, // he stands at it: more urgent than a tight leash
     f() {
       if (e.pee < 0.12) {
         // empty. The leg goes up, nothing comes, he looks at the beer
@@ -167,7 +169,13 @@ export function act(g, e) {
         fx('skyt', { x: e.pos.x, z: e.pos.z, vol: 0.3 });
         return;
       }
+      // his side to the tree, whichever is nearer
+      const a = Math.atan2(q.x - e.pos.x, q.z - e.pos.z),
+        l = wrap(a - Math.PI / 2 - e.yaw),
+        r = wrap(a + Math.PI / 2 - e.yaw);
+      e.yaw += Math.abs(l) < Math.abs(r) ? l : r;
       g.peeStart(e);
+      if (e.peeing) e.a.peeS = Math.abs(l) < Math.abs(r) ? 1 : -1;
       e.peeA = 1.5;
     },
   };

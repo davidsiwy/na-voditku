@@ -52,7 +52,6 @@ export default {
     if (e.x.ven && !vez) vlajka(e, 'ven', 0);
     if (vez) {
       e.drunk = Math.min(1, e.drunk + dt * 0.02);
-      if (e.vy > 2) vlajka(e, 'ven', 1);
       return this.ptak(g, e, s, dt, 1);
     }
     if (se) this.jezdec(g, e, p, dt);

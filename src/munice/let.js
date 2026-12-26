@@ -26,7 +26,7 @@ const newId = g => ((g.net && g.net.id) || 's').slice(-5) + (N++).toString(36);
 export function wind(g) {
   const s = Date.now() / 1000,
     a = s / 97,
-    k = 0.55 + 0.45 * Math.sin(s / 41);
+    k = (0.55 + 0.45 * Math.sin(s / 41)) * (g.vitrK || 1);
   return { x: Math.sin(a) * k, z: Math.cos(a) * k };
 }
 
@@ -188,8 +188,8 @@ function touch(g, k, n) {
   }
   const force = (h('h') ? 7.5 : h('b') ? 4 : 5) * (h('x') ? 1.5 : 1);
   if (t) g.prog(t, 'hit:hovno');
-  if (g.crime) g.crime(n.type === 'cop' ? 1 : 0.2, 'sacek', k.pos);
-  else if (t && n.type === 'cop') g.want(t.owner, 1);
+  // whoever falls is reported by policajti (event knock), here is only the one who burns and stays on his feet
+  if (t === g.team0 && !n.kind && !n.quad) g.crime?.(h('f') && free(n) ? (n.type === 'cop' ? 1 : 0.35) : n.type === 'cop' ? 0 : 0.2, 'sacek', n.pos);
   if (h('f') && !n.kind && free(n)) {
     // no fall, he has other worries
     effect(g, n, 'ohen');

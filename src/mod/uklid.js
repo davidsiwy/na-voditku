@@ -337,6 +337,8 @@ const HOST = {
     }
     S.bo -= dt;
     let v = S.bo > 0 ? 6.6 : 3.4;
+    // the runner never stops, on a cart he is the engine
+    if (S.c.some(k => (find(g, k) || {}).type === 'runner')) v *= 1.45;
     // the partner on the leash holds them back, or runs behind
     if (pass && pass.team.on) v *= 1 - 0.55 * clamp((pass.team.tens || 0) - 0.5);
     if (Math.abs(lean) > 0.15) {
@@ -701,7 +703,7 @@ const bot = (g, e, dt) => {
   e.in.x = (x - e.pos.x) / (d || 1);
   e.in.z = (z - e.pos.z) / (d || 1);
   e.in.m = d > 0.6 ? 1 : 0;
-  e.in.run = d > (on ? 2.5 : 5);
+  e.in.run = d > 6;
   b.t = !on && d < 1.2 ? b.t + dt : 0;
   if (b.t > 1.3) {
     b.t = 0;
@@ -748,6 +750,13 @@ export default {
     };
     g.spinDown = function () {
       if (!g.team0.dog.x.nal && !g.team0.owner.x.nal) return spin.call(g);
+    };
+    // the robot partner is clumsy, but he never knocks them down by mistake: that is a decision for people
+    const knock = g.knock;
+    g.knock = function (n, vx, vz, by) {
+      // a leash or a sliding body does not disturb them at work either, only a real blow while they push
+      if (IDS.includes(n.i) && by && (by.ctl === 'bot' || S.m === 'knemu' || S.m === 'naklada' || hyp(vx, vz) < 3)) return;
+      return knock.call(g, n, vx, vz, by);
     };
     g.dvur = p => sites[nearSite(p)];
   },

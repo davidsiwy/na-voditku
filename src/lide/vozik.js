@@ -129,13 +129,14 @@ const Q = () => new T.Quaternion(),
   RX = new T.Vector3(1, 0, 0),
   // two legs: on the back, head to the front. Four legs: on the back, legs up.
   BACK = Q().setFromAxisAngle(new T.Vector3(0, 1, 1).normalize(), Math.PI),
-  LEGS = Q().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI);
+  LEGS = Q().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI),
+  SIDE = Q().setFromAxisAngle(new T.Vector3(1, 1, 1).normalize(), (Math.PI * 2) / 3);
 // takes the finished standing pose and lays the whole body down like a log at p
-export function lay(a, p, yaw, pitch = 0) {
+export function lay(a, p, yaw, pitch = 0, side = 0) {
   const r = a.rig,
     two = a.kind === 'biped',
-    ql = two ? BACK : LEGS,
-    h = two ? 0.14 : a.human ? 0.8 : (a.by || 0.4) + 0.16;
+    ql = side ? SIDE : two ? BACK : LEGS,
+    h = side ? 0.24 : two ? 0.14 : a.human ? 0.8 : (a.by || 0.4) + 0.16;
   qc.setFromAxisAngle(UP, yaw).multiply(qi.setFromAxisAngle(RX, pitch));
   qy.setFromAxisAngle(UP, -a.yaw);
   for (let i = 0; i < r.n; i++) {

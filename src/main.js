@@ -58,6 +58,7 @@ const fail = e => {
   if (!OWNERS[L.o]) L.o = 0;
   if (!DOGS[L.d]) L.d = 0;
   const room = qs.get('room');
+  const mqs = qs.get('mq') ? '&manual=1&q=0&mq=' + encodeURIComponent(qs.get('mq')) : '';
   const spec = () => ({ id: 'me', owner: OWNERS[L.o].id, dog: DOGS[L.d].id, ol: L.ol, dl: L.dl });
   const make = () => {
     if (g.team0) g.removeTeam(g.team0);
@@ -128,11 +129,21 @@ const fail = e => {
         }
       }
     },
+    // a typed code: the name is known, so straight into the park
+    onJoin: (r, n) => {
+      if (n) L.n = n;
+      L.n ||= OWNERS[L.o].name;
+      L.w = 'any';
+      set('navoditkuP', JSON.stringify(L));
+      session.set('navoditkuG', r);
+      location.href = location.pathname + '?room=' + encodeURIComponent(r) + mqs;
+    },
     onStart: k => {
       initAudio();
       if (k === 'last') {
+        L.w = 'any';
         set('navoditkuP', JSON.stringify(L));
-        session.set('navoditkuG', lastR.room); // the name is known, so straight into the park
+        session.set('navoditkuG', lastR.room);
         location.href = location.pathname + '?room=' + encodeURIComponent(lastR.room);
         return;
       }
@@ -165,7 +176,6 @@ const fail = e => {
     const o = t.owner;
     setTimeout(() => g.bubble(o, 'Jdeme jen na jedno.', { force: 1, pitch: o.def.sex === 'f' ? 1.35 : 0.85 }), 1900);
   };
-  const mqs = qs.get('mq') ? '&manual=1&q=0&mq=' + encodeURIComponent(qs.get('mq')) : '';
   // load the page again and walk straight back into the same party. Everything is written down first
   const again = (r, v) => {
     g.flush();
@@ -419,6 +429,7 @@ const fail = e => {
     if (!back) pre = connect(room, { ...info(), look: 1 });
     else start(true);
     ui.who && ui.who(pre);
+    const wt = setInterval(() => (menu && pre ? ui.who(pre) : clearInterval(wt)), 700);
   }
   // the phone can be gone any second after this
   document.addEventListener('visibilitychange', () => document.hidden && !menu && g.flush());

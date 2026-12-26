@@ -7,7 +7,7 @@ const hyp = Math.hypot,
   FOOD = ['parek', 'steak', 'miska', 'burt', 'klobasa'];
 export const KDO_REK = {
   k: 'rek',
-  i: 1903,
+  i: 1953,
   def: 'cop_rek',
   od: 3,
   // Vomáčka comes with him, unless somebody is just looking at that bush
