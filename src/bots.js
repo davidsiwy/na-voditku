@@ -85,11 +85,10 @@ export const bots = {
     }
     if (e.shake === undefined && this.latchedBy(e)) e.shake = 0;
     if (this.latchedBy(e) && every('shk', 0.9)) e.shake++;
-    const p = this.poops.find(q => q.tid === t.id && e.dist(q) < 14);
-    if (p && this.time - p.t > 3) {
+    const p = (t.sac || []).length < 3 && this.poops.find(q => q.tid === t.id && e.dist(q) < 14);
+    if (p && (p.lt ?? 9) > 2) {
       if (this.steer(e, p.pos.x, p.pos.z, 0.75, dt, false, 1)) {
         this.bagPoop(p, t);
-        this.bubble(e, 'Fuj. Ještě teplý.', { pitch: 1.3 });
       }
       return;
     }
@@ -132,15 +131,11 @@ export const bots = {
       }
     }
     if (every('nk' + t.id, 9) && D < 5) {
-      const k = ['parek', 'rizek'].find(q => t.inv[q] > 0);
-      if (k && d.fat < 0.9) this.feedDog(t, k);
+      // munice: he gives what he has, but he never buys anything by himself
+      const k = Object.keys(t.inv).find(q => t.inv[q] > 0);
+      if (k && !d.x.fl && !(d.gut || []).length) this.feedDog(t, k);
       else {
         const s = this.shopAt(e);
-        if (s && t.money >= 60) {
-          this.earn(t, -30);
-          t.inv.parek = (t.inv.parek || 0) + 1;
-          this.bubble(e, 'Jeden párek pro toho na zemi.', { pitch: 1.3 });
-        }
         if (s === 'hospoda' && t.beer < 0.5) {
           t.beer = 1;
           sample('nalit', { vol: 0.5 });
@@ -305,8 +300,7 @@ export const bots = {
         b.zoom = 3.2;
         this.bubbleQ(e, 'ZAJÍC!');
         b.t += 14;
-      } else if (e.poo > 0.55 && q < 0.8) this.poop(e);
-      else if (tree && e.pee > 0.3) {
+      } else if (tree && e.pee > 0.3) {
         b.pt = tree;
         b.ptT = 5;
       } else if (q < 0.5 && this.time > 40) {
@@ -349,7 +343,7 @@ export const bots = {
   sendTeam(t) {
     if (!this.net || (t && t !== this.team0)) return;
     const q = this.team0;
-    this.send({ k: 't', id: q.id, d: { money: q.money, lt: q.lt, on: q.on, beer: r2(q.beer), inv: q.inv, ups: q.ups, guns: q.guns, ammo: q.ammo, gun: q.gun, bag: q.bag, m: q.m, mc: q.mc, tags: q.tags, own: q.own } });
+    this.send({ k: 't', id: q.id, d: { money: q.money, lt: q.lt, on: q.on, beer: r2(q.beer), inv: q.inv, ups: q.ups, guns: q.guns, ammo: q.ammo, gun: q.gun, bag: q.bag, sac: q.sac || [], m: q.m, mc: q.mc, tags: q.tags, own: q.own } });
   },
   netStep(dt) {
     const n = this.net;
@@ -372,7 +366,7 @@ export const bots = {
             r2(Math.max(0, e.down)),
             e.a.mode === 'drag' ? 1 : 0,
             e.a.actn || '',
-            e.trip ? e.trip.id : 0,
+            0,
             e.brace > 0 ? 1 : 0,
             e.rocket > 0 ? 1 : 0,
             e.combo | 0,
@@ -440,8 +434,6 @@ export const bots = {
       const p = n.carried.a.mouth(V3());
       n.pos.copy(p);
     } else n.pos.y = this.W.height(n.pos.x, n.pos.z);
-    if (n.type === 'cop' && this.wanted && hyp(n.pos.x - this.wanted.e.pos.x, n.pos.z - this.wanted.e.pos.z) < 1.4) this.fine(n, this.wanted.e);
-    if (n.type === 'fet') for (const e of this.ents) if (e.mine && !e.trip && e.dist(n) < 1) this.prick(n, e);
   },
   onMsg(id, o, p) {
     const T0 = o.id && this.teams.find(t => t.id === o.id);
@@ -482,7 +474,6 @@ export const bots = {
           else e.a.actn = null;
           if (q[12] === 'pee') e.pee = 1;
         }
-        e.trip = q[13] ? { id: q[13], t: 1 } : null;
         e.rocket = q[15] ? 0.3 : 0;
       }
       return;
@@ -550,7 +541,6 @@ export const bots = {
       }
       return;
     }
-    if (o.k === 'poop') return this.addPoop(o.x, o.z, o.s, 0, o.tid, o.id);
     if (o.k === 'food') return void this.addFood(o.f, o.x, o.z, 0, o.id);
     if (o.k === 'gone') {
       const f = this.foods.find(q => q.id === o.id);

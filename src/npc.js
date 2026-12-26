@@ -114,22 +114,8 @@ export const CAST = {
 function mulh(h) {
   return ((((h >> 16) & 255) * 0.55) << 16) | ((((h >> 8) & 255) * 0.55) << 8) | ((h & 255) * 0.55);
 }
-let bushG, scooterG;
+let scooterG;
 const flat = () => (flat.m ||= flatMat({ ns: '8.' }));
-const bush = () => {
-  bushG ||= toGeo(g => {
-    for (let i = 0; i < 11; i++) {
-      const a = i * 2.4,
-        r = i ? 0.3 : 0,
-        y = 0.55 + (i % 4) * 0.3;
-      g.ico([Math.sin(a) * r, y, Math.cos(a) * r], [0.36, 0.34, 0.36], v => mulc(lin(0x4f8f3e), 0.75 + 0.4 * v[1]), [[0, 1]], { d: 1, wob: 0.2, s: i });
-    }
-  }, 7);
-  const m = new T.Mesh(bushG, flat());
-  m.layers.enable(2);
-  m.frustumCulled = false;
-  return m;
-};
 const scooter = () => {
   scooterG ||= toGeo(g => {
     g.box([0, 0.1, 0], [0.13, 0.035, 0.78], lin(0x2a2a2e));
@@ -200,10 +186,6 @@ export class Npc {
     a.pos.copy(this.pos);
     a.yaw = a.lastYaw = this.yaw;
     this.g.scene.add(a.mesh);
-    if (this.type === 'cop') {
-      this.bush = bush();
-      this.g.scene.add(this.bush);
-    }
     if (this.type === 'kuryr') {
       this.sc = scooter();
       this.g.scene.add(this.sc);
@@ -223,15 +205,11 @@ export class Npc {
       this.gl.scale.setScalar(1.25);
       this.g.scene.add(this.gl);
     }
-    if (this.type === 'fet') {
-      this.jeh = item('jehla', this.g.scene);
-      this.jeh.scale.setScalar(1.7);
-    }
   }
   kill() {
     if (!this.a) return;
     this.a.dispose();
-    [this.bush, this.sc, this.box, this.mug, this.jeh, this.pl, this.gl].forEach(m => m && m.removeFromParent());
+    [this.sc, this.box, this.mug, this.pl, this.gl].forEach(m => m && m.removeFromParent());
     this.a = null;
   }
   say(l, o = {}) {
@@ -437,13 +415,6 @@ export class Npc {
       this.mug.position.copy(h).y -= 0.055;
       this.mug.rotation.y = this.yaw - 1.2;
     }
-    if (this.bush) {
-      const h = this.st === 'hide' ? 1 : 0.55;
-      this.bushK = damp(this.bushK ?? 1, h, 6, dt);
-      this.bush.position.set(this.pos.x, this.pos.y - (1 - this.bushK) * 0.1 + (this.st === 'hide' ? 0 : 0.34 + Math.abs(Math.sin(this.t * 9)) * 0.04 * Math.min(1, this.v)), this.pos.z);
-      this.bush.scale.set(1, this.bushK * 0.92, 1);
-      this.bush.rotation.y = this.yaw;
-    }
     if (this.sc) {
       const on = this.down <= 0 && this.st !== 'foot';
       if (on) {
@@ -473,12 +444,6 @@ export class Npc {
       this.gl.position.set(b.x, b.y + 0.145 + (this.fat || 0) * 0.05, b.z);
       this.gl.rotation.z = Math.sin(this.t * 3.1) * 0.05;
       this.gl.visible = a.mesh.visible && this.down <= 0;
-    }
-    if (this.jeh) {
-      const h = a.hand('R', V3());
-      this.jeh.position.copy(h);
-      this.jeh.rotation.set(1.3, this.yaw, 0, 'YXZ');
-      this.jeh.visible = this.st !== 'beer';
     }
   }
 }
@@ -820,116 +785,6 @@ export const AI = {
       if (n.a) n.a.play(pick(['wave', 'phone', 'clap']));
     }
   },
-  cop(n, dt, g) {
-    const w = g.wanted;
-    if (n.st === 'hide') {
-      n.v = 0;
-      const q = nearT(n, g, 16);
-      if (q && n.cool < 0 && Math.random() < dt * 0.3) {
-        n.cool = 18;
-        n.say(L.cop.slice(3));
-      }
-      if (w) {
-        n.st = 'chase';
-        n.tg = w.e;
-        n.ct = 16;
-        fx('boing', { x: n.pos.x, z: n.pos.z });
-        n.say(L.cop[0], { force: 1 });
-        sample('sirena', { x: n.pos.x, z: n.pos.z, vol: 0.4 });
-      } else if (n.t > 40 && !nearT(n, g, 30)) {
-        n.t = 0;
-        const s = g.hideSpot(n);
-        if (s) {
-          n.pos.x = s.x;
-          n.pos.z = s.z;
-        }
-      }
-      return;
-    }
-    if (n.st === 'chase') {
-      n.ct -= dt;
-      const e = n.tg;
-      if (n.ct < 0 || !e) {
-        n.st = 'walk';
-        n.t = 0;
-        g.wanted = null;
-        return;
-      }
-      if (n.go(e.pos.x, e.pos.z, n.slow === 0.5 ? 2 : 5.0, dt, 1.2)) {
-        g.fine(n, e);
-        n.st = 'walk';
-        n.t = 0;
-      }
-      n.slow = 1;
-      return;
-    }
-    n.walk(1.5, dt);
-    if (w) {
-      n.st = 'hide';
-      return;
-    }
-    if (n.t > 14 && !nearT(n, g, 9)) {
-      n.st = 'hide';
-      n.t = 0;
-    }
-  },
-  fet(n, dt, g) {
-    let q = nearT(n, g, n.st === 'go' ? 19 : 11);
-    if (!q && n.hT > 0 && n.tgt && n.tgt.a) {
-      n.hT -= dt;
-      q = { e: n.tgt, d: hyp(n.tgt.pos.x - n.pos.x, n.tgt.pos.z - n.pos.z) };
-      if (q.d > 60) {
-        n.hT = 0;
-        q = null;
-      } else n.home.set(n.pos.x, 0, n.pos.z);
-    }
-    n.drunk = 0.7;
-    if (n.a) {
-      n.a.face.open = 0.62;
-      n.a.face.dizzy = 0.18;
-    }
-    if (n.st === 'beer') {
-      n.bt -= dt;
-      n.v = damp(n.v, 0, 8, dt);
-      if (n.a && !n.a.act) n.a.play('drink');
-      if (n.bt < 0) n.st = 'idle';
-      return;
-    }
-    if (n.st === 'flee') {
-      n.ft -= dt;
-      n.yaw = dampA(n.yaw, Math.atan2(n.pos.x - n.fx, n.pos.z - n.fz), 8, dt);
-      n.v = damp(n.v, 5.2, 5, dt);
-      if (n.ft < 0) n.st = 'idle';
-      return;
-    }
-    if (n.calm > 0) {
-      n.calm -= dt;
-      q = null;
-    }
-    if (q && hyp(n.pos.x - n.home.x, n.pos.z - n.home.z) < 30 && !q.e.trip && g.W.litter(q.e.pos.x, q.e.pos.z) > 0.2) {
-      if (n.st !== 'go') {
-        n.st = 'go';
-        n.say(L.fet);
-        sample('kasel', { x: n.pos.x, z: n.pos.z, vol: 0.4 });
-      }
-      if (n.cool < 0) {
-        n.cool = 6 + Math.random() * 5;
-        n.say(L.fet);
-      }
-      const wob = Math.sin(n.t * 1.7) * 0.8;
-      if (n.go(q.e.pos.x + wob, q.e.pos.z - wob, 3.1 + Math.sin(n.t * 0.9) * 1.3, dt, 0.9) || q.d < 1.1) g.prick(n, q.e);
-      return;
-    }
-    n.st = 'idle';
-    if (hyp(n.pos.x - n.home.x, n.pos.z - n.home.z) > 7) n.go(n.home.x, n.home.z, 1.2, dt);
-    else {
-      n.v = damp(n.v, 0, 6, dt);
-      if (n.cool < 0 && n.a) {
-        n.cool = 9;
-        n.a.play('drunkg');
-      }
-    }
-  },
 };
 // pigeons: peck, scatter, regroup and bomb
 export class Pigeons {
@@ -1079,7 +934,6 @@ export function populate(g) {
     const s = seats[Math.floor(((i + 0.5) / 6) * seats.length)];
     if (s) add('sit', randomWalker(r), s[0], -s[1], { yaw: Math.PI / 2 + s[2] + Math.PI / 2, beer: 1 }).r = 0;
   }
-  const cop = add('cop', NPCS.policajt, 392, 62, { st: 'hide' });
   const F = [
     [112, 47],
     [119, 60],

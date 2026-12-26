@@ -16,7 +16,6 @@ export const LOOT = {
   walker: ['Mobil', 'mobil', 130, ['Můj telefon! Mám tam fotky kočky!', 'Hej! To není na hraní!']],
   runner: ['Selfie tyč', 'tyc', 160, ['Moje tyč! Já točím!', 'Lidi, on mi ukradl kontent!']],
   holub: ['Rohlíky', 'rohlik', 60, ['To je pro Václava!', 'Ty hnusáku jeden chlupatej!']],
-  cop: ['Čepice strážníka', 'cepice', 320, ['Čepici! Vrať mi čepici!', 'Útok na veřejného činitele!']],
   work: ['Helma', 'helma', 110, ['Helma! Bez ní nesmím ani stát!', 'Karle, on má tvojí hlavu!']],
   bookie: ['Kasa ligy', 'kasa', 420, ['Kasa! Chyťte tu kasu!', 'To jsou peníze sirotků! A moje!']],
   joga: ['Podložka', 'podlozka', 90, ['Moje čakra! Teda podložka!', 'Odpouštím ti. Ale vrať to!']],
@@ -353,7 +352,7 @@ export const dogfun = {
   // ---------- stealing ----------
   lootOf(n) {
     const k = n.type;
-    return LOOT[k] && !(n.lost > 0) && !n.hon && n.down <= 0 && !n.pack && !(k === 'cop' && n.st === 'hide') ? LOOT[k] : null;
+    return LOOT[k] && !(n.lost > 0) && !n.hon && n.down <= 0 && !n.pack ? LOOT[k] : null;
   },
   grab(e, n) {
     const L = this.lootOf(n);
@@ -565,7 +564,6 @@ export const dogfun = {
       this.prog(t, 'past');
       this.prog(t, 'hit');
       this.mis(t.dog, 0.22);
-      if (n.type === 'cop') this.want(t.owner, 1);
     }
   },
   // ---------- shaking water on people ----------
@@ -783,26 +781,6 @@ export const dogfun = {
     }
     if (!this.net || this.net.isHost) for (const n of this.npcs) if (n.lost > 0) n.lost -= dt;
     if (this.net && !this.net.isHost) for (const n of this.npcs) if (n.lost > 0) n.lost -= dt;
-    // slipping on what the dog left behind
-    if ((!this.net || this.net.isHost) && every('slip', 0.1))
-      for (let i = this.poops.length - 1; i >= 0; i--) {
-        const p = this.poops[i];
-        if (this.time - p.t < 1.5) continue;
-        const n = this.npcs.find(q => q.a && !q.quad && q.down <= 0 && q.v > 0.5 && hyp(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 0.42);
-        if (!n) continue;
-        this.knock(n, Math.sin(n.yaw) * n.v * 1.4, Math.cos(n.yaw) * n.v * 1.4, null);
-        fx('plesk', { x: p.pos.x, z: p.pos.z });
-        this.pop('UKLOUZL!', n.a.headTop(V3()), '#d9a06a');
-        this.poops.splice(i, 1);
-        p.m.removeFromParent();
-        this.send({ k: 'gone', id: p.id });
-        if (p.tid === this.team0.id) {
-          this.earn(this.team0, 20, 'Uklouznutí');
-          this.prog(this.team0, 'uklouz');
-          this.prog(this.team0, 'hit');
-          this.mis(this.team0.dog, 0.15);
-        }
-      }
   },
   findAct(e) {
     if (e.kind === 'dog' && !this.duel && !this.tug && e.down <= 0) {

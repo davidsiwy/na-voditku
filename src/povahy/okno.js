@@ -111,6 +111,7 @@ export function oknoMode(g, t, i, done) {
       }
       if (time > 5.9 && !moved) {
         moved = 1;
+        for (const e of [t.dog, t.owner]) if (e.mine) { delete e.x.hlava; delete e.x.zlato; }
         N.place(g, t);
         if (g.simHost()) N.host && N.host(g, t);
         done(N);

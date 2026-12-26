@@ -5,7 +5,7 @@ import { Biped, Quad, V3, G, clamp, lerp, damp, dampA, wrap, smooth } from './ac
 import { Leash, LEASHES, mug } from './leash.js';
 import { Particles, Decals, item } from './bits.js';
 import { OWNERS, DOGMEN, REALDOGS, dress } from './roster.js';
-import { L, MISS, GOAL, FINDS, TRIPS, GUNS } from './data.js';
+import { L, MISS, GOAL, FINDS, GUNS } from './data.js';
 import { populate, Npc } from './npc.js';
 import * as A from './audio.js';
 import { play } from './play.js';
@@ -91,7 +91,6 @@ export class Game {
     this.fxv = { drunk: 0, trip: 0, fade: 0, rays: 1 };
     this.obs = [];
     this.hits = 0;
-    this.wanted = null;
     this.paused = true;
     this.frameN = 0;
     this.id = 1;
@@ -321,9 +320,8 @@ export class Game {
     } else {
       let d = Math.atan2(I.x, I.z);
       if (e.drunk > 0.1) d += Math.sin(this.time * 1.1 + e.ph) * 0.8 * e.drunk;
-      if (e.trip && e.trip.id === 'zrcadlo') d += Math.PI;
       const run = I.run && !e.brace,
-        sp = ((e.brace ? 0.9 : run ? 6.1 : 3.15) * I.m * (e.slow === 0.5 ? 0.45 : 1) * (e.trip && e.trip.id === 'turbo' ? 2 : 1) * (1 - e.drunk * 0.15)) / (1 + (e.fat || 0) * 0.3);
+        sp = ((e.brace ? 0.9 : run ? 6.1 : 3.15) * I.m * (e.slow === 0.5 ? 0.45 : 1) * (1 - e.drunk * 0.15)) / (1 + (e.fat || 0) * 0.3);
       if (I.m > 0) e.yaw = dampA(e.yaw, d, run ? 10 : 14, dt);
       const k = 1 - Math.exp(-(I.m > 0 ? 12 : 14) * dt);
       e.vx += (Math.sin(e.yaw) * sp - e.vx) * k;
@@ -345,7 +343,7 @@ export class Game {
     e.sp = sx;
   }
   fly(e, dt) {
-    const g = e.trip && e.trip.id === 'mesic' ? 2.2 : 11;
+    const g = 11;
     if (e.air > 0 || e.vy > 0) {
       e.vy -= g * dt;
       e.air += e.vy * dt;
@@ -359,8 +357,6 @@ export class Game {
           this.shake(0.25, e);
         }
       }
-    } else if (e.trip && e.trip.id === 'mesic' && e.in.m > 0.3 && !e.down) {
-      e.vy = 3.2;
     }
   }
   holeStep(e) {
@@ -434,8 +430,7 @@ export class Game {
     const t = e.team,
       I = e.in,
       a = e.a,
-      W = this.W,
-      tr = e.trip && e.trip.id;
+      W = this.W;
     e.pant = Math.max(0, (e.pant || 0) - dt);
     if (e.down > 0) {
       e.down -= dt;
@@ -447,8 +442,7 @@ export class Game {
     } else {
       let d = Math.atan2(I.x, I.z);
       if (e.drunk > 0.1) d += Math.sin(this.time * 1.3 + e.ph) * 0.95 * e.drunk;
-      if (tr === 'zrcadlo') d += Math.PI;
-      const turbo = tr === 'turbo' || e.rocket > 0,
+      const turbo = e.rocket > 0,
         want = (I.run && I.m > 0.1) || turbo;
       const busy = this.tug && this.tug.e === e;
       if (busy) {
@@ -635,8 +629,6 @@ export class Game {
       this.prog(by.team, 'hit');
       if (c === 3) this.prog(by.team, 'domino');
       this.mis(by, 0.07);
-      if (this.hits % 6 === 0) this.want(by.team.owner, 1);
-      if (n.type === 'cop') this.want(by.team.owner, 1);
     }
   }
   // ---------- leash ----------
@@ -798,7 +790,7 @@ export class Game {
       m.position.set(p.x, p.y - 0.055, p.z);
       m.rotation.set(0, o.yaw - 1.2, o.a.act && o.a.act.name === 'drink' ? -0.5 : 0);
     }
-    m.scale.setScalar(o.a.big * (t.ups.tuplak ? 1.3 + t.ups.tuplak * 0.15 : 1));
+    m.scale.setScalar(o.a.big * (t.ups.tuplak ? 1.3 + t.ups.tuplak * 0.15 : 1) * (o.mugS || 1));
     m.level(t.beer);
   }
   // ---------- body looks ----------
@@ -808,22 +800,23 @@ export class Game {
       F = a.face;
     a.pos.copy(e.pos);
     a.yaw = e.yaw;
-    a.air = e.air;
+    a.air = e.air / (a.big || 1); // the whole model is scaled around the ground
     if (e.kind === 'owner') {
-      const c = t.cart && e.down <= 0;
+      const c = (t.cart || e.x.se) && e.down <= 0;
       a.sit = damp(a.sit || 0, c ? 1 : 0, 9, dt);
-      if (c) a.pos.y += 0.2;
+      if (c && t.cart) a.pos.y += 0.2;
     }
     a.v = e.kind === 'dog' ? (e.run === 1 ? 0 : e.v) : a.mode === 'drag' ? e.sp : e.v;
-    a.fat = e.fat || 0;
+    a.fat = Math.max((e.fat || 0) + (e.x.br || 0), e.naf || 0); // munice: belly full of ammo, fetaci: blown up like a balloon
     a.drunk = e.drunk;
-    const big = e.trip && e.trip.id === 'velky' ? 2.5 : 1;
+    const big = e.size || 1;
     a.big = damp(a.big, big, 4, dt);
     if (Math.abs(a.big - big) < 0.004) a.big = big;
     const far = e !== this.me && e.dist(this.cam.p) > 70;
     if (far && (this.frameN + t.id) % 4) return;
-    F.dizzy = damp(F.dizzy, e.trip ? 1 : clamp(e.drunk * 0.9), 3, dt);
+    F.dizzy = damp(F.dizzy, e.trip ? 0.5 : clamp(e.drunk * 0.9), 3, dt);
     F.blush = clamp(e.drunk * 1.2 + (e.tired || 0) * 0.4);
+    if (e.x.na) F.blush = Math.max(F.blush, e.x.na);
     F.open = damp(F.open, e.drunk > 0.5 ? 0.62 : 1, 3, dt);
     e.yk = Math.max(0, (e.yk || 0) - dt);
     if (e.kind === 'owner') {
@@ -902,16 +895,6 @@ export class Game {
   // ---------- needs, drink, trips ----------
   needs(e, dt) {
     e.drunk = Math.max(0, e.drunk - dt * 0.0065);
-    if (e.trip) {
-      e.trip.t -= dt;
-      if (every('tl' + e.team.id, 5)) this.bubble(e, pick(L.trip), { pitch: 0.6 });
-      if (e.trip.t <= 0) {
-        if (e.trip.id === 'zajici') this.haresHunt = null;
-        e.trip = null;
-        e.pant = 4;
-        this.note(e.team, 'Dojezd. Fontána pomáhá.');
-      }
-    }
     if (e.kind === 'dog') {
       e.pee = Math.min(1, e.pee + dt * 0.01);
       e.poo = Math.min(1, e.poo + dt * 0.004);
@@ -948,6 +931,7 @@ export class Game {
     const big = m.a.big;
     let D = (m.kind === 'dog' ? (m.def.breed ? 2.7 : 3.4) : 3.9) * lerp(1, 1.55, clamp((big - 1) / 1.5)) + (m.thr ? 2.6 : m.run === 2 ? 0.9 : 0) + (drag ? 0.8 : 0) + (t.cart ? 0.7 : 0),
       H = (m.kind === 'dog' ? (m.def.breed ? 0.55 : 0.85) : 1.32) * big;
+    if (big < 1) D *= 0.3 + 0.7 * big; // a tiny body wants a close camera
     if (this.ui.portrait) D *= 1.22;
     D *= c.zoom || 1;
     const tg = (this._t ||= V3());
@@ -1003,7 +987,6 @@ export class Game {
     g.up.set(0, 1, 0);
     g.lookAt(c.t);
     if (m.drunk > 0.15) g.rotateZ(Math.sin(this.time * 0.9) * 0.07 * m.drunk);
-    if (m.trip) g.rotateZ(Math.sin(this.time * 1.4) * 0.08);
     c.p.copy(g.position);
     const fv = this.gfx.baseFov + clamp((m.run === 2 ? m.v - 5 : 0) / 7) * 13 + (m.run === 1 ? -5 : 0) + (drag ? 6 : 0);
     this.fov = damp(this.fov || fv, fv, 6, dt);
@@ -1013,7 +996,7 @@ export class Game {
     }
     A.listener(g.position.x, g.position.z, c.yaw);
     this.fxv.drunk = damp(this.fxv.drunk, m.drunk > 0.12 ? clamp(m.drunk) : 0, 2, dt);
-    this.fxv.trip = damp(this.fxv.trip, m.trip ? 1 : 0, 2, dt);
+    this.fxv.trip = damp(this.fxv.trip, m.trip && m.trip.ph < 4 ? 0.22 : 0, 1, dt);
     this.fxv.dof = [22 + c.dd * 1.5, 130, 0.82];
     this.fxv.shExt = 17 * (big > 1.2 ? 1.6 : 1);
     this.fxv.fade = damp(this.fxv.fade, 1, 3, dt);

@@ -331,7 +331,8 @@ export const coop = {
       if (t === this.team0) {
         if (D > best && D > 6) {
           q.rec._hod = +D.toFixed(1);
-          this.ui.toast(`Rekord v hodu psem, ${D.toFixed(1).replace('.', ',')} m`);
+          // the chalk board and Václav's photo (module ceny) say it better
+          if (!this.record) this.ui.toast(`Rekord v hodu psem, ${D.toFixed(1).replace('.', ',')} m`);
           fx('ukol');
         }
         this.earn(t, Math.round(D * 1.5) + T_.hit * 15, 'Hod psem');

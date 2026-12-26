@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { V3, clamp, lerp, damp, dampA, wrap, Quad } from './actors.js';
 import { LEASHES } from './leash.js';
-import { FINDS, FOOD, UPS, GUNS, LEAGUE, MISS, GOAL, TRIPS, L, RAR } from './data.js';
+import { FINDS, FOOD, UPS, GUNS, LEAGUE, MISS, GOAL, L, RAR } from './data.js';
 import { findMesh } from './finds.js';
 import { item } from './bits.js';
 import { BOSSES } from './roster.js';
@@ -257,6 +257,7 @@ export const play = {
     u.act(this.actK, {
       leash: t.on ? 'Pustit' : t.owner.dist(t.dog) < 3 ? 'Připnout' : null,
       gun: g && (this.role !== 'dog' ? [g.n, t.ammo[g.id] || 0] : null),
+      thr: !g && this.thrBtn ? this.thrBtn() : null, // munice: exists only with a bag on the belt
       rocket: t.guns.raketa && this.role !== 'owner' ? t.ammo.raketa || 0 : null,
       call: t.dog.dist(t.owner) > 5,
     });
@@ -277,22 +278,7 @@ export const play = {
     if (e.kind === 'owner') {
       const j = this.jeh.find(q => !q.gone && hyp(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 1.3);
       if (j) return { i: '🧤', n: 'SEBRAT', f: () => this.syringe(j, t) };
-      const p = this.poops.find(q => e.dist(q) < 1.5);
-      if (p) return { i: '🛍️', n: 'SEBRAT', f: () => this.bagPoop(p, t) };
       if (sh) return { i: '🛒', n: 'KRÁM', f: () => this.ui.shop(this, sh) };
-      const fe = nr('fet', 3);
-      if (fe && t.beer > 0.15)
-        return {
-          i: '🍺',
-          n: 'DÁT PIVO',
-          f: () => {
-            fe.st = 'beer';
-            fe.bt = 25;
-            t.beer = Math.max(0, t.beer - 0.25);
-            this.prog(t, 'fetbeer');
-            fe.say(L.fetBeer, { force: 1 });
-          },
-        };
       if (this.latchedBy(e))
         return {
           i: '🦵',
@@ -303,8 +289,6 @@ export const play = {
           },
         };
       if (this.fount(e)) return { i: '⛲', n: 'NAPÍT', f: () => this.drinkW(e) };
-      const k = ['parek', 'rizek', 'psipivo', 'vodka'].find(q => t.inv[q] > 0);
-      if (k && e.dist(t.dog) < 2.6 && t.dog.fat < 0.5) return { i: { parek: '🌭', rizek: '🥩', psipivo: '🥣', vodka: '🍸' }[k], n: 'NAKRMIT ' + t.inv[k], f: () => this.feedDog(t, k) };
       return { i: '🍺', n: 'NAPÍT SE', idle: 1, f: () => this.sip(e) };
     }
     const n = this.nose(e);
@@ -480,16 +464,6 @@ export const play = {
       this.setLeash(t, true);
     } else this.note(t, 'Moc daleko. Cinkni pivem.');
   },
-  feedDog(t, k) {
-    const o = t.owner,
-      d = t.dog;
-    t.inv[k]--;
-    o.a.play('wave', { dur: 1 });
-    const p = o.fwd(1.1);
-    this.addFood(k === 'psipivo' ? 'miska' : k === 'rizek' ? 'steak' : k === 'vodka' ? 'vodka' : 'parek', p.x, p.z, 1);
-    fx('svist', { vol: 0.4 });
-    this.save();
-  },
   addFood(k, x, z, nt, id) {
     const m = item(k, this.scene);
     m.position.set(x, this.W.height(x, z) + 0.01, z);
@@ -505,7 +479,7 @@ export const play = {
     let b = null,
       bd = r;
     for (const f of this.foods) {
-      if (f.k === 'vodka') continue;
+      if (f.k === 'vodka' || f.k === 'pilulka') continue; // nobody eats these by himself
       const d = hyp(f.pos.x - p.x, f.pos.z - p.z);
       if (d < bd) {
         bd = d;
@@ -524,7 +498,7 @@ export const play = {
     sample('mlask', { x: f.pos.x, z: f.pos.z, at: 0.3 });
     this.parts.burst(f.pos, 5, [0.7, 0.4, 0.2], { s: 0.025 });
     if (e.kind !== 'dog' || !e.team) return;
-    this.emit('eat', { e, k: f.k });
+    this.emit('eat', { e, k: f.k }); // munice: what goes in decides what comes out
     e.a.do('eat', 1.1);
     if (f.k === 'vodka') {
       e.drunk = Math.min(1, e.drunk + 0.42);
@@ -539,7 +513,6 @@ export const play = {
   eat(e, k) {
     const b = e.fat;
     e.fat = Math.min(1.7, e.fat + k);
-    e.poo = Math.min(1, e.poo + 0.28);
     this.pop('+' + Math.round(k * 60) + ' kg', e.a.headTop(V3()), '#ffb0c0');
     fx('boing', { vol: 0.5, x: e.pos.x, z: e.pos.z });
     if (b < 0.9 && e.fat >= 0.9) {
@@ -551,20 +524,9 @@ export const play = {
   drinkW(e) {
     this.emit('water', { e });
     e.drunk = Math.max(0, e.drunk - 0.35);
-    if (e.trip) e.trip.t = Math.min(e.trip.t, 0.2);
     e.kind === 'dog' ? e.a.do('eat', 1.2) : e.a.play('drink', { from: 1, dur: 1.6 });
     [0, 0.25, 0.5].forEach(d => sample('lok', { at: d }));
     this.pop('VODA. FUJ.', e.a.headTop(V3()), '#8fd4ff');
-  },
-  bagPoop(p, t) {
-    this.poops.splice(this.poops.indexOf(p), 1);
-    p.m.removeFromParent();
-    this.send({ k: 'gone', id: p.id });
-    t.ammo.hovno = (t.ammo.hovno || 0) + 1;
-    fx('bobek', { vol: 0.6 });
-    this.earn(t, 20, 'Zelená hlídka');
-    this.prog(t, 'sacek');
-    if (this.wanted && this.wanted.p === p) this.wanted = null;
   },
   syringe(j, t) {
     j.gone = 1;
@@ -588,19 +550,6 @@ export const play = {
     e.a.face.talk = 0;
     for (const n of this.npcs) {
       const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
-      if (n.type === 'fet' && d < 7) {
-        n.hafu = (n.hafu || 0) + 1; // not n.sc, that is the scooter
-        if (n.hafu >= 3) {
-          n.hafu = 0;
-          this.prog(e.team, 'fetrun');
-          n.st = 'flee';
-          n.ft = 7;
-          n.fx = e.pos.x;
-          n.fz = e.pos.z;
-          n.say(L.fetRun, { force: 1 });
-          this.earn(e.team, 15, 'Hlídač');
-        }
-      }
       if (n.type === 'joga' && d < 13 && !n.pack && n.down <= 0 && this.npcs.some(q => q.type === 'joga' && hyp(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 6)) {
         setTimeout(() => {
           n.fall(1.6);
@@ -767,35 +716,6 @@ export const play = {
         break;
       }
   },
-  poop(e) {
-    if (e.down > 0 || e.run || e.poo < 0.12 || e.a.actn === 'poop') return;
-    e.a.do('poop', 2.3);
-    fx('prd', { x: e.pos.x, z: e.pos.z, at: 0.4 });
-    setTimeout(() => {
-      if (e.down > 0) return;
-      const r = e.a.rear(V3());
-      const pp = this.addPoop(r.x - Math.sin(e.yaw) * 0.1, r.z - Math.cos(e.yaw) * 0.1, 0.8 + e.fat * 0.7, 1, e.team.id);
-      this.emit('poop', { e, p: pp });
-      e.poo = Math.max(0, e.poo - 0.6);
-      e.fat = Math.max(0, e.fat - 0.1);
-      fx('bobek', { x: r.x, z: r.z });
-      this.pop(pick(['UF.', 'O KILO LEHČÍ', 'MISTROVSKÝ DÍLO']), e.a.headTop(V3()), '#d9a06a');
-      this.prog(e.team, 'poop');
-    }, 1500);
-    this.censor(e);
-    setTimeout(() => this.censorOff(e), 2200);
-  },
-  addPoop(x, z, s, nt, tid, id) {
-    const m = item('hovno', this.scene);
-    m.position.set(x, this.W.height(x, z), z);
-    m.scale.setScalar(s * 1.25);
-    m.rotation.y = Math.random() * 6;
-    const p = { pos: m.position, m, id: id || Math.random().toString(36).slice(2, 8), t: this.time, tid };
-    this.poops.push(p);
-    if (this.poops.length > 24) this.poops.shift().m.removeFromParent();
-    if (nt) this.send({ k: 'poop', x, z, s, id: p.id, tid });
-    return p;
-  },
   pounce(e, h) {
     e.vy = 3.4;
     e.v = Math.max(e.v, 6);
@@ -849,6 +769,7 @@ export const play = {
       n.ct = 13;
       n.say(L.grill[1], { force: 1 });
       this.eat(e, 0.24);
+      this.emit('eat', { e, k: 'steak' });
       sample('mlask');
       this.earn(e.team, 30, 'Loupež steaku');
     } else {
@@ -857,6 +778,7 @@ export const play = {
       n.ft = 14;
       n.say(L.pizza[2], { force: 1 });
       this.eat(e, 0.3);
+      this.emit('eat', { e, k: 'pizza' });
       sample('mlask');
       this.earn(e.team, 45, 'Pizza zdarma');
     }
@@ -909,22 +831,6 @@ export const play = {
     }
   },
   // ---------- trouble ----------
-  prick(n, e) {
-    if (e.trip || !every('pr' + n.i, 6)) return;
-    const tr = pick(TRIPS);
-    e.trip = { id: tr.id, t: tr.d };
-    this.prog(e.team, 'trip');
-    fx('jehla');
-    n.st = 'flee';
-    n.ft = 8;
-    n.fx = e.pos.x;
-    n.fz = e.pos.z;
-    for (const q of this.npcs) if (q.type === 'fet') q.calm = 150;
-    this.fall(e, 1);
-    sample('smichF', { x: n.pos.x, z: n.pos.z, vol: 0.6 });
-    if (tr.id === 'zajici') this.haresHunt = e;
-    if (e.team === this.team0) this.ui.trip(tr.n);
-  },
   latchedBy(e) {
     return this.npcs.find(n => n.latch === e);
   },
@@ -932,46 +838,6 @@ export const play = {
     const l = this.npcs.filter(q => q !== n && q.a && (q.type === 'joga' ? !q.pack : ['walker', 'cop', 'holub', 'grill', 'tour', 'runner'].includes(q.type)) && q.down <= 0 && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < r);
     const o = this.ents.find(e => e.kind === 'owner' && hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z) < r * 0.6);
     return o && Math.random() < 0.5 ? o : l.find(q => q.type === 'joga') || pick(l) || null;
-  },
-  want(e, k, p) {
-    if (this.wanted) return;
-    const c = this.npcs.find(n => n.type === 'cop');
-    if (!c) return;
-    if (hyp(c.pos.x - e.pos.x, c.pos.z - e.pos.z) > 45) {
-      const s = this.hideSpot(c, e);
-      if (s) {
-        c.pos.x = s.x;
-        c.pos.z = s.z;
-        c.st = 'hide';
-      }
-    }
-    this.wanted = { e, p };
-    this.note(e.team, 'Ten keř se pohnul');
-  },
-  hideSpot(n, e) {
-    const m = e || this.me;
-    for (let i = 0; i < 24; i++) {
-      const a = Math.random() * 6.28,
-        d = 13 + Math.random() * 10,
-        x = m.pos.x + Math.sin(a) * d,
-        z = m.pos.z + Math.cos(a) * d;
-      if (this.W.dist(x, z) > 1.5 && !this.W.near(x, z, 1, []).length) return { x, z };
-    }
-    return null;
-  },
-  fine(n, e) {
-    const t = e.team;
-    this.prog(t, 'pokuta');
-    if (t.money >= 40) {
-      const f = Math.min(t.money, 100);
-      this.earn(t, -f, 'Pokuta');
-      n.say(L.cop[2], { force: 1 });
-      fx('spatne');
-    } else {
-      n.say(['Tak domluva. Ale přísná.'], { force: 1 });
-    }
-    this.wanted = null;
-    if (n.a) n.a.play('angry');
   },
   crash(n) {
     fx('bowling', { x: n.pos.x, z: n.pos.z });
@@ -1041,7 +907,7 @@ export const play = {
     if (am <= 0) {
       if (every('emp', 0.7)) {
         fx('klik');
-        this.note(t, G.id === 'hovno' ? 'Nejdřív musí pes' : 'Došla munice. Zajdi do krámu.');
+        this.note(t, 'Došla munice. Zajdi do krámu.');
       }
       return;
     }
@@ -1089,12 +955,12 @@ export const play = {
     this.send({ k: 'shot', o: { ...o, by: 0 } });
   },
   shot(o) {
-    fx(o.id === 'burt' ? 'prask' : o.id === 'knedlik' ? 'skyt' : o.id === 'hovno' ? 'bobek' : 'svist', { x: o.x, z: o.z, vol: o.id === 'wapka' ? 0.15 : 0.6 });
+    fx(o.id === 'burt' ? 'prask' : o.id === 'knedlik' ? 'skyt' : 'svist', { x: o.x, z: o.z, vol: o.id === 'wapka' ? 0.15 : 0.6 });
     if (o.id === 'burt') {
       fx('start', { x: o.x, z: o.z, vol: 0.6 });
       this.shake(0.2, o.by || null);
     }
-    const m = o.id === 'wapka' ? null : o.id === 'knedlik' ? new T.Mesh(kned(), (flatMat.k ||= flatMat({ ns: '20.' }))) : item(o.id === 'burt' ? 'parek' : 'hovno', this.scene);
+    const m = o.id === 'wapka' ? null : o.id === 'knedlik' ? new T.Mesh(kned(), (flatMat.k ||= flatMat({ ns: '20.' }))) : item('parek', this.scene);
     if (m) {
       m.scale.setScalar(o.id === 'burt' ? 3 : 1.5);
       m.frustumCulled = false;
@@ -1136,11 +1002,6 @@ export const play = {
               n.pack = null;
               n.call = 0;
             }
-          fx('plesk', { x: q.x, z: q.z });
-        }
-        if (q.id === 'hovno') {
-          this.decals.add(q.x, q.z, 0.45, [0.22, 0.13, 0.06], 0.85, 50);
-          this.parts.burst(q, 14, [0.3, 0.18, 0.08], { v: 2.6, up: 3, s: 0.05 });
           fx('plesk', { x: q.x, z: q.z });
         }
         if (q.m) q.m.removeFromParent();
@@ -1192,25 +1053,11 @@ export const play = {
       n.pos.x += q.vx * 0.012;
       n.pos.z += q.vz * 0.012;
       n.drunk = Math.min(1, (n.drunk || 0) + 0.03);
-      if (n.type === 'fet') {
-        n.st = 'flee';
-        n.ft = 5;
-        n.fx = n.pos.x - q.vx;
-        n.fz = n.pos.z - q.vz;
-        if (every('wf' + n.i, 3)) n.say(L.fetRun, { force: 1 });
-      }
     } else {
       if (n.type === 'hare') {
         n.fall(5);
         n.fl = 0;
       } else this.knock(n, q.vx * k * 5, q.vz * k * 5, by);
-      if (q.id === 'hovno') {
-        n.say(['To je HOVNO!', 'Kdo to… ono to smrdí!'], { force: 1 });
-        if (by) {
-          this.earn(by.team, 35, 'Přímej zásah');
-          this.want(by.team.owner, 1);
-        }
-      }
     }
     this.send({ k: 'x', t: 'hit', i: n.i, w: q.id, vx: q.vx, vz: q.vz });
   },
@@ -1261,7 +1108,11 @@ export const play = {
       } else if (id === 'kafe') {
         o.drunk = d.drunk = 0;
         sample('lok');
-      } else t.inv[id] = (t.inv[id] || 0) + 1;
+      } else {
+        t.inv[id] = (t.inv[id] || 0) + 1;
+        t.hand = id; // the last thing bought is the first one in the hand
+      }
+      this.emit('koupeno', { t, k: id });
     }
     if (k === 'leash') {
       const l = LEASHES[id];

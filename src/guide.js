@@ -200,13 +200,13 @@ export const guide = {
   // ---------- weapon wheel ----------
   nextGun(d) {
     const t = this.team0,
-      l = [null, ...['burt', 'knedlik', 'hovno', 'wapka'].filter(k => t.guns[k])];
+      l = [null, ...['burt', 'knedlik', 'wapka'].filter(k => t.guns[k])];
     if (l.length < 2) return;
     this.setGun(l[(l.indexOf(t.gun) + d + l.length) % l.length]);
   },
   pickGun(i) {
     const t = this.team0,
-      l = ['burt', 'knedlik', 'hovno', 'wapka'].filter(k => t.guns[k]);
+      l = ['burt', 'knedlik', 'wapka'].filter(k => t.guns[k]);
     if (i < l.length) this.setGun(t.gun === l[i] ? null : l[i]);
   },
   setGun(k) {
@@ -233,7 +233,6 @@ export const guide = {
     const far = n => this.ents.every(q => q.dist(n) > 48),
       age = k => this.time - (seen[k] ?? -400) + Math.random() * 60;
     const ev = [
-      ['fet', age('fet') * 1.35],
       ['kuryr', age('kuryr')],
       ['hare', age('hare') * 0.9],
       ['smecka', age('smecka_') * 0.8],
@@ -266,24 +265,6 @@ export const guide = {
           n.a.pos.copy(n.pos);
         }
       };
-    if (k === 'fet') {
-      const l = N.filter(n => n.type === 'fet');
-      if (!l.every(far) || l.some(n => n.st === 'beer') || this.W.litter(e.pos.x, e.pos.z) < 0.34 || !every('fetdir', 260)) return 0;
-      const s = this.spotNear(e, 21, 27);
-      if (!s) return 0;
-      l.forEach((n, i) => {
-        mv(n, { x: s.x + i * 1.3, z: s.z + i * 0.6 });
-        n.home.set(s.x, 0, s.z);
-        n.st = 'idle';
-        n.tgt = e;
-        n.hT = 34;
-      });
-      setTimeout(() => {
-        l[0].say(['Hele, čerstvý maso.', 'Šéfe, nemáš pětku? A žílu?', 'Ten pes vypadá klidně. To spravíme.'], { force: 1 });
-        sample('kasel', { x: s.x, z: s.z, vol: 0.8 });
-      }, 900);
-      return 1;
-    }
     if (k === 'kuryr') {
       const n = N.find(q => q.type === 'kuryr');
       if (!n || !far(n)) return 0;

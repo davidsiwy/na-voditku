@@ -1,0 +1,103 @@
+// Every line of the police in one place. {a} becomes "a" when a woman speaks. At most seven words, always polite.
+export const TX = {
+  // ---------- witnesses ----------
+  svedek: ['Dobrý den. Já bych něco nahlásil{a}.', 'Ne, pes to není. Ale má obojek.', 'Ano, na čtyřech. Ne, zdravej.', 'Počkám na lince.', 'Já nechci nikoho práskat. Ale píšu si to.', 'Modrá mikina. Vzadu bláto.'],
+  svedekEn: ['Hello? There is a man. He is a dog.', 'No, no accident. He is on a leash.'],
+  svedekPivo: ['Tak já zavolám potom.', 'Na jedno? To bych moh{la}.'],
+  svedekLek: ['Spadl mi. Byl novej.', 'Displej. Zase.'],
+  svedekPad: ['Zavolám, až vstanu.'],
+  // ---------- Vomáčka ----------
+  ker: ['Šum.', 'Nerušte, prosím. Rostu.', 'Šumění. Obyčejné šumění.'],
+  kerPlno: ['Obsazeno.', 'Tady už sedím já.', 'Najděte si vlastní.'],
+  kerMokro: ['Hlásím, že prší.', 'Toho jsem si nevšiml.', 'Jsem ve službě.'],
+  kerKolega: ['Zdravím, kolego. Nic?', 'Kolego, máte tam ptáka.', 'Taky na ně čekáte?'],
+  kerChyt: ['Dobrý den. Nelekejte se.', 'Dobrý den. To jsem já.', 'Pardon. Tady vzadu.'],
+  kerSmyk: ['Reku. Reku, sedni. Prosím.', 'To je služební tempo.', 'Nepouštějte ho. Pusťte mě.'],
+  kerZada: ['Moje větve.', 'To byl letošní výhon.'],
+  // ---------- Kubátová ----------
+  kubTrava: ['Na trávu nesmím. Počkám.', 'Vstup na trávník je zakázán. I mně.', 'Z té trávy prosím sejděte.'],
+  kubStat: ['Zpomalte. Je tu šest v hodině.', 'Neběhejte, prosím. Já taky neběhám.', 'Paragraf čtyři, odstavec pes.'],
+  kubChyt: ['Dobrý den. Máte chvilku?', 'Tak. Vezmeme to popořadě.'],
+  // ---------- Rek, the police dog ----------
+  rek: ['Haf. Služebně.', 'Haf. Mám vás ve spise.'],
+  rekChyt: ['Haf. Dobrý den.', 'Mám je. Kdo má tužku? Já mám tlapy.'],
+  rekParek: ['Nic necejtím. Rýma.', 'Tady nikdo není. Potvrzuju.'],
+  rekBobek: ['Tohle je čerstvý.', 'Zajímavej názor.'],
+  rekStopa: ['Stopa končí. Voda.', 'Umyl se. Podraz.'],
+  // ---------- Hynek with the net ----------
+  chytVod: ['Toho na vodítku nesmím.', 'Já počkám, až ho pustíte.', 'Krásný kus. Škoda vodítka.'],
+  chytSit: ['Krásný kus.', 'Původně jsem chtěl motýly.', 'Jen klid. Klec je větraná.'],
+  chytKlec: ['Klec je služební.', 'Ona nemá brzdy. Hlásil jsem to.', 'Počkejte. Je na inventář.'],
+  chytDone: ['Tak zase nic. Motýl by neutek.', 'Klec vrátím umytou.'],
+  // ---------- the hedge ----------
+  plot: ['Raz, dva. Raz, dva.', 'My jsme jen živý plot.', 'Kdo mi šlape na kořen?'],
+  plotKruh: ['Vzdejte se. Jste za plotem.', 'Plot se zavírá. Pozor na prsty.'],
+  plotKolega: ['Zařaď se, kolego.', 'Mladej, drž rozestup.'],
+  plotAu: ['Něco mě kouslo. Hlásím škůdce.', 'Škůdce. Zezadu.'],
+  plotSmrad: ['Tady ne. Tady něco leží.'],
+  // ---------- the search ----------
+  slova: ['Cukr,', 'káva,', 'limonáda,', 'čaj,', 'rum,', 'BUM!'],
+  hnul: ['Hnul jste se.', 'Vy tam. Viděl jsem ucho.', 'To není socha. To dýchá.'],
+  hnulPes: ['Ten pán na zemi se hnul.', 'Pes se hnul. Zapište to.'],
+  hnulKer: ['Ten keř byl vedle.', 'Keř má čtyři ruce. Divné.', 'Ten keř minule stál jinde.'],
+  socha: ['Hezká socha. Trochu bříško.', 'Tady dřív stál koš.', 'Umění. Já tomu nerozumím.'],
+  sousto: ['S marmeládou došly.', 'Já mám cukrovku. Jen jednu.', 'Včerejší. Ale dobré.'],
+  konec: ['Nikde nikdo. Pauza.', 'Koblihy došly. Končíme.', 'Asi to byl vítr.'],
+  bezKoblih: ['Kde jsou koblihy?', 'Bez koblih nepátráme. Předpis.'],
+  bezCepice: ['Bez čepice jsem soukromá osoba.', 'Kde mám čepici?'],
+  dech: ['Vteřinku. Prosím.', 'Já vás dohoním. Potom.'],
+  // ---------- caught ----------
+  hotovo: ['Děkuju. Hezký zbytek dne.', 'Příště chytnu dřív. Hezký den.'],
+  ujel: ['Ještě jsme neskončili.', 'Já to píšu tužkou, počkejte.'],
+  posilen: ['Rozvazujete mi tkaničky. Pětka.'],
+  // ---------- ordinary offences ----------
+  volno: ['Toho pána si prosím připněte.', 'Ten pán k někomu patří?'],
+  volnoOk: ['Děkuju. Sluší vám to.', 'Vidíte. Hned je klid.'],
+  volnoNe: ['Tak to budu muset zapsat.'],
+  bobek: ['Něco vám upadlo.', 'Tohle je asi vaše.'],
+  bobekOk: ['Vidíte. A hned je tu líp.', 'Děkuju. Hezky zavázané.'],
+  bobekNe: ['Zapíšu to jako ztrátu.'],
+  glazura: ['Máte něco kolem pusy.', 'To je jahodová. Tu poznám.'],
+  // ---------- drunk dog ----------
+  foukej: ['Foukněte si, prosím.', 'Tady do balonku, prosím.'],
+  foukejDal: ['Ještě. Ještě.', 'Nesahejte na něj. Ještě.'],
+  rekord: ['Rekord směny. Gratuluju.', 'Tohle jsme tu ještě neměli.'],
+  strizlivy: ['Nula. Zklamal jste mě.'],
+  cara: ['A teď po čáře, prosím.', 'Jen jeden krok za druhým.'],
+  caraOk: ['Rovnější než ta čára.', 'V pořádku. Můžete řídit. Vlastně ne.'],
+  caraNe: ['Čára je rovná. Vy ne.', 'Tu čáru dělal náměstek. Taky pil.'],
+  // ---------- you in the cap ----------
+  kolega: ['Kolego, vás neznám.', 'Kolego, kde máte zbytek uniformy?'],
+  // what you fine people for: [line, money, only when the person has it]
+  pokuta: [
+    ['Chůze bez cíle. Dvacet.', 20],
+    ['Pomalé venčení. Čtyřicet.', 40, 'pet'],
+    ['Nevhodný klobouk. Třicet.', 30, 'hat'],
+    ['Tkanička. Deset.', 10],
+    ['Moc koukáte. Dvacet.', 20],
+    ['Dýcháte nahlas. Třicet.', 30],
+    ['Úsměv bez povolení. Dvacet.', 20],
+    ['Prázdná taška. Deset.', 10, 'bag'],
+    ['Stín na chodníku. Deset.', 10],
+    ['Dioptrie. Dvacet.', 20, 'glasses'],
+  ],
+  pokutaVina: ['A teď to druhé.', 'My víme proč.', 'Nechcete nám něco říct?'],
+  nevinny: ['A na to je vyhláška?', 'Já jsem tu na procházce.', 'Tak to mi napište papír.'],
+  vinny: ['Jak to víte?', 'Tady máte. A Jarmile nic.', 'Já věděl{a}, že se na to přijde.', 'Bylo to jen jednou. V září.'],
+};
+// what stands on your list, and what it costs
+export const DUVOD = {
+  srazka: ['Převržený občan.', 15],
+  strom: ['Pokropený občan.', 20],
+  kradez: ['Cizí věc v tlamě.', 40],
+  cop: ['Převržený strážník.', 60],
+  sacek: ['Zásah sáčkem.', 35],
+  zbran: ['Střelba potravinou.', 45],
+  bobek: ['Zapomenutý předmět.', 20],
+  volno: ['Pán bez vodítka.', 20],
+  svedek: ['Rušení telefonátu.', 15],
+  cepice: ['Cizí čepice.', 50],
+  koblihy: ['Koblihy. Služební.', 60],
+  ticho: ['Hluk při pátrání.', 15],
+  jine: ['A celkově.', 20],
+};

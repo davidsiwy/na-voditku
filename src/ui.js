@@ -7,6 +7,7 @@ import { fx, setSound, audio, say } from './audio.js';
 import { findMesh } from './finds.js';
 import { ITEMS, item } from './bits.js';
 import { gunGeo } from './play.js';
+import { COUNTER } from './munice/data.js';
 import { flatMat, TIMES, Q } from './gfx.js';
 import { uiq, kgs } from './uiq.js';
 import { partyUi } from './party.js';
@@ -116,7 +117,7 @@ export class UI {
           this.lock();
           return;
         }
-        const k = e.button === 2 ? (this.game.role === 'dog' ? 'snf' : 'leash') : e.button === 1 ? 'cink' : this.game.lt.gun && this.game.role !== 'dog' && !this.game.tug && !this.game.duel ? 'gun' : 'act';
+        const k = e.button === 2 ? (this.game.role === 'dog' ? 'snf' : 'leash') : e.button === 1 ? 'cink' : (this.game.lt.gun || (this.game.thrBtn && this.game.thrBtn())) && this.game.role !== 'dog' && !this.game.tug && !this.game.duel ? 'gun' : 'act';
         p.k = 'look';
         p.mouse = 1;
         p.act = k;
@@ -319,7 +320,7 @@ export class UI {
       if (this.nk === 'pee') {
         g.peeStart(t.dog);
         t.dog.peeA = 2.4;
-      } else g.poop(t.dog);
+      } else g.strain ? g.strain(1) : g.poop(t.dog);
     }
     if (k === 'jump') {
       if (g.tug) I.act = true;
@@ -336,7 +337,10 @@ export class UI {
     if (k === 'pee') g.peeStart(t.dog);
     if (k === 'poop') g.poop(t.dog);
     if (k === 'rocket') g.rocket(t.dog);
-    if (k === 'gun') this.fire = 1;
+    if (k === 'gun') {
+      if (!t.gun && g.thrTap) g.thrTap();
+      else this.fire = 1;
+    }
     if (k === 'hod') g.spinDown();
     if (k === 'leash') {
       this.lt = performance.now();
@@ -357,6 +361,7 @@ export class UI {
         f();
       }
     }
+    if (k === 'need' && g.strain) g.strain(0); // the longer he holds, the farther it flies
     if (k === 'jump' && g.tug) this.in.act = false;
     if (k === 'snf') this.in.snf = false;
     if (k === 'bark') this.bk0 = 0;
@@ -505,8 +510,8 @@ export class UI {
     const d = g.team0.dog;
     if (b.need) {
       const k = d.poo > 0.55 || (d.poo > 0.12 && g.wantPoo()) ? 'poo' : d.pee > 0.92 ? 'pee' : null;
-      b.need.classList.toggle('hide', !k && !d.peeing);
-      if (k) set(b.need, k === 'poo' ? '💩' : '💦', k === 'poo' ? 'KADIT' : 'ČŮRAT');
+      b.need.classList.toggle('hide', !k && !d.peeing && !d.str);
+      if (k) set(b.need, k === 'poo' ? (g.gutIcon ? g.gutIcon(d) : '💩') : '💦', k === 'poo' ? 'KADIT' : 'ČŮRAT');
       this.nk = k;
     }
     if (b.bark) {
@@ -515,8 +520,10 @@ export class UI {
       b.bark.classList.toggle('hl', z);
     }
     if (b.gun) {
-      b.gun.classList.toggle('hide', !o.gun);
-      if (o.gun) cnt(b.gun, o.gun[1]);
+      b.gun.classList.toggle('hide', !o.gun && !o.thr);
+      if (o.gun) set(b.gun, '🔫', 'PAL');
+      else if (o.thr) set(b.gun, o.thr.i, o.thr.n);
+      if (o.gun || o.thr) cnt(b.gun, o.gun ? o.gun[1] : o.thr.c);
     }
     if (b.rocket) {
       b.rocket.classList.toggle('hide', o.rocket === null);
@@ -732,10 +739,6 @@ export class UI {
       this.tq = { z: t.querySelector('.z'), n: t.querySelector('.n'), p: t.querySelector('.p i'), w: t.querySelector('.b').clientWidth };
     }
   }
-  trip(n) {
-    const e = $(`<div id=trip><span>${esc(n)}</span></div>`, this.root);
-    setTimeout(() => e.remove(), 3000);
-  }
   count(n) {
     this.cn && this.cn.remove();
     this.cn = $(`<div id=cnt><span>${n}</span></div>`, this.root);
@@ -856,7 +859,7 @@ export class UI {
       tb.innerHTML = tabs.map(k => `<button data-t=${k} class="${k === cur ? 'on' : ''}">${T_[k]}${k === 'sell' && t.bag.length ? ' (' + t.bag.length + ')' : ''}</button>`).join('');
       let h = '';
       if (cur === 'food')
-        h = FOOD.map(f =>
+        h = (COUNTER[where] ? COUNTER[where].map(k => FOOD.find(f => f.id === k)).filter(f => !g.sold || !g.sold(f.id)) : FOOD).map(f =>
           row(
             f.id === 'pivo' ? em('🍺') : f.id === 'kafe' ? em('☕') : img('i:' + ({ psipivo: 'miska', rizek: 'steak' }[f.id] || f.id)),
             f.n + (t.inv[f.id] ? ` (máš ${t.inv[f.id]})` : ''),
@@ -1119,6 +1122,7 @@ export class UI {
       }
     };
     for (const k of g.poops) dot(k.pos.x, k.pos.z, 2.2, '#6b3f1a');
+    if (g.terrDots) for (const k of g.terrDots()) dot(k.x, k.z, 3, k.c, '#24150d'); // munice: ribbons on trees
     for (const n of g.npcs) {
       if (n.type === 'fet') dot(n.pos.x, n.pos.z, 3.4, '#7be04a', '#24150d');
     }
@@ -1222,6 +1226,7 @@ export class UI {
         c.strokeStyle = '#24150d';
         c.stroke();
       };
+      if (g.terrDots) for (const k of g.terrDots()) dot({ pos: k }, 3.2, k.c);
       for (const n of g.npcs) if (n.type === 'fet') dot(n, 3.6, '#7be04a');
       for (const t of g.teams) for (const e of [t.dog, t.owner]) if (e !== me) dot(e, 4, t === g.team0 ? '#ff7f3a' : '#58c8ff');
       const y = me.yaw,
