@@ -4,8 +4,6 @@ import * as T from 'three';
 import { V3 } from '../actors.js';
 import { toGeo, lin } from '../lp.js';
 import { flat } from '../zbrane/modely.js';
-import { fx } from '../audio.js';
-import { HAVET } from './hony.js';
 const W1 = [[0, 1]];
 export const STYL = [
   null,
@@ -38,10 +36,15 @@ export const STYL = [
     q.ico([0, 0.13, 0], [0.16, 0.09, 0.16], lin(0xd2281e), W1);
     q.box([0, 0.12, 0.17], [0.2, 0.02, 0.13], lin(0xffd23e));
     q.tube([[0, 0.2, 0], [0, 0.28, 0]], 0.012, lin(0x2a2a30), W1);
-    q.box([0, 0.285, 0], [0.42, 0.012, 0.05], lin(0x3aa8ff));
   }],
 ];
-const DRUHY = () => Object.keys(HAVET).filter(k => !HAVET[k].boss && !/^(vrana|dvoj|hnizdo)/.test(k));
+// where the head is, also of a big one
+export const hlavaP = (n, o) => {
+  const a = n.a,
+    b = a.big || 1;
+  o.copy(a.rig.wp[a.ix.Head]);
+  return b === 1 ? o : o.sub(a.pos).multiplyScalar(b).add(a.pos);
+};
 let S;
 export default {
   id: 'styl',
@@ -50,16 +53,12 @@ export default {
     S = { m: new Map(), g: [] };
     g.styl = {
       // the first one of its kind goes into the album
-      chycen(k, s) {
-        const A = (g.md('styl').a ||= {}),
-          key = k + s,
-          nove = !A[key];
-        A[key] = 1;
-        if (nove) {
-          g.ui.toast(`${STYL[s][0]} ${HAVET[k].n} ${STYL[s][1]}  ${Object.keys(A).length}/${DRUHY().length * 5}`);
-          fx('start', { vol: 0.7 });
-          g.save();
-        }
+      // and hangs under the roof of the stall (mod/klobouk.js). od = how many were dead by then, 40 later the next one is certain
+      chycen(k, s, od) {
+        const D = g.md('styl');
+        (D.a ||= {})[k + s] = 1;
+        D.od = Math.max(D.od || 0, od || 0);
+        g.save();
       },
     };
   },
@@ -78,12 +77,13 @@ export default {
         g.scene.add(m);
       }
       const a = n.a,
-        h = a.rig.wp[a.ix.Head],
+        h = m.position,
         k = a.H.hs * (a.big || 1);
-      m.position.copy(h);
+      hlavaP(n, m.position);
+      if (s !== 1 && s !== 3) m.position.y -= 0.19 * k;
       m.rotation.set(0, a.yaw ?? n.yaw, 0);
-      m.scale.setScalar(k * 1.35);
-      m.visible = !n.x.pryc && !n.mrt;
+      m.scale.setScalar(k * (s === 1 ? 1.5 : s === 3 ? 1.6 : 2)); // big enough to be read from ten metres
+      m.visible = !n.x.pryc && !n.mrt && !(a.mesh.material.uniforms.uFade?.value < 0.45);
       if (Math.random() < 0.06) g.parts.add(h.x + (Math.random() - 0.5) * 0.5, h.y + Math.random() * 0.5, h.z + (Math.random() - 0.5) * 0.5, 0, 0.4, 0, { c: [1, 0.85, 0.3], s: 0.05, d: 0.6, glow: 2.4 });
     }
     for (const [n, m] of S.m)

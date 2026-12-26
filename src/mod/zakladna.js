@@ -286,8 +286,9 @@ export default {
       }
       const O = HAVET[n.o.k].o;
       b.visible = !n.mrt;
-      b.scale.setScalar(1.25);
-      b.position.set(n.pos.x, g.W.height(n.pos.x, n.pos.z) + (n.a.air || 0) + (n.air || 0) + (O.h || 0.8) + (O.r || 0.4) * 0.95, n.pos.z);
+      const vb = n.a.big || 1;
+      b.scale.setScalar(1.25 * vb);
+      b.position.set(n.pos.x, g.W.height(n.pos.x, n.pos.z) + ((n.a.air || 0) + (n.air || 0) + (O.h || 0.8) + (O.r || 0.4) * 0.95) * vb, n.pos.z);
       b.rotation.set(0, n.yaw, Math.sin(g.time * 9 + n.i) * 0.09 * Math.min(1, n.v || 0));
       n.sudP = b.position;
     }

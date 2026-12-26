@@ -215,6 +215,7 @@ function kousnut(g, t) {
   fx('au', { x: o.pos.x, z: o.pos.z, p: o.def.sex === 'f' ? 1.5 : 1 });
   g.parts.burst(V3(o.pos.x, o.pos.y + 0.8, o.pos.z), 8, [0.3, 0.42, 0.65], { v: 2, up: 3, s: 0.09 });
   o.zur = g.time + 6;
+  g.klob.srazit(o);
   const spal = S.nu && S.nu.k === 'spi';
   konecNudy(g, o);
   if (o.ctl === 'bot') rekni(g, o, spal ? 'vzbudil' : 'au');

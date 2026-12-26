@@ -184,7 +184,7 @@ export function vlna(g, x, z, L) {
 // a boss is a trick to be found out, not a sack of health: far away he is only a little tougher
 const zivoty = (k, f) => HAVET[k].hp * (HAVET[k].boss ? 1 + (f - 1) * 0.3 : f);
 const oblec = n => {
-  if (!HAVET[n.o.k].boss && HAVET[n.o.k].ai !== 'nic' && HAVET[n.o.k].ai !== 'vrana' && !/^dvoj/.test(n.o.k) && Math.random() < 0.05) n.x.st = 1 + Math.floor(Math.random() * 5);
+  if (!HAVET[n.o.k].boss && HAVET[n.o.k].ai !== 'nic' && HAVET[n.o.k].ai !== 'vrana' && !/^dvoj/.test(n.o.k) && (Math.random() < 0.04 || S.g.klob.jiste())) n.x.st = 1 + Math.floor(Math.random() * 5);
 };
 const zrod = n => {
   n.ov = mozek;
@@ -254,6 +254,7 @@ function mozek(n, dt, g) {
   const la = g.piti && !H.boss && g.piti.laska();
   if (la && hyp(la.pos.x - n.pos.x, la.pos.z - n.pos.z) < 26) return laska(n, dt, g, la);
   if (n.utk > 0) return utek(n, dt, g, H), true;
+  if ((n.x.st || n.gar || g.klob.kral()) && g.klob.krok(n, dt, H)) return true;
   if (n.klid && pase(n, dt, g, H)) return true;
   if (n.utk > 0) return true;
   if (provaz(n, g, H)) return true;
@@ -518,7 +519,7 @@ function beran(n, dt, g, H, e, d) {
 // ---------- somebody of us is hit: on his own phone ----------
 function hurt(g, e, o) {
   if (!e.mine) return g.send({ k: 'hony:au', t: e.team.id, d: e.kind === 'dog' ? 1 : 0, vx: r2(o.vx || 0), vy: r2(o.vy || 0), vz: r2(o.vz || 0), w: o.w });
-  if (e.x.ko || g.time < (e.hoS || 0) || g.mode) return;
+  if (e.x.ko || g.time < (e.hoS || 0) || g.mode || g.klob.uhne(e)) return;
   e.hoS = g.time + (o.w === 'kous' ? 1.2 : 1.8);
   e.zdr = g.time - (e.zdrT || -99) > 6 ? 10 : (e.zdr ?? 10);
   e.zdrT = g.time;
@@ -532,6 +533,7 @@ function hurt(g, e, o) {
   if (e === g.me) S.red = 1;
   if (e.zdr <= 0) {
     e.zdr = 10;
+    if (g.klob.zmiz(e)) return;
     g.emit('slozen', { e });
     downed(g, e);
   }
@@ -563,7 +565,8 @@ function pritel(g, n, o) {
   if (o.by.ctl === 'bot' || n.x.ko || g.mode || g.time < (n.imu || 0)) return true;
   const raketa = o.id === 'utopenec';
   if (o.by === n && !raketa) return true;
-  if (n.x.pi === 'vodka') return true;
+  if (n.x.pi === 'vodka' || g.klob.uhne(n)) return true;
+  g.klob.srazit(n, o);
   n.zdr = g.time - (n.zdrT || -99) > 6 ? 10 : (n.zdr ?? 10);
   n.zdrT = g.time;
   n.zdr -= raketa ? o.dmg / 45 : o.id === 'parkomat' ? 2.6 : 1.5;
@@ -578,6 +581,7 @@ function pritel(g, n, o) {
     return true;
   }
   n.zdr = 10;
+  if (g.klob.zmiz(n)) return true;
   const m = { k: 'hony:mrt', x: r2(n.pos.x), z: r2(n.pos.z), vx: r2(o.vx), vz: r2(o.vz) };
   g.send(m);
   g.maso.masakr(g, V3(m.x, g.W.height(m.x, m.z), m.z), m.vx, m.vz, 1.6);
@@ -616,7 +620,7 @@ function zasah(g, n, o) {
   n.bl = 0.1;
   const H = HAVET[n.o.k],
     P = V3(n.pos.x, n.pos.y + (n.air || 0) + (n.a?.air || 0) + 0.4, n.pos.z);
-  g.parts.burst(P, 6, [0.85, 0.16, 0.14], { v: 2.4, up: 3, s: 0.035 });
+  if (!g.klob.mimo(n, o)) g.parts.burst(P, 6, [0.85, 0.16, 0.14], { v: 2.4, up: 3, s: 0.035 });
   const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * (g.triky ? g.triky.kolik(n, e) : 1)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b, w: o.id === 'knedlomet' ? 1 : o.id === 'okurkovnice' ? 2 : 0, id: o.id, st: o.stav, fl: o.fl };
   // the pistol is for tricks: whoever is in the air gets three times as much
   if (o.id === 'parkomat' && (n.rag || (n.a?.air || 0) > 0.6)) m.d *= 3;
@@ -653,6 +657,7 @@ function ublizit(g, m) {
   for (const f of NASOB) D *= f(g, n, m) ?? 1;
   // round like a ball: everything else hits it twice as hard
   if (n.x.kn >= 8 && m.w !== 1) D *= 2;
+  if (n.x.st && (D = g.klob.rana(n, m, D)) < 0) return;
   if (H.boss) {
     // one dizzy moment is not the whole fight: he loses 40 % at most, then he shakes it off
     if (n.x.toc) {
@@ -704,7 +709,7 @@ function ublizit(g, m) {
         ublizit(g, { i: q.i, d: r2(Math.max(55, n.hpM * 0.35)), vx: r2(Math.sin(a) * 8), vy: 5, vz: r2(Math.cos(a) * 8), t: m.t, a: 0, w: 0 });
       }
     }
-    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((H.boss ? 1 + ((n.x.f || 1) - 1) * 0.35 : n.x.f || 1) * cena(g, n.o.k) * (n.x.cn || 1) * (n.x.zl ? 8 : 1) * (n.x.st ? 4 : 1)), b: H.boss ? 1 : 0, s: n.x.st || 0, cn: H.boss ? 0 : n.x.cn };
+    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((H.boss ? 1 + ((n.x.f || 1) - 1) * 0.35 : n.x.f || 1) * cena(g, n.o.k) * (n.x.cn || 1) * (n.x.zl ? 8 : 1) * (n.x.st && !H.boss ? 4 : 1)), b: H.boss ? 1 : 0, s: n.x.st || 0, cn: H.boss ? 0 : n.x.cn };
     g.send(q);
     return smrt(g, q);
   }
@@ -736,7 +741,7 @@ function smrt(g, m) {
     const D = g.md('hony');
     D.zab = (D.zab || 0) + 1;
     (D.kdo ||= {})[n.o.k] = (D.kdo[n.o.k] || 0) + 1;
-    if (m.s) g.styl.chycen(n.o.k, m.s);
+    if (m.s && !H.boss) g.styl.chycen(n.o.k, m.s, D.zab);
     if (m.cn) g.flaska.cena(n, k * m.cn, Math.round(H.kc * (m.f || 1) * k));
     else if (k > 1 && !H.boss) g.pop((m.a ? 'V LETU ' : '') + '×' + k, V3(n.pos.x, n.pos.y + (n.a?.air || 0) + 1.3, n.pos.z), k > 3 ? '#ff5a3c' : '#ffd23e');
   }
@@ -877,6 +882,7 @@ function bahno(g) {
     }
   if (!b) return;
   S.bah = b;
+  b.post = null;
   const y = g.W.height(b.x, b.z),
     m = new T.Group();
   const mud = new T.Mesh(
@@ -909,6 +915,7 @@ function bahno(g) {
   post.rotation.y = Math.atan2(st.x - b.x, st.z - b.z);
   post.position.set(Math.sin(post.rotation.y) * -2.6, 0, Math.cos(post.rotation.y) * -2.6);
   m.add(mud, post);
+  b.post = post; // once he is beaten mod/nesrat.js puts up its own
   m.position.set(b.x, y, b.z);
   (g.isle || g.scene).add(m);
   g.W.addCircle(b.x + post.position.x, b.z + post.position.z, 0.2, 2);
@@ -1234,7 +1241,7 @@ export default {
       zasah(g, n, { dmg: 60, vx: Math.sin(a) * 9, vy: 6, vz: Math.cos(a) * 9, by });
     },
     poop({ e }, g) {
-      if (!e.mine || !S.bah || hyp(e.pos.x - S.bah.x, e.pos.z - S.bah.z) > 4.5) return;
+      if (!e.mine || !S.bah || (g.md('hony').bos || {}).sef ||  hyp(e.pos.x - S.bah.x, e.pos.z - S.bah.z) > 4.5) return;
       if (g.simHost()) urazka(g);
       else g.send({ k: 'hony:nesrat' });
     },

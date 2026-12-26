@@ -198,7 +198,8 @@ export function kresli(g, dt) {
     const x = n.x,
       a = n.a;
     // the size is real: drawn through the matrix of the body. The one full of dumplings grows here too
-    const big = (x.vt ? 2 : 1) * (1 + (x.kn || 0) * 0.07 + (n.naf || 0) * 0.05);
+    const big = (x.vt ? 2 : 1) * (1 + (x.od || 0) * 0.28) * // od: insulted boss, mod/nesrat.js
+      (1 + (x.kn || 0) * 0.07 + (n.naf || 0) * 0.05);
     if (big !== 1 || a.big !== 1) {
       a.big = Math.abs(a.big - big) < 0.01 ? big : damp(a.big, big, 7, dt);
       a.post ||= q => n.air > 0 && q.big !== 1 && (q.mesh.matrix.elements[13] += n.air * (1 - q.big));
