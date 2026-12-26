@@ -494,21 +494,25 @@ export class UI {
       B('leash', '🪢', 'PUSTIT', c + 36, 18, 52);
       B('need', '💩', 'KADIT', c, 88, 46, 'hide');
     } else if (r === 'owner') {
-      B('cink', '🍻', 'CINK', T ? 26 : 18, T ? 140 : 18, T ? 60 : 66);
-      B('leash', '🪢', 'PUSTIT', T ? 94 : 18, T ? 150 : 96, T ? 42 : 50);
-      B('act', '🍺', 'NAPÍT SE', T ? 138 : 96, 24, 62);
-      B('gun', '🔫', 'PAL', T ? 28 : 22, T ? 30 : 104, T ? 98 : 78, 'hide');
+      // The thumb lies on the trigger. Everything else is on one arc around it, about 95 points away, so it is reached by turning the
+      // thumb, not by moving the hand, and there are at least 8 points of air between any two. What is needed most is the easiest:
+      // action to the left, jump above it, the bottle on top, the clink at the edge. The same places in both skins
+      B('cink', '🍻', 'CINK', T ? 14 : 18, T ? 144 : 18, T ? 56 : 66);
+      B('leash', '🪢', 'PUSTIT', T ? 215 : 18, T ? 93 : 96, T ? 46 : 50);
+      B('act', '🍺', 'NAPÍT SE', T ? 147 : 96, T ? 31 : 24, T ? 66 : 62);
+      B('gun', '🔫', 'PAL', T ? 32 : 22, T ? 38 : 104, T ? 104 : 78, 'hide');
+      if (T) B('jump', '\u2b06\ufe0e', 'SKOK', 139, 112, 56);
       if (!T) {
         B('jump', '🦘', 'SKOK', 0, 0, 0);
         B('run', '👟', 'BĚŽ', 0, 0, 0);
       }
     } else {
       // the same places as the owner has, so the thumb finds them in both skins
-      B('gun', '🦷', 'KOUSEJ', T ? 28 : 22, T ? 30 : 104, T ? 98 : 78, 'hide');
-      B('bark', '📢', 'HAF', T ? 26 : 18, T ? 140 : 18, T ? 60 : 66);
-      B('jump', '🦘', 'SKOK', T ? 94 : 96, T ? 148 : 100, T ? 46 : 50);
-      B('act', '🐾', 'KOPAT', T ? 138 : 96, 24, 62);
-      B('need', '💩', 'KADIT', T ? 210 : 170, 26, 48, 'hide');
+      B('gun', '🦷', 'KOUSEJ', T ? 32 : 22, T ? 38 : 104, T ? 104 : 78, 'hide');
+      B('bark', '📢', 'HAF', T ? 14 : 18, T ? 144 : 18, T ? 56 : 66);
+      B('jump', '\u2b06\ufe0e', 'SKOK', T ? 139 : 96, T ? 112 : 100, T ? 56 : 50);
+      B('act', '🐾', 'KOPAT', T ? 147 : 96, T ? 31 : 24, T ? 66 : 62);
+      B('need', '💩', 'KADIT', T ? 215 : 170, T ? 93 : 26, T ? 46 : 48, 'hide');
       if (!T) B('run', '🐾', 'BĚŽ', 0, 0, 0);
     }
   }
@@ -541,7 +545,12 @@ export class UI {
       else set(b.leash, t.on ? '🪢' : '🔗', t.on ? 'PUSTIT' : 'PŘIPNOUT');
       b.leash.classList.toggle('hl', far && o.call);
       if (b.cink) {
-        b.leash.classList.toggle('hide', far);
+        // on a phone only when it makes sense: he pulls, or he stands next to you without it
+        const D = t.owner.dist(t.dog);
+        if (!this.pc) {
+          if (t.on && D > t.leash.L * 0.7) this.lsT = g.time + 1.6;
+          b.leash.classList.toggle('hide', t.on ? g.time > (this.lsT || 0) : D > 3.2 || far);
+        } else b.leash.classList.toggle('hide', far);
         const k = g.cinkani.stav();
         set(b.cink, k.i, k.n);
         b.cink.classList.toggle('off', !!k.off);
