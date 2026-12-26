@@ -11,15 +11,15 @@ import { bum } from '../hony/zvuk.js';
 const hyp = Math.hypot;
 // centre, packs that live there, what crawls out of a nest, the boss, colour of the nest
 export const ZONY = [
-  { id: 'louka', f: 1, x: 395, z: 60, s: [{ krysa: 4 }, { mops: 3 }, { krysa: 3, mops: 1 }], h: { krysa: 3 }, b: 'sef', c: 0x7a4f2c, d: 0xe5402c },
-  { id: 'hriste', f: 1.4, x: 205, z: -105, s: [{ jezevec: 4 }, { jezevec: 3, mops: 1 }], h: { jezevec: 3 }, b: 'vlak', c: 0x9a5a2a, d: 0xff9a1f },
-  { id: 'grily', f: 1.6, x: 128, z: -60, s: [{ koza: 2 }, { koza: 1, krysa: 3 }], h: { koza: 1, krysa: 2 }, b: 'kozel', c: 0x8d8578, d: 0xf4f0e4 },
-  { id: 'les', f: 1.9, x: 95, z: 45, s: [{ zajda: 4 }, { zajda: 3 }, { kanec: 1 }], h: { zajda: 3 }, b: 'usak', c: 0x5d6b2e, d: 0x7fd03b },
-  { id: 'kopec', f: 2.3, x: -60, z: 5, s: [{ vlk: 2 }, { vlk: 3 }, { koza: 2 }], h: { vlk: 2 }, b: 'vlcice', c: 0x5a5f68, d: 0x5aa8ff },
-  { id: 'hospoda', f: 2.7, x: -150, z: 65, s: [{ mops: 4 }, { mops: 5 }], h: { mops: 3 }, b: 'mopsak', c: 0xb89a6a, d: 0xff7fc0 },
-  { id: 'kryt', f: 3.2, x: -190, z: 125, s: [{ krysa: 6 }, { krysa: 7 }], h: { krysa: 5 }, b: 'kral', c: 0x4a4650, d: 0x9b5cff },
+  { id: 'louka', p: 'pivo', n: 'LOUKA', f: 1, x: 395, z: 60, s: [{ krysa: 3 }, { zajda: 2 }, { krysa: 2 }], h: { krysa: 3 }, b: 'sef', c: 0x7a4f2c, d: 0xe5402c },
+  { id: 'hriste', p: 'rum', n: 'PSÍ HŘIŠTĚ', f: 1.4, x: 205, z: -105, s: [{ jezevec: 4 }, { jezevec: 3, mops: 1 }], h: { jezevec: 3 }, b: 'vlak', c: 0x9a5a2a, d: 0xff9a1f },
+  { id: 'grily', p: 'slivka', n: 'U GRILŮ', f: 1.6, x: 128, z: -60, s: [{ koza: 2 }, { koza: 1, krysa: 3 }], h: { koza: 1, krysa: 2 }, b: 'kozel', c: 0x8d8578, d: 0xf4f0e4 },
+  { id: 'les', p: 'zelena', n: 'LES', f: 1.9, x: 95, z: 45, s: [{ zajda: 4 }, { zajda: 3 }, { kanec: 1 }], h: { zajda: 3 }, b: 'usak', c: 0x5d6b2e, d: 0x7fd03b },
+  { id: 'kopec', p: 'vino', n: 'KOPEC', f: 2.3, x: -60, z: 5, s: [{ vlk: 2 }, { vlk: 3 }, { koza: 2 }], h: { vlk: 2 }, b: 'vlcice', c: 0x5a5f68, d: 0x5aa8ff },
+  { id: 'hospoda', p: 'absint', n: 'HOSPODA', f: 2.7, x: -150, z: 65, s: [{ mops: 2 }, { mops: 3 }], h: { mops: 3 }, b: 'mopsak', c: 0xb89a6a, d: 0xff7fc0 },
+  { id: 'kryt', p: 'vodka', n: 'KRYT', f: 3.2, x: -190, z: 125, s: [{ krysa: 5 }, { vlk: 2 }, { kanec: 1 }], h: { krysa: 4 }, b: 'kral', c: 0x4a4650, d: 0x9b5cff },
 ];
-const CAP = 24,
+const CAP = 18,
   BLIZ = 48,
   DAL = 64;
 let B;
@@ -53,9 +53,24 @@ function mista(g) {
     }
   }
   // always some rats in front of the stall, they are the first thing anybody sees
-  X.push({ x: BASE.x + Math.sin(BASE.yaw) * 7.5, z: BASE.z + Math.cos(BASE.yaw) * 7.5, s: { krysa: 5 }, kdy: 0, n: [], prvni: 1 });
+  X.push({ x: BASE.x + Math.sin(BASE.yaw) * 7.5, z: BASE.z + Math.cos(BASE.yaw) * 7.5, s: { krysa: 4 }, kdy: 0, n: [], prvni: 1 });
   B.X = X;
   B.H = H;
+  // the lair: free ground near the middle of the place, never close to the stall
+  B.D = ZONY.map((Z, i) => {
+    const s = i ? Z : { x: 398, z: 70 };
+    let b = { x: s.x, z: s.z };
+    out: for (let R = 0; R < 60; R += 4)
+      for (let k = 0; k < 10; k++) {
+        const x = s.x + Math.sin(k * 0.63) * R,
+          z = s.z + Math.cos(k * 0.63) * R;
+        if (ok(x, z, 4) && hyp(x - BASE.x, z - BASE.z) > 42) {
+          b = { x, z };
+          break out;
+        }
+      }
+    return { ...b, Z, n: null };
+  });
 }
 // ---------- the nest: a heap with a hole, things sticking out of it ----------
 const kupa = c =>
@@ -93,6 +108,78 @@ const smecka = (g, k, x, z, r, klid) => {
   return l.filter(Boolean);
 };
 
+// a big inflatable beer over every lair: seen across the whole park, gone with the boss
+const pullitr = () =>
+  toGeo(q => {
+    const W1 = [[0, 1]];
+    q.tube([[0, -1.6, 0], [0, -1.5, 0], [0, 1.1, 0], [0, 1.2, 0]], [1.0, 1.15, 1.25, 1.2], lin(0xffab1c), W1, { n: 12 });
+    q.tube([[0, -1.75, 0], [0, -1.5, 0]], 1.2, lin(0xfff3d6), W1, { n: 12 });
+    for (let i = 0; i < 11; i++) q.ico([Math.sin(i * 2.4) * (i ? 0.85 : 0), 1.35 + (i % 3) * 0.12, Math.cos(i * 2.4) * (i ? 0.85 : 0)], 0.55, lin(0xffffff), W1, { s: i });
+    q.tube([[1.15, 0.75, 0], [1.95, 0.7, 0], [2.1, 0, 0], [1.9, -0.75, 0], [1.1, -0.85, 0]], 0.2, lin(0xfff3d6), W1, { n: 7 });
+    for (const s of [-1, 1]) {
+      q.ico([s * 0.42, 0.25, 1.15], 0.27, lin(0xffffff), W1);
+      q.ico([s * 0.4, 0.22, 1.36], 0.13, lin(0x24150d), W1);
+    }
+    q.tube([[-0.45, -0.45, 1.2], [0, -0.68, 1.28], [0.45, -0.45, 1.2]], 0.07, lin(0x24150d), W1, { n: 5 });
+  }, 41);
+function balony(g, dt) {
+  const D = g.md('hony').bos || {},
+    vse = ZONY.every(z => D[z.b]);
+  for (const d of B.D) {
+    const zije = !D[d.Z.b] || vse;
+    if (!d.m && zije) {
+      d.m = new T.Mesh((B.pg ||= pullitr()), flat());
+      d.l = new T.Mesh((B.lg ||= toGeo(q => q.tube([[0, 0, 0], [0, 1, 0]], 0.05, lin(0xfff3d6), [[0, 1]], { n: 4 }), 42)), flat());
+      d.m.frustumCulled = d.l.frustumCulled = false;
+      g.scene.add(d.m, d.l);
+    }
+    if (!d.m) continue;
+    if (!zije) {
+      // it bursts
+      d.m.removeFromParent();
+      d.l.removeFromParent();
+      g.parts.burst(d.m.position, 60, [1, 0.7, 0.15], { v: 9, up: 4, s: 0.3 });
+      d.m = null;
+      continue;
+    }
+    const c = g.gfx.cam.position,
+      r = hyp(c.x - d.x, c.z - d.z),
+      R = Math.min(r, 105), // the far ones are drawn closer in the same direction, otherwise the haze would eat them
+      k = R / (r || 1),
+      i = B.D.indexOf(d),
+      s = Math.max(0.9, (R / 26) * (1 - Math.min(0.35, r / 1500))),
+      x = c.x + (d.x - c.x) * k + Math.sin(g.time * 0.4 + d.z) * 0.8,
+      z = c.z + (d.z - c.z) * k,
+      y0 = g.W.height(d.x, d.z),
+      y = r > 105 ? c.y : y0,
+      h = 8 + s * 2.8 + (r > 105 ? (i % 3) * 7 : 0) + Math.sin(g.time * 0.7 + d.x) * 0.5;
+    d.m.position.set(x, y + h, z);
+    d.m.scale.setScalar(s);
+    d.m.rotation.set(0, Math.atan2(c.x - x, c.z - z), Math.sin(g.time * 0.6 + d.x) * 0.1);
+    d.l.visible = r < 105;
+    d.l.position.set(d.x, y0, d.z);
+    d.l.scale.set(1, h - 1.6 * s, 1);
+  }
+}
+// where am I: a name across the screen and how bad it is there
+function kde(g) {
+  const o = g.me,
+    Z = zona(o.pos.x, o.pos.z);
+  if (Z === B.kde || g.time < (B.kdeT || 0)) return;
+  const prvni = !B.kde;
+  B.kde = Z;
+  B.kdeT = g.time + 6;
+  if (prvni) return;
+  B.el ||= (g.ui.root || document.body).appendChild(Object.assign(document.createElement('div'), { id: 'kde' }));
+  B.el.innerHTML = '<b></b><i></i>';
+  B.el.firstChild.textContent = Z.n;
+  B.el.lastChild.textContent = '💀'.repeat(ZONY.indexOf(Z) + 1);
+  B.el.classList.remove('on');
+  void B.el.offsetWidth;
+  B.el.classList.add('on');
+  bum('zem', null, 0.5);
+}
+
 export default {
   id: 'biomy',
   order: 62,
@@ -104,6 +191,10 @@ export default {
   step(g, dt) {
     if (!g.ui.game) return;
     if (!B.X) mista(g);
+    if ((g.isl || 'park') === 'park') {
+      balony(g, dt);
+      kde(g);
+    }
     // heaps: the body of the npc itself is not drawn
     for (const n of g.npcs) {
       if (n.type !== 'havet' || n.o.k !== 'hnizdo' || !n.a) continue;
@@ -170,6 +261,27 @@ export default {
         }
       }
     }
+    // the boss walks around his lair all the time, minds nobody until somebody shoots
+    const M = g.md('hony').bos || {},
+      vse = ZONY.every(z => M[z.b]);
+    for (const q of B.D) {
+      const D = d(q);
+      if (q.n && (q.n.mrt || !g.npcs.includes(q.n))) {
+        q.n = null;
+        q.hp = 0;
+        q.kdy = g.time + 420;
+      }
+      if (q.n && D > 95 && d(q.n.pos) > 80) {
+        q.hp = q.n.hp;
+        const n = q.n;
+        q.n = null;
+        g.despawn(n);
+      } else if (!q.n && D < 78 && (!M[q.Z.b] || vse) && g.time > (q.kdy || 0) && !g.npcs.some(n => n.o && n.o.k === q.Z.b)) {
+        q.n = g.hony.dej(g, q.Z.b, q.x, q.z, 1);
+        if (q.n && q.hp) q.n.hp = q.hp;
+        if (q.n) q.n.hpK = q.n.hp;
+      }
+    }
     // packs that simply live there
     const X = B.X.map(q => [d(q), q]).sort((a, b) => a[0] - b[0]);
     for (const [D, q] of X) {
@@ -177,7 +289,7 @@ export default {
         const l = zive(q.n);
         if (!l.length) {
           q.n = [];
-          q.kdy = g.time + (q.prvni ? 28 : 110);
+          q.kdy = g.time + (q.prvni ? 45 : 170);
         } else if (D > DAL && l.every(n => d(n.pos) > DAL - 8)) {
           l.forEach(n => g.despawn(n));
           q.n = [];
@@ -196,16 +308,10 @@ function znicene(g, h) {
   const m = { k: 'biomy:pop', x: h.x, z: h.z, c };
   g.send(m);
   pop(g, m);
-  if (c < 3) return;
-  B.zb[k] = 0;
-  for (const q of B.H) if (q.Z === h.Z) q.kdy = g.time + 300;
-  g.hony.vyhrni(g, h.x, h.z, { [h.Z.b]: 1 }, 1.4);
 }
 function pop(g, m) {
   const P = V3(m.x, g.W.height(m.x, m.z), m.z);
   bum('vybuch', P, 0.8);
   g.parts.burst(P, 46, [0.42, 0.27, 0.15], { v: 6, up: 8, s: 0.16 });
-  g.pop(m.c + ' / 3', V3(P.x, P.y + 2.2, P.z), '#ffd23e');
   g.shake(0.4, g.me);
-  if (m.c >= 3) fx('start', { vol: 0.7 });
 }

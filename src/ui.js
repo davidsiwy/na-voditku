@@ -25,7 +25,7 @@ const DOGS = [...DOGMEN, ...REALDOGS];
 export class UI {
   constructor() {
     this.root = document.getElementById('ui');
-    this.in = { x: 0, y: 0, m1: 0, edge1: false, x2: 0, y2: 0, run: false, act: false, dx: 0, dy: 0 };
+    this.in = { tx: 0, ty: 0, x: 0, y: 0, m1: 0, edge1: false, x2: 0, y2: 0, run: false, act: false, dx: 0, dy: 0 };
     this.keys = {};
     this.labs = [];
     this.v = new T.Vector3();
@@ -468,8 +468,8 @@ export class UI {
         }
         if (p.sw) return;
         if (p[2] > 14) {
-          this.in.dx += dx * 1.15;
-          this.in.dy += dy;
+          this.in.tx += dx;
+          this.in.ty += dy;
         }
       });
       const up = () => {
@@ -565,7 +565,6 @@ export class UI {
     const S = [],
       d = t.dog,
       add = (e, v, c) => S.push(`<div class="m hot">${e}<u><i style="transform:scaleX(${clamp(v).toFixed(2)});background:${c}"></i></u></div>`);
-    if (g.role !== 'dog' && t.beer < 0.3) add('🍺', t.beer, '#ffb01f');
     if (g.role !== 'owner' && d.tired > 0.5) add('👅', 1 - d.tired, '#ff7f9a');
     if (g.pov && g.pov(d).id === 'zblebe' && d.drunk >= 0.06) S.push(`<div class="m prom">🥴 ${(d.drunk * 5).toFixed(1).replace('.', ',')} ‰</div>`); // povahy
     if (d.zt > 0) add('⚡', d.zt / 9, '#ff5a24');
@@ -573,35 +572,19 @@ export class UI {
     if (h !== this._st) this.el.st.innerHTML = this._st = h;
   }
   nose() {}
-  // ---------- the right stick: where he looks ----------
+  // ---------- the right thumb: drags the view ----------
   lookStart(p, e) {
-    this.fst ||= $('<div id=fst><i></i></div>', this.root);
     p.sx = p.lx = e.clientX;
-    p.sy = p.ly = e.clientY;
-    this.fst.style.left = p.sx + 'px';
-    this.fst.style.top = p.sy + 'px';
-    this.fst.firstChild.style.transform = 'none';
-    this.fst.classList.add('on');
-    this.in.look = null;
+    p.ly = e.clientY;
   }
   lookMove(p, e) {
-    const R = 52,
-      x = e.clientX - p.sx,
-      y = e.clientY - p.sy,
-      l = Math.hypot(x, y) || 1,
-      k = Math.min(1, R / l),
-      v = clamp((l - 20) / (R - 20), 0, 1); // from a third of the way it keeps turning
-    this.in.dx += e.clientX - p.lx;
-    this.in.dy += e.clientY - p.ly;
+    // every little step the screen has seen, not only the last one of the frame
+    this.in.tx += e.clientX - p.lx;
+    this.in.ty += e.clientY - p.ly;
     p.lx = e.clientX;
     p.ly = e.clientY;
-    this.fst.firstChild.style.transform = `translate(${x * k}px,${y * k}px)`;
-    this.in.look = v > 0 ? { x: (x / l) * v * v, y: (y / l) * v * v } : null;
   }
-  lookEnd() {
-    this.fst && this.fst.classList.remove('on');
-    this.in.look = null;
-  }
+  lookEnd() {}
   // ---------- texts ----------
   money(v, n, why) {
     const m = this.el.mon;

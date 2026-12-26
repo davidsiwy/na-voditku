@@ -72,30 +72,7 @@ export function core(g) {
       cone = o.cone ? (o.cone * Math.PI) / 180 : CONE;
     let best = null,
       bs = -9;
-    // a man with a gun: beasts first. A finger on the button takes the nearest anywhere, a pushed stick or a mouse the one in that direction
-    if (e === g.me && e.kind === 'owner' && o.yaw === undefined && !o.lidi) {
-      const c = g.gfx.cam.position,
-        co = g.ui.pc ? 0.13 : 0.2;
-      let b = null,
-        bd = 1e9;
-      for (const n of g.npcs) {
-        if (n.type !== 'havet' || n.mrt || !n.a) continue;
-        const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
-        if (d > Math.max(range, 26)) continue;
-        // the angle from the eye, and how wide the beast itself is
-        const w = Math.abs(wrap(Math.atan2(n.pos.x - c.x, n.pos.z - c.z) - g.cam.yaw)),
-          sir = Math.atan2(0.5 * (n.a.size || 1), Math.max(1, hyp(n.pos.x - c.x, n.pos.z - c.z)));
-        if (d > 1.1 && w > co + sir) continue;
-        let q = Math.max(0, w - sir) * 3 + d * 0.02 + (d <= 1.1 ? 0.35 : 0) + (n.o.k === 'hnizdo' ? 0.12 : 0);
-        if (n === Z.hold && g.time < Z.holdT) q -= 0.08;
-        if (q < bd && clear(e.pos.x, e.pos.z, n.pos.x, n.pos.z)) ((b = n), (bd = q));
-      }
-      if (b) {
-        if (b !== Z.hold) ((Z.hold = b), (Z.holdT = g.time + 0.4));
-        const p = b.pos;
-        return { n: b, x: p.x, y: p.y + (b.air || 0) + (b.a.air || 0) + 0.35 * (b.a.size || 1), z: p.z, d: hyp(p.x - e.pos.x, p.z - e.pos.z), yaw: Math.atan2(p.x - e.pos.x, p.z - e.pos.z) };
-      }
-    }
+    if (e === g.me && e.kind === 'owner' && o.yaw === undefined && !o.lidi && Z.WG?.[e.team.gun]) return Z.oko(e, 0, 0);
     const yaw1 = o.yaw ?? yaw;
     const look = n => {
       // from the hip nobody is hit by mistake: a person has to be right under the cross
@@ -143,6 +120,59 @@ export function core(g) {
     return { n: null, x, y: g.W.height(x, z) + 0.3, z, d: D, yaw: yaw1 };
   };
 
+  // The ray from the eye through the middle of the screen (ky, kp = a pellet beside it). What it meets first is hit, nothing helps
+  const od = V3(),
+    oc = V3(),
+    KDE = [0, -0.36, 0.36];
+  Z.oko = (e, ky = 0, kp = 0, max = 70) => {
+    const cam = g.gfx.cam;
+    oc.copy(cam.position);
+    const cy = Math.cos(g.cam.yaw + ky);
+    cam.getWorldDirection(od);
+    const up = Math.asin(clamp(od.y, -1, 1)) + kp,
+      ya = Math.atan2(od.x, od.z) + ky;
+    od.set(Math.sin(ya) * Math.cos(up), Math.sin(up), Math.cos(ya) * Math.cos(up));
+    const t0 = hyp(e.pos.x - oc.x, e.pos.z - oc.z) * 0.8;
+    let best = null,
+      bt = max,
+      druh = null,
+      dt_ = max;
+    const zkus = n => {
+      if (n === e || !n.a || n.mrt || n.x.pryc || n.team?.hid) return;
+      const D = n.def && n.def.o,
+        q = !!n.quad || n.type === 'havet' || n.kind === 'dog',
+        h = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.6 : n.o?.k === 'vrana' ? 0.7 : q ? (D && D.h ? D.h + (D.r || 0.1) * 1.5 : 0.95 * (n.a.size || 1)) : n.down > 0 ? 0.5 : 1.8,
+        l = D && D.l ? D.l : q ? 0.6 : 0,
+        r0 = n.type === 'havet' && n.o.k === 'hnizdo' ? 1.3 : n.o?.k === 'vrana' ? 0.5 : q ? Math.max(0.2, D && D.r ? D.r * 1.35 : 0.3) : 0.32,
+        y = n.pos.y + (n.air || 0) + (n.a.air || 0);
+      for (const k of q && l > 0.5 ? KDE : [0]) {
+        const x = n.pos.x + Math.sin(n.yaw) * l * k,
+          z = n.pos.z + Math.cos(n.yaw) * l * k,
+          t = (x - oc.x) * od.x + (z - oc.z) * od.z + (y + h / 2 - oc.y) * od.y;
+        if (t < t0 || t > max) continue;
+        const f = 0.05 + t * (g.ui.pc ? 0.002 : 0.006), // a thumb is thicker than a mouse
+          dx = oc.x + od.x * t - x,
+          dz = oc.z + od.z * t - z,
+          dy = oc.y + od.y * t - y;
+        if (dx * dx + dz * dz > (r0 + f) * (r0 + f) || dy < -f || dy > h + f) continue;
+        if (n.team) {
+          if (t < dt_) ((dt_ = t), (druh = n));
+        } else if (t < bt && clear(e.pos.x, e.pos.z, x, z)) ((bt = t), (best = n));
+        return;
+      }
+    };
+    for (const n of g.npcs) if (hyp(n.pos.x - oc.x, n.pos.z - oc.z) < max) zkus(n);
+    for (const n of g.ents) zkus(n);
+    // a friend gets it only when nobody else was meant
+    if (!best && druh) ((best = druh), (bt = dt_));
+    let t = bt;
+    if (!best) for (t = Math.max(3, t0 + 1); t < max; t += 0.6) if (oc.y + od.y * t < g.W.height(oc.x + od.x * t, oc.z + od.z * t) + 0.05) break;
+    const x = oc.x + od.x * t,
+      y = oc.y + od.y * t,
+      z = oc.z + od.z * t;
+    return { n: best, x, y, z, d: hyp(x - e.pos.x, z - e.pos.z), yaw: Math.atan2(x - e.pos.x, z - e.pos.z), oko: 1 };
+  };
+
   // ==================== things that fly ====================
   // kind: { mesh(data), r, g, life, spin, bounce, thru, step(g,q,dt), hit(g,q,n), wall(g,q,c), land(g,q), end(g,q) }
   g.defShot = (k, d) => {
@@ -172,7 +202,7 @@ export function core(g) {
       tz = A.z;
     const d0 = hyp(tx - f[0], tz - f[2]),
       tm = Math.max(0.08, o.t || d0 / (o.sp || 15));
-    if (A.n && A.n.v > 0.4 && !(A.n.down > 0)) {
+    if (!A.oko && A.n && A.n.v > 0.4 && !(A.n.down > 0)) {
       // lead a walking target
       const v = A.n.v * tm * 0.85;
       tx += Math.sin(A.n.yaw) * v;
@@ -187,20 +217,18 @@ export function core(g) {
         y: r2(f[1]),
         z: r2(f[2]),
         vx: r2((tx - f[0]) / tm + rnd(-sp, sp)),
-        vy: r2((A.y + (o.up || 0) - f[1]) / tm + (K.g * tm) / 2 + rnd(-sp, sp) * 0.5),
+        vy: r2((A.y + (A.oko ? 0 : o.up || 0) - f[1]) / tm + (K.g * tm) / 2 + rnd(-sp, sp) * 0.5),
         vz: r2((tz - f[2]) / tm + rnd(-sp, sp)),
         d: o.d,
       };
     g.send({ k: 'zbrane:s', q });
     g.emit('vystrel', { e, id: kind });
     const L = launchShot(q, 1);
-    if (A.n && A.n.type === 'havet' && L) {
-      // it is on you already: no way to miss
-      if (A.d < 1.6 && K.hit) {
-        K.hit(g, L, A.n);
-        g.dropShot(L);
-      } else L.tg = A.n;
-    }
+    if (A.oko && L && kind !== 'h_raketa') {
+      L.cil = A.n; // decided when the trigger was pulled, it only has to get there
+      L.tc = A.n ? tm : 9;
+      L.jen = 1;
+    } else if (A.n && A.n.type === 'havet' && L) L.tg = A.n; // robots
     return L;
   };
   g.dropShot = (q, quiet) => {
@@ -238,6 +266,12 @@ export function core(g) {
         q.vz += ((dz / l) * s0 - q.vz) * k;
       }
     }
+    if (q.cil && q.t >= q.tc) {
+      const n = q.cil;
+      q.cil = null;
+      if (n.a && !n.mrt) K.hit(g, q, n);
+      return g.dropShot(q);
+    }
     q.vy -= K.g * dt;
     const sp = hyp(q.vx, q.vy, q.vz),
       n = Math.max(1, Math.ceil((sp * dt) / 0.3)),
@@ -246,7 +280,7 @@ export function core(g) {
       q.x += q.vx * h;
       q.y += q.vy * h;
       q.z += q.vz * h;
-      if (q.mine && K.hit) {
+      if (q.mine && K.hit && !q.jen) {
         for (const l of [g.npcs, g.ents])
           for (const b of l)
             if (touch(q, b)) {

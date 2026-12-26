@@ -366,7 +366,6 @@ export const dogfun = {
     this.pop('MÁM TO!', e.a.headTop(V3()), '#7fe06b');
     n.say(L[3], { force: 1 });
     if (n.a.play) n.a.play('angry');
-    this.ui.toast(`${L[0]}! Zdrhej a pak to zahrab`);
     this.mis(e, 0.28);
     this.send({ k: 'ev', t: 'loot', v: L[1] });
     if (this.net && !this.net.isHost) this.send({ k: 'x', t: 'hon', i: n.i });

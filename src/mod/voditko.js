@@ -215,7 +215,7 @@ function drawLeash(t, dt) {
   if (tail) l.eff = t.tl;
   l.update(dt, h, n, g.obs, { ax: r.x, az: r.z, bx: n.x, bz: n.z, r: 0.24 + d.fat * 0.1, top: d.pos.y + d.air + (d.a.human ? 0.7 : d.a.by + d.a.H.r) + d.fat * 0.1 }, tail);
   l.on = t.on;
-  m.visible = true;
+  m.visible = !t.gun || !!t.owner.x.ve;
   if (t.gun) {
     o.a.headTop(m.position).y -= 0.06;
     m.rotation.set(0, g.time, Math.sin(g.time * 5) * 0.06);

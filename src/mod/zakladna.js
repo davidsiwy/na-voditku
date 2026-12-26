@@ -123,7 +123,6 @@ export default {
       };
     S.hud = E('sedm', SEDM.map(() => '<i>🍺</i>').join(''));
     S.zb = E('dalsi', '<e></e><u><i></i></u>');
-    S.sil = E('pivsila', '');
     S.kriz = E('kriz', '');
     S.lab = E('ceny', '');
     for (let i = 0; i < 6; i++) S.cen.push(S.lab.appendChild(document.createElement('b')));
@@ -164,18 +163,11 @@ export default {
         S.zb.className = p >= 1 ? 'on' : '';
       }
     }
-    // how strong the beer makes him, right above the trigger
-    const pi = volno ? g.hony.piv(g.me) : 0;
-    if (pi !== S.pi) {
-      S.pi = pi;
-      S.sil.textContent = pi ? '💪 ×' + (1 + pi * 0.15).toFixed(2).replace('.', ',').replace(/0$/, '') : '';
-      S.sil.style.display = pi ? 'block' : 'none';
-    }
     // the cross in the middle
     const o = t.owner,
       mir = volno && g.role === 'owner' && o.down <= 0 && !o.x.ko;
     S.kriz.style.display = mir ? '' : 'none';
-    if (mir) S.kriz.className = g.zb.A && g.zb.A.n && g.zb.A.n.type === 'havet' ? 'on' : '';
+    if (mir) S.kriz.className = g.zb.A && g.zb.A.n && !g.zb.A.n.team ? 'on' : '';
     // the stall: meat turns above it and jumps when you carry some
     const nes = t.maso && t.maso.n;
     if (S.maso) {
@@ -213,7 +205,7 @@ export default {
       if (!ok) return;
       const x = Math.max(0.06, Math.min(0.94, (v.x + 1) / 2)),
         y = Math.max(0.16, Math.min(0.8, (1 - v.y) / 2)),
-        s = q.kind === 'dog' ? '🍺' : '👅';
+        s = '🥃';
       if (e._t !== s) e.textContent = e._t = s;
       e.style.transform = `translate(${x * g.ui.W}px,${y * g.ui.H}px) translate(-50%,-50%) scale(${1 + Math.sin(g.time * 7) * 0.12})`;
     });

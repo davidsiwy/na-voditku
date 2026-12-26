@@ -300,15 +300,10 @@ export class Game {
       if (u.m1 > 0.97) t.owner.in.run = u.edge1;
       set(t.dog, u.x2, u.y2, u.run);
     } else set(this.me, u.x, u.y, u.run);
-    // a finger moves the view 1:1, held far from where it started it keeps turning. Over a beast it goes slower, so it can be hit
-    const L = u.look,
-      na = this.zb && this.zb.A && this.zb.A.n && this.zb.A.n.type === 'havet' ? 0.62 : 1;
-    if (L) {
-      c.yaw -= L.x * 2.7 * dt * na;
-      c.pitch += L.y * 1.3 * dt * na;
-    }
-    c.yaw -= u.dx * 0.0062 * (u.pc ? 1 : na);
-    c.pitch = clamp(c.pitch + u.dy * 0.0042, -0.35, 1.1);
+    // the view follows the finger 1:1 and stands still the moment he stops. 0.9 of a degree for a point, two thirds of it up and down
+    c.yaw -= u.tx * 0.0157 + u.dx * 0.0052;
+    c.pitch = clamp(c.pitch + u.ty * 0.0104 + u.dy * 0.004, -0.5, 1.1);
+    u.tx = u.ty = 0;
     if (Math.abs(u.dx) + Math.abs(u.dy) > 0.4) c.free = 1.6;
     u.dx = u.dy = 0;
   }
@@ -931,7 +926,7 @@ export class Game {
   }
   // ---------- needs, drink, trips ----------
   needs(e, dt) {
-    e.drunk = Math.max(0, e.drunk - dt * 0.0022);
+    e.drunk = Math.max(0, e.drunk - dt * 0.012);
     if (e.kind === 'dog') {
       e.pee = Math.min(1, e.pee + dt * 0.01);
       e.poo = Math.min(1, e.poo + dt * 0.004);
@@ -1028,7 +1023,7 @@ export class Game {
     }
     g.up.set(0, 1, 0);
     g.lookAt(c.t);
-    if (m.drunk > 0.15) g.rotateZ(Math.sin(this.time * 0.9) * 0.07 * m.drunk);
+    if (m.drunk > 0.15) g.rotateZ(Math.sin(this.time * 0.9) * 0.03 * m.drunk);
     c.p.copy(g.position);
     const fv = this.gfx.baseFov + clamp((m.run === 2 ? m.v - 5 : 0) / 7) * 13 + (m.run === 1 ? -5 : 0) + (drag ? 6 : 0);
     this.fov = damp(this.fov || fv, fv, 6, dt);
@@ -1037,7 +1032,7 @@ export class Game {
       g.updateProjectionMatrix();
     }
     A.listener(g.position.x, g.position.z, c.yaw);
-    this.fxv.drunk = damp(this.fxv.drunk, m.drunk > 0.12 ? clamp(m.drunk) : 0, 2, dt);
+    this.fxv.drunk = damp(this.fxv.drunk, m.x.pi === 'absint' ? 0.8 : clamp(m.drunk * 0.3), 2, dt);
     this.fxv.trip = damp(this.fxv.trip, m.trip && m.trip.ph < 4 ? 0.22 : 0, 1, dt);
     this.fxv.dof = [22 + c.dd * 1.5, 130, 0.82];
     this.fxv.shExt = 17 * (big > 1.2 ? 1.6 : 1);

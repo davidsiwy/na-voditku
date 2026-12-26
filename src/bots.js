@@ -600,7 +600,7 @@ export const bots = {
         w.a.clinkT = 0.5;
         this.decals.add(w.pos.x, w.pos.z, 0.5, [1, 0.78, 0.25], 0.8, 1.5, { grow: 24, ring: 1 });
         if (who === this.team0) {
-          d.call = 7;
+          d.call = 20;
           if (d.ctl === 'me' && !who.on) this.ui.toast('🍺 Slyšíš pivo');
         }
       }

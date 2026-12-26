@@ -60,7 +60,7 @@ let S;
 // later in the time of the game, not of the clock
 const pak = (g, d, f) => S.q.push([g.time + d, f]);
 const KOP = [{ krysa: 4 }, { mops: 3 }, { krysa: 6 }, { koza: 1 }, { mops: 2, krysa: 2 }, { kanec: 1 }];
-const kop = (g, m) => vlna(g, m.x, m.z, pick(KOP));
+const kop = (g, m) => Math.random() < 0.4 && vlna(g, m.x, m.z, pick(KOP));
 const near = (g, p, r = 1e9) => {
   let b = null,
     bd = r;
@@ -85,8 +85,8 @@ function hole(g, x, z, big) {
 // the farther from the stall, the tougher they are and the more they pay
 const sila0 = (x, z) => S.g.biomy?.zona(x, z).f || 1;
 // beer makes you strong: every one counts, up to five. The sixth puts you on the ground
-export const piv = e => Math.min(5, Math.round((e.drunk || 0) / 0.17));
-export const sila = e => (e && e.team ? 1 + piv(e) * 0.15 : 1);
+export const piv = () => 0;
+export const sila = () => 1;
 // without the bursting out: it simply stands there. klid = it minds its own business until you come near
 function dej(g, k, x, z, klid) {
   if (g.W.dist(x, z) < 0.6) return null;
@@ -96,7 +96,10 @@ function dej(g, k, x, z, klid) {
   n.x.f = sila0(x, z);
   n.hp = n.hpM = HAVET[k].hp * n.x.f;
   n.x.hp = 1;
-  if (klid) n.klid = { x, z, t: 0 };
+  if (klid) {
+    n.klid = { x, z, t: 0 };
+    if (!HAVET[k].boss && Math.random() < 0.04) ((n.x.zl = 1), (n.hp = n.hpM *= 1.5));
+  }
   return n;
 }
 function vyhrni(g, x, z, L, d = 0) {
@@ -206,7 +209,12 @@ function mozek(n, dt, g) {
   }
   if (H.ai === 'nic') return (n.v = 0), true;
   if (n.on) return drzi(n, dt, g, H);
+  if (g.piti && g.piti.zpomal()) dt *= 0.25;
+  const la = g.piti && !H.boss && g.piti.laska();
+  if (la && hyp(la.pos.x - n.pos.x, la.pos.z - n.pos.z) < 26) return laska(n, dt, g, la);
+  if (n.pl > 0) return utek(n, dt, g, H), true;
   if (n.klid && pase(n, dt, g, H)) return true;
+  if (n.pl > 0) return true;
   if (provaz(n, g, H)) return true;
   // stuck behind something: under the ground and out again next to you
   n.age = (n.age || 0) + dt;
@@ -248,14 +256,16 @@ function mozek(n, dt, g) {
   n.go(e.pos.x + Math.cos(n.yaw) * w, e.pos.z - Math.sin(n.yaw) * w, H.v, dt, 0.3);
   if (e.air > 0.6 && d < 1) return posun(n, dt, g), true;
   if (d < 0.75) {
-    if (H.ai === 'noha') {
+    if (H.ai === 'noha' && (g.npcs.some(q => q.on === e) || g.time < (e.mopT || 0))) n.ut = rnd(4, 7); // somebody is there already
+    else if (H.ai === 'noha') {
+      e.mopT = g.time + 14;
       n.on = e;
       n.onT = 0;
       n.x.na = `${e.team.id}:${e.kind === 'dog' ? 'd' : 'o'}`;
     } else if ((n.wt -= dt) < 0) {
       n.wt = rnd(0.7, 1.2);
       hurt(g, e, { vx: Math.sin(n.yaw) * 1.5, vz: Math.cos(n.yaw) * 1.5, w: 'kous', n });
-      n.ut = rnd(2.2, 3.6);
+      n.ut = rnd(3, 4.6);
     }
   }
   posun(n, dt, g);
@@ -269,18 +279,58 @@ function smi(g, n, e) {
     S.sm = new Map();
     for (const q of g.ents) {
       const l = g.npcs.filter(m => zije(m) && !m.klid && !HAVET[m.o.k].boss && HAVET[m.o.k].v && m.o.k !== 'vrana' && !(m.ut > 0));
-      S.sm.set(q, l.sort((a, b) => hyp(a.pos.x - q.pos.x, a.pos.z - q.pos.z) - hyp(b.pos.x - q.pos.x, b.pos.z - q.pos.z)).slice(0, 2 + Math.ceil(sila0(q.pos.x, q.pos.z))));
+      S.sm.set(q, l.sort((a, b) => hyp(a.pos.x - q.pos.x, a.pos.z - q.pos.z) - hyp(b.pos.x - q.pos.x, b.pos.z - q.pos.z)).slice(0, 2));
     }
   }
   return n.run > 0 || n.sk || (S.sm.get(e) || []).includes(n);
 }
+const PLACH = { krysa: 1, zajda: 1, koza: 1, jezevec: 1 };
+function utek(n, dt, g, H) {
+  n.pl -= dt;
+  const e = near(g, n.pos, 60);
+  if (!e || n.pl <= 0) {
+    n.pl = 0;
+    n.klid = { x: n.pos.x, z: n.pos.z, t: 0 };
+    return;
+  }
+  const a = Math.atan2(n.pos.x - e.pos.x, n.pos.z - e.pos.z) + Math.sin(n.t * 2.2 + n.ph) * 0.7;
+  n.go(n.pos.x + Math.sin(a) * 6, n.pos.z + Math.cos(a) * 6, H.v * 0.92, dt, 0.3);
+  posun(n, dt, g);
+  if (g.W.dist(n.pos.x, n.pos.z) < 1) n.ph += 1;
+}
+// drunk in love: follows the one with the wine and bites the others
+function laska(n, dt, g, e) {
+  if (every('sr' + n.i, 0.9)) g.parts.add(n.pos.x, n.pos.y + 0.9, n.pos.z, 0, 0.9, 0, { c: [1, 0.3, 0.5], s: 0.1, d: 0.9 });
+  const H = HAVET[n.o.k];
+  let b = null,
+    d = 13;
+  for (const q of g.npcs) if (q !== n && zije(q) && HAVET[q.o.k].boss && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < d) ((b = q), (d = hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z)));
+  const c = b || e;
+  d = hyp(c.pos.x - n.pos.x, c.pos.z - n.pos.z);
+  if (d > (b ? 1.2 : 2.2)) {
+    n.go(c.pos.x, c.pos.z, Math.max(5, H.v), dt, 0.4);
+    posun(n, dt, g);
+  } else {
+    n.v = 0;
+    if (b && every('lk' + n.i, 0.6)) ublizit(g, { i: b.i, d: 14, vx: 0, vy: 1, vz: 0, t: e.team.id, a: 0 });
+    else if (!b && n.a && !n.a.actn) n.a.do('beg', 1.2);
+  }
+  return true;
+}
 function pase(n, dt, g, H) {
   const K = n.klid,
-    e = near(g, n.pos, H.hp >= 40 ? 7 : 4.5);
-  if (e || n.hp < n.hpM) {
+    hr = H.boss || PLACH[n.o.k] ? 0 : n.o.k === 'kanec' ? 4.5 : 3,
+    e = hr && near(g, n.pos, hr);
+  if (e || n.hp < (n.hpK ?? n.hpM)) {
+    n.hpK = n.hp;
     n.klid = null;
     n.wt = 0.3;
-    for (const q of g.npcs) if (q !== n && q.klid && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 7) ((q.klid = null), (q.out = Math.random() * 0.5));
+    if (PLACH[n.o.k]) n.pl = rnd(4, 7);
+    for (const q of g.npcs)
+      if (q !== n && q.klid && !HAVET[q.o.k]?.boss && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 8) {
+        if (PLACH[q.o.k]) q.pl = rnd(3, 6);
+        else ((q.klid = null), (q.out = Math.random() * 0.5));
+      }
     bum(H.zv, n.pos, 0.5);
     return false;
   }
@@ -411,17 +461,18 @@ function hurt(g, e, o) {
   if (!e.mine) return g.send({ k: 'hony:au', t: e.team.id, d: e.kind === 'dog' ? 1 : 0, vx: r2(o.vx || 0), vy: r2(o.vy || 0), vz: r2(o.vz || 0), w: o.w });
   if (e.x.ko || g.time < (e.hoS || 0) || g.mode) return;
   e.hoS = g.time + (o.w === 'kous' ? 1.2 : 1.8);
-  e.zdr = g.time - (e.zdrT || -99) > 9 ? 6 : (e.zdr ?? 6);
+  e.zdr = g.time - (e.zdrT || -99) > 6 ? 10 : (e.zdr ?? 10);
   e.zdrT = g.time;
-  e.zdr -= (o.w === 'beran' ? 2 : 1) * (1 - piv(e) * 0.09);
+  if (e.x.pi !== 'vodka') e.zdr -= o.w === 'beran' ? 2 : 1;
   bum('pisk', e.pos, 0.5);
   g.shake(o.w === 'beran' ? 0.5 : 0.16, e);
   g.parts.burst(V3(e.pos.x, e.pos.y + 0.6, e.pos.z), 5, [0.9, 0.2, 0.15], { v: 1.6, up: 2, s: 0.03 });
-  if (o.w === 'beran') g.launch(e, o.vx, o.vy, o.vz);
-  else ((e.vx += o.vx), (e.vz += o.vz));
+  if (e.x.pi === 'vodka') return void fx('cink', { x: e.pos.x, z: e.pos.z });
+  e.vx += o.vx * 0.45;
+  e.vz += o.vz * 0.45;
   if (e === g.me) S.red = 1;
   if (e.zdr <= 0) {
-    e.zdr = 6;
+    e.zdr = 10;
     g.emit('slozen', { e });
     downed(g, e);
   }
@@ -453,24 +504,27 @@ function pritel(g, n, o) {
   if (o.by.ctl === 'bot' || n.x.ko || g.mode || g.time < (n.imu || 0)) return true;
   const raketa = o.id === 'utopenec';
   if (o.by === n && !raketa) return true;
-  n.zdr = g.time - (n.zdrT || -99) > 9 ? 6 : (n.zdr ?? 6);
+  if (n.x.pi === 'vodka') return true;
+  n.zdr = g.time - (n.zdrT || -99) > 6 ? 10 : (n.zdr ?? 10);
   n.zdrT = g.time;
-  n.zdr -= raketa ? o.dmg / 28 : o.id === 'parkomat' ? 1.6 : 1;
+  n.zdr -= raketa ? o.dmg / 28 : o.id === 'parkomat' ? 2.6 : 1.5;
   const P = V3(n.pos.x, n.pos.y + 0.7, n.pos.z);
   g.parts.burst(P, 7, [0.8, 0.05, 0.05], { v: 2.4, up: 2.6, s: 0.05 });
   bum('pisk', n.pos, 0.5);
   g.shake(0.25, n);
   if (n === g.me) S.red = 1;
   if (n.zdr > 0) {
-    if (raketa) g.launch(n, o.vx, o.vy, o.vz);
-    else ((n.vx += o.vx * 0.3), (n.vz += o.vz * 0.3));
+    n.vx += o.vx * 0.3;
+    n.vz += o.vz * 0.3;
     return true;
   }
-  n.zdr = 6;
+  n.zdr = 10;
   const m = { k: 'hony:mrt', x: r2(n.pos.x), z: r2(n.pos.z), vx: r2(o.vx), vz: r2(o.vz) };
   g.send(m);
   g.maso.masakr(g, V3(m.x, g.W.height(m.x, m.z), m.z), m.vx, m.vz, 1.6);
+  S.smi = 1;
   g.launch(n, o.vx * 1.3, Math.max(5, o.vy * 1.5), o.vz * 1.3);
+  S.smi = 0;
   g.emit('slozen', { e: n });
   downed(g, n);
   return true;
@@ -491,6 +545,16 @@ function setres(g, e) {
   fx('boing', { x: e.pos.x, z: e.pos.z, vol: 0.6 });
 }
 
+// ---------- prices ----------
+function cena(g, k) {
+  const C = (S.cen ||= {}),
+    q = (C[k] ||= { v: 1, t: g.time });
+  q.v = Math.min(1, q.v + (g.time - q.t) / 400);
+  q.t = g.time;
+  const v = q.v;
+  if (!HAVET[k].boss && k !== 'hnizdo' && k !== 'vrana') q.v = Math.max(0.17, q.v * 0.93);
+  return v;
+}
 // ---------- one of them is hit ----------
 function zasah(g, n, o) {
   if (n.mrt) return;
@@ -520,9 +584,9 @@ function ublizit(g, m) {
   }
   n.hp -= m.d * (n.x.toc && !m.b ? (H.boss ? 5 : 3) : 1);
   n.x.hp = r2(Math.max(0, n.hp / n.hpM));
-  if (n.on) ((n.on = null), delete n.x.na);
+  if (n.on) ((n.on = null), delete n.x.na, (n.ut = 9));
   if (n.hp <= 0) {
-    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: n.x.f || 1, b: H.boss ? 1 : 0 };
+    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((n.x.f || 1) * cena(g, n.o.k) * (n.x.zl ? 8 : 1)), b: H.boss ? 1 : 0 };
     g.send(q);
     return smrt(g, q);
   }
@@ -574,7 +638,10 @@ function smrt(g, m) {
     if (H.boss) bum('kasa', null, 1);
   };
   if (H.ai === 'nic') {
-    if (mine) g.earn(g.team0, Math.round(H.kc * (m.f || 1)), H.n);
+    if (mine) {
+      g.earn(g.team0, Math.round(H.kc * (m.f || 1)), H.n);
+      g.piti.dej(g.biomy.zona(m.x, m.z).p, 2);
+    }
     konec(vh);
     return pak(g, 0.1, () => g.simHost() && g.despawn(n));
   }
@@ -732,6 +799,25 @@ export default {
     u.appendChild(S.bar);
   },
   late(g) {
+    // Only an empty health bar puts a player down. Everything else that used to throw him on the ground is a nudge
+    const sm = e => e.team && e.kind && !S.smi && !e.x.ko && !(e.kind === 'dog' && (e.team.sp || e.thr || e.team.fl !== undefined));
+    for (const f of ['fall', 'launch']) {
+      const p = g[f];
+      g[f] = function (e, a, b, c2, o) {
+        if (e && sm(e)) {
+          const [vx, vz] = f === 'fall' ? [b || 0, c2 || 0] : [a || 0, c2 || 0],
+            l = Math.max(1, hyp(vx, vz) / 1.6);
+          if (e.mine && isFinite(vx + vz)) ((e.vx += vx / l), (e.vz += vz / l));
+          return true;
+        }
+        return p.call(this, e, a, b, c2, o);
+      };
+    }
+    // and nobody comes to bother out of nowhere, only the junkies and the old pug, and only now and then
+    const bo = g.bother;
+    g.bother = function (k, gap) {
+      return k === 'fet' ? bo.call(this, k, 200) : k === 'mops' ? bo.call(this, k, 260) : false;
+    };
     // whoever digs, wakes something up
     const fo = g.found;
     g.found = function (t, ...a) {
@@ -769,6 +855,13 @@ export default {
       s.c.material.color.setHex(jo ? 0x8dff6a : 0xffffff);
       if (d < 70) s.m.rotation.y = dampA(s.m.rotation.y, Math.atan2(g.cam.p.x - s.x, g.cam.p.z - s.z), 3, dt);
     }
+    if (t.inv.vodka > 0 && t.owner.mine) {
+      g.piti.dej('vodka', t.inv.vodka);
+      t.inv.vodka = 0;
+    }
+    // standing still with a gun he looks where the cross is
+    const oo = t.owner;
+    if (oo === g.me && oo.mine && t.gun && g.zb.WG[t.gun] && !(oo.sp > 0.4) && oo.down <= 0 && !oo.x.ko && !t.sp) oo.yaw += wrap(g.cam.yaw - oo.yaw) * Math.min(1, dt * 9);
     // what was bought for the dog flies straight into his mouth
     const kr = t.owner.mine && t.owner.down <= 0 && t.dog.a && foodIn(t);
     if (kr && t.owner.dist(t.dog) < 14 && !(t.dog.x.ko || t.dog.down > 0) && every('hokrm', 1.1)) hodZradlo(g, t, kr);
@@ -822,17 +915,14 @@ export default {
         e.nmT = 0;
         continue;
       }
-      e.nmT = (e.nmT || 0) + dt * l;
-      const k = Math.min(1, l / 5);
-      e.vx += Math.sin(g.time * 47) * (5 + 16 * k) * dt * 4 - e.vx * (1.2 + 3 * k) * dt;
-      e.vz += Math.cos(g.time * 41) * (5 + 16 * k) * dt * 4 - e.vz * (1.2 + 3 * k) * dt;
-      if (e === g.me) g.shake(0.05 + 0.1 * k, e);
-      if (every('hodr' + e.kind, 0.13 - 0.05 * k)) bum('tr', e.pos, 0.3);
-      if (e.nmT > 14) {
-        // they win: down he goes
+      // one pug, a few seconds, it only holds him back a little. Aiming is never disturbed
+      e.nmT = (e.nmT || 0) + dt;
+      e.vx -= e.vx * 1.6 * dt;
+      e.vz -= e.vz * 1.6 * dt;
+      if (every('hodr' + e.kind, 0.16)) bum('tr', e.pos, 0.25);
+      if (e.nmT > 3.5) {
         e.nmT = 0;
         setres(g, e);
-        g.fall(e, 1.6, rnd(-3, 3), rnd(-3, 3));
       }
     }
     for (const n of g.npcs) {
@@ -843,6 +933,10 @@ export default {
         n.a.air = k < 1 ? Math.sin(k * 3.14) * HAVET[n.o.k].sk : 0;
         if (k >= 1) n.skT = 0;
       }
+      if (n.x.zl) {
+        n.a.mesh.material.uniforms.uFlash?.value.set(1, 0.78, 0.12, 0.62);
+        if (every('zl' + n.i, 0.18)) g.parts.add(n.pos.x + (Math.random() - 0.5) * 0.6, n.pos.y + 0.3 + Math.random() * 0.5, n.pos.z + (Math.random() - 0.5) * 0.6, 0, 0.7, 0, { c: [1, 0.85, 0.3], s: 0.06, d: 0.7, glow: 2 });
+      }
       if (n.x.na && !n.mrt) {
         if (n.a.actn !== 'beg') n.a.do('beg', 60);
         n.a.air = 0.02 + Math.abs(Math.sin(g.time * 17 + n.i)) * 0.12;
@@ -850,10 +944,10 @@ export default {
     }
     // red edge and the bar of the boss
     S.red = Math.max(0, S.red - dt * 1.8);
-    const zd = g.me.zdr !== undefined && g.time - (g.me.zdrT || -99) < 9 ? 1 - g.me.zdr / 6 : 0,
+    const zd = g.me.zdr !== undefined && g.time - (g.me.zdrT || -99) < 9 ? 1 - g.me.zdr / 10 : 0,
       o = Math.max(S.red, zd * 0.75);
     if (Math.abs(o - (S.o || 0)) > 0.02 || (!o && S.o)) S.vig.style.opacity = S.o = r2(o);
-    const B = g.npcs.find(n => zije(n) && HAVET[n.o.k]?.boss);
+    const B = g.npcs.find(n => zije(n) && HAVET[n.o.k]?.boss && hyp(n.pos.x - g.me.pos.x, n.pos.z - g.me.pos.z) < ((n.x.hp ?? 1) < 1 ? 45 : 11));
     if (!!B !== !!S.b) S.bar.className = B ? 'on' : '';
     S.b = B;
     if (B && every('hobar', 0.1)) {
@@ -919,6 +1013,7 @@ export default {
     return n && { i: '🦷', n: 'KOUSNI', pri: 8, f: () => kous(g, e, n) };
   },
   bot(g, e, dt) {
+    if (e.kind === 'dog' && e.call > 0 && !e.team.on) return false; // he hears the glass
     if (e.x.ko || e.down > 0 || !g.npcs.some(n => zije(n) && !n.klid)) return false;
     if (e.nm && every('hobs' + e.team.id + e.kind, 1.6)) setres(g, e);
     if (e.kind === 'owner') {
@@ -942,20 +1037,6 @@ export default {
     return true;
   },
   on: {
-    // a bought beer goes down at the counter, and it shows
-    panak({ t }) {
-      const o = t.owner;
-      if (!o.a) return;
-      o.a.play('drink', { from: 1.2, dur: 2.2 });
-      o.drunk = Math.min(1, (o.drunk || 0) + 0.17);
-      t.beer = 0.7;
-      const n = Math.round(o.drunk / 0.17);
-      pak(o.g || S.g, 1.6, () => {
-        fx('krk', { x: o.pos.x, z: o.pos.z, vol: 0.9 });
-        S.g.pop(n > 5 ? '🥴' : 'SÍLA ×' + (1 + n * 0.15).toFixed(1).replace('.', ','), o.a.headTop(V3()), '#ffe08a');
-        if (o.drunk > 0.95) S.g.fall(o, 2.6, rnd(-2, 2), rnd(-2, 2));
-      });
-    },
     // the dog's own ammunition
     zasah({ by, n }, g) {
       if (!n || n.type !== 'havet' || n.mrt || !by) return;

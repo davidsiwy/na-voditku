@@ -256,13 +256,13 @@ export default {
     // the tower on his back
     for (const t of g.teams) {
       const o = t.owner,
-        n = Math.min(12, maso(t).n);
+        n = Math.min(5, maso(t).n); // more would be in the way of the view
       if (!o.a || t.hid || o.down > 0 || o.rag) continue;
       const s = Math.sin(o.yaw),
         c = Math.cos(o.yaw);
       for (let i = 0; i < n && j < NM + NZ; i++) {
         const w = Math.sin(g.time * 3 + i * 0.4) * 0.012 * i;
-        put(M.iM, j++, o.pos.x - s * 0.3 + c * w, o.pos.y + (o.air || 0) + 0.95 + i * 0.17, o.pos.z - c * 0.3 - s * w, 1.05, 0, o.yaw + i * 1.9, 0);
+        put(M.iM, j++, o.pos.x - s * 0.3 + c * w, o.pos.y + (o.air || 0) + 0.85 + i * 0.14, o.pos.z - c * 0.3 - s * w, 0.85, 0, o.yaw + i * 1.9, 0);
       }
     }
     for (let i = M.let.length - 1; i >= 0; i--) {
@@ -354,6 +354,7 @@ export default {
   },
   // a robot dog is a hunting dog: brings what lies around
   bot(g, e) {
+    if (e.call > 0 && !e.team.on) return false;
     if (e.kind !== 'dog' || e.x.ko || e.down > 0 || !M.m.size) return false;
     const o = e.team.owner,
       R = e.team.on ? 5 : 20;

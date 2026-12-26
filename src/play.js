@@ -402,13 +402,18 @@ export const play = {
     const R = 45 + (t.ups.tuplak || 0) * 14;
     this.decals.add(o.pos.x, o.pos.z, 0.5, [1, 0.78, 0.25], 0.8, 1.5, { grow: 24, ring: 1 });
     this.send({ k: 'ev', t: 'cink' });
-    if (t.beer < 0.05) {
-      this.note(t, 'Prázdnej půllitr nikoho nezajímá');
-      return;
-    }
+    // full or empty, the dog always comes, from anywhere. A robot who is too far takes a short cut
     const d = t.dog;
-    if (o.dist(d) < R) {
-      d.call = 7;
+    if (!d.x.ko) {
+      if (d.ctl === 'bot' && !t.on && o.dist(d) > 28) {
+        const s = this.spotNear(o, 9, 13);
+        if (s) {
+          d.pos.set(s.x, this.W.height(s.x, s.z), s.z);
+          d.a.pos.copy(d.pos);
+          t.leash.init = false;
+        }
+      }
+      d.call = 20;
       d.callT = this.time;
       if (d.ctl === 'me' && !t.on) this.ui.toast('🍺 Slyšíš pivo');
     }
@@ -849,7 +854,6 @@ export const play = {
   },
   pigeonsUp(e) {
     this.prog(e.team, 'holub');
-    this.note(e.team, 'Holubi si tě pamatujou');
     const h = this.npcs.find(n => n.type === 'holub');
     h && h.say(L.holub[1], { force: 1 });
   },
