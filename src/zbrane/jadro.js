@@ -66,6 +66,7 @@ export function core(g) {
     }
     return true;
   };
+  Z.volno = clear;
   // Always returns { n, x, y, z, d, yaw }. n = person, creature or player, or null and then the point is 10 m ahead.
   g.aim = (e, range = 18, o = {}) => {
     const yaw = o.yaw ?? (e === g.me || g.role === 'both' ? g.cam.yaw : e.yaw),
@@ -159,7 +160,7 @@ export function core(g) {
         // a thumb: close to the cross is enough, the nearest to it wins
         if (!g.ui.pc && !n.team && t < 55 && (n.type === 'havet' || n.type === 'polda')) {
           const u = hyp(dx, dz, dy < 0 ? dy : dy > h ? dy - h : 0) - r0,
-            w = u / (0.45 + t * 0.12);
+            w = u / (0.22 + t * 0.035); // only a little help here, the picture itself is pulled to him (mod/mireni.js)
           if (w < 1 && w < bu && clear(e.pos.x, e.pos.z, x, z)) ((bu = w), (bl = { n, x, y: y + h * 0.55, z }));
         }
         if (dx * dx + dz * dz > (r0 + f) * (r0 + f) || dy < -f || dy > h + f) continue;

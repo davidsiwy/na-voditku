@@ -1161,7 +1161,7 @@ export class UI {
       }
     };
     for (const k of g.poops) dot(k.pos.x, k.pos.z, 2.2, '#6b3f1a');
-    if (g.terrDots) for (const k of g.terrDots()) dot(k.x, k.z, 3, k.c, '#24150d'); // munice: ribbons on trees
+    if (0) for (const k of g.terrDots()) dot(k.x, k.z, 3, k.c, '#24150d'); // munice: ribbons on trees
     for (const n of g.npcs) {
       if (n.type === 'fet') dot(n.pos.x, n.pos.z, 3.4, '#7be04a', '#24150d');
     }
@@ -1178,7 +1178,22 @@ export class UI {
         c.fillText(t, 0, 0);
         c.restore();
       };
-      for (const p of g.places()) if (p.big && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < 100) ic(p.x, p.z, p.i, 24);
+      // the lairs: whoever is near is on the map, the nearest three look in over its edge
+      const L = g.cile ? g.cile(m.pos) : [];
+      let kraj = 0;
+      for (const p of L) {
+        let dx = p.x - m.pos.x,
+          dz = p.z - m.pos.z;
+        const d = Math.hypot(dx, dz),
+          R = 72 / z;
+        if (d > R) {
+          if (!p.doma && ++kraj > 3) continue;
+          dx *= R / d;
+          dz *= R / d;
+        }
+        dot(m.pos.x + dx, m.pos.z + dz, d > R ? 15 : 17, p.c, d > R ? '#24150d' : '#fff');
+        ic(m.pos.x + dx, m.pos.z + dz, p.i, d > R ? 21 : 25);
+      }
     }
     for (const t of g.teams) for (const e of [t.owner, t.dog]) dot(e.pos.x, e.pos.z, e === m ? 5 : 4, t === g.team0 ? (e.kind === 'dog' ? '#ff7f3a' : '#fff') : '#58c8ff', '#24150d');
     const gw = g.way && g.way();
@@ -1269,7 +1284,7 @@ export class UI {
         c.strokeStyle = '#24150d';
         c.stroke();
       };
-      if (g.terrDots) for (const k of g.terrDots()) dot({ pos: k }, 3.2, k.c);
+      if (0) for (const k of g.terrDots()) dot({ pos: k }, 3.2, k.c);
       for (const n of g.npcs) if (n.type === 'fet') dot(n, 3.6, '#7be04a');
       for (const t of g.teams) for (const e of [t.dog, t.owner]) if (e !== me) dot(e, 4, t === g.team0 ? '#ff7f3a' : '#58c8ff');
       const y = me.yaw,

@@ -183,3 +183,5 @@ html.uvnitr #map,html.uvnitr #wp{display:none}html.uvnitr:not(.port){--ml:12px!i
 #menu~#napad{display:none!important}
 #napad{position:fixed;left:0;top:0;z-index:5;pointer-events:none;width:42px;height:42px;border-radius:50% 50% 50% 8px;font-size:25px;line-height:38px;text-align:center;box-sizing:border-box;border:2px solid #fff8ec90;background:linear-gradient(0deg,#ffb01fcc var(--p,100%),#24150dcc var(--p,100%));opacity:.75}
 #napad.on{opacity:1;border-color:#fff;box-shadow:0 0 14px #ffb01f}
+.mapa .ml{display:none!important}.mapa .mw{width:100%!important;max-width:none!important}.mapa .pin.big span{display:none}.mapa .pin.big i{font-size:30px}
+.tch #map{transform:scale(.8)!important}html.tch:not(.port):not(.uvnitr):not(.leti){--ml:118px!important}
