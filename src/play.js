@@ -401,8 +401,13 @@ export const play = {
     this.emit('cink', { t });
     const R = 45 + (t.ups.tuplak || 0) * 14;
     this.decals.add(o.pos.x, o.pos.z, 0.5, [1, 0.78, 0.25], 0.8, 1.5, { grow: 24, ring: 1 });
-    this.send({ k: 'ev', t: 'cink' });
-    // full or empty, the dog always comes, from anywhere. A robot who is too far takes a short cut
+    this.send({ k: 'ev', t: 'cink', p: t.beer < 0.05 ? 1 : 0 });
+    // an empty glass interests nobody (his rule, 26 Dec)
+    if (t.beer < 0.05) {
+      this.note(t, 'Prázdnej půllitr nikoho nezajímá');
+      return;
+    }
+    // a full one is heard from anywhere. A robot who is too far takes a short cut
     const d = t.dog;
     if (!d.x.ko) {
       if (d.ctl === 'bot' && !t.on && o.dist(d) > 28) {

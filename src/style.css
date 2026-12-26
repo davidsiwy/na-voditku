@@ -127,7 +127,7 @@ html.dlg #bts,html.dlg .stick,html.dlg #st,html.dlg #mis,html.dlg #wp,html.dlg #
 #fst{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid #ffffff80;background:#24150d38;pointer-events:none;z-index:7;opacity:0}
 #fst.on{opacity:1}
 #fst i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff8ecd9}
-#menu~#sedm,#menu~#dalsi,#menu~#kriz,#menu~#ceny,#menu~#pit,#menu~#kde,#menu~#kriz2,#menu~#hledan{display:none!important}
+#menu~#sedm,#menu~#dalsi,#menu~#kriz,#menu~#ceny,#menu~#pit,#menu~#pitr,#menu~#kde,#menu~#kriz2,#menu~#hledan{display:none!important}
 #sedm{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:3px;z-index:5;pointer-events:none;font-size:22px;line-height:1}
 #sedm i{font-style:normal;filter:grayscale(1) brightness(.55);opacity:.6}
 #sedm i.on{filter:none;opacity:1;animation:mu .5s}
@@ -154,3 +154,8 @@ html.dlg #bts,html.dlg .stick,html.dlg #st,html.dlg #mis,html.dlg #wp,html.dlg #
 #kde{position:fixed;left:0;right:0;top:24%;text-align:center;z-index:6;pointer-events:none;opacity:0}
 #kde.on{animation:kde 3.2s}#kde b{display:block;font-size:46px;line-height:1;color:#fff;text-shadow:0 4px 0 #24150d,0 0 12px #24150d}#kde i{font-style:normal;font-size:22px;letter-spacing:3px}
 @keyframes kde{0%{opacity:0;transform:scale(1.5)}10%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
+
+#pit.up{animation:mu .4s}
+#pitr{position:fixed;z-index:6;right:calc(204px + env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));display:flex;flex-direction:row-reverse;gap:5px;pointer-events:none}
+#pitr.pes{right:calc(244px + env(safe-area-inset-right));bottom:calc(42px + env(safe-area-inset-bottom))}
+#pitr button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:2px solid #fff8ecb0;background:#24150dcc;font-size:19px;padding:0;line-height:1;touch-action:none}

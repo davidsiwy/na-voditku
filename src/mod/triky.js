@@ -342,7 +342,7 @@ export default {
   on: {
     // the glass calls the train too
     cink({ t }, g) {
-      if (!mam(g) || t.owner.x.jed || !t.owner.mine) return;
+      if (!mam(g) || t.owner.x.jed || !t.owner.mine || t.beer < 0.05) return;
       const s = g.spotNear(t.owner, 3, 6);
       if (!s) return;
       t.vlk = { x: s.x, z: s.z, yaw: Math.random() * 6 };

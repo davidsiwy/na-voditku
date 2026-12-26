@@ -30,20 +30,23 @@ const rana = (g, e, n, dmg, k, up) => {
   const a = Math.atan2(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
   g.zb.whack(n, { id: 'piti', dmg, vx: Math.sin(a) * k, vy: up, vz: Math.cos(a) * k, by: e });
 };
+// what he buys or finds goes into the pocket and does nothing until he drinks it
 function dej(g, k, n, tise) {
-  // another kind replaces what he has, the same one is added
-  if (S.k !== k) ((S.k = k), (S.n = 0));
-  S.n = Math.min(5, S.n + n);
+  S.v[k] = Math.min(5, (S.v[k] || 0) + n);
+  if (!S.k || !S.v[S.k]) S.k = k;
+  S.s = null;
   if (tise) return;
-  const D = PITI[k];
-  g.pop(D.i + ' ' + D.n, V3(g.me.pos.x, g.me.pos.y + 2, g.me.pos.z), '#ffd23e');
-  fx('start', { vol: 0.4 });
+  fx('mince', { vol: 0.4 });
+  S.el.classList.remove('up');
+  void S.el.offsetWidth;
+  S.el.classList.add('up');
 }
 function vypij(g) {
   const e = g.me,
     k = S.k;
-  if (!k || S.n <= 0 || e.x.pi || e.x.ko || e.down > 0 || g.mode) return;
-  S.n--;
+  if (!k || !(S.v[k] > 0) || e.x.pi || e.x.ko || e.down > 0 || g.mode) return;
+  S.v[k]--;
+  if (!S.v[k]) S.k = Object.keys(PITI).find(q => S.v[q] > 0) || k;
   const D = PITI[k];
   e.drunk = Math.min(0.9, (e.drunk || 0) + D.o);
   if (e.kind === 'owner') e.a.play?.('drink', { from: 1.2, dur: 0.8 });
@@ -62,7 +65,7 @@ function zacni(g, m) {
     e = t && (m.d ? t.dog : t.owner);
   if (!e || !e.a) return;
   const D = PITI[m.p];
-  g.pop(D.i, V3(e.pos.x, e.pos.y + 2.2, e.pos.z), '#fff');
+  g.pop(D.i + ' ' + D.n, V3(e.pos.x, e.pos.y + 2.2, e.pos.z), '#ffd23e');
   if (m.p === 'zelena') S.zpom = g.time + D.t;
   if (m.p === 'vino') S.vino = { t: g.time + D.t, e };
   if (m.p !== 'pivo') return;
@@ -81,7 +84,7 @@ export default {
   id: 'piti',
   order: 66,
   init(g) {
-    S = { k: 'pivo', n: 1, t: 0, zpom: 0, vino: null, q: [] };
+    S = { k: 'pivo', v: { pivo: 1 }, t: 0, zpom: 0, vino: null, q: [] };
     g.piti = { dej: (k, n, q) => dej(g, k, n, q), vypij: () => vypij(g), dva: e => jede(e, 'absint'), zpomal: () => g.time < S.zpom, laska: () => (S.vino && g.time < S.vino.t ? S.vino.e : null), S };
     const r = g.ui.root || document.body;
     S.el = document.createElement('button');
@@ -94,6 +97,18 @@ export default {
       vypij(g);
     });
     addEventListener('keydown', ev => ev.code === 'KeyX' && !ev.repeat && ev.target.tagName !== 'INPUT' && g.ui.game && vypij(g));
+    // the other bottles in the pocket: a tap takes one into the hand
+    S.rada = document.createElement('div');
+    S.rada.id = 'pitr';
+    r.appendChild(S.rada);
+    S.rada.addEventListener('pointerdown', ev => {
+      const q = ev.target.closest('button');
+      if (!q) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      S.k = q.dataset.k;
+      S.s = null;
+    });
     S.two = document.createElement('div');
     S.two.id = 'kriz2';
     r.appendChild(S.two);
@@ -104,14 +119,19 @@ export default {
       k = e.x.pi,
       D = PITI[k];
     // the button: what I have, how many, how long it still works
-    const vid = !g.mode && !g.paused && (S.n > 0 || k),
-      s = vid ? (k || S.k) + '|' + S.n + '|' + g.role + '|' + (g.ui.pc ? 1 : 0) : '';
+    const mam = Object.keys(PITI).filter(q => S.v[q] > 0),
+      vid = !g.mode && !g.paused && (mam.length || k),
+      s = vid ? [k || S.k, mam.map(q => q + S.v[q]).join(), g.role].join('|') : '';
     if (s !== S.s) {
       S.s = s;
+      const u = k || S.k;
       S.el.style.display = s ? 'block' : 'none';
       S.el.className = (g.role === 'dog' ? 'pes ' : '') + (k ? 'on' : '');
-      S.el.children[0].textContent = PITI[k || S.k].i;
-      S.el.children[1].textContent = S.n || '';
+      S.el.children[0].textContent = PITI[u].i;
+      S.el.children[1].textContent = S.v[u] || '';
+      if (!k) S.el.children[2].style.transform = 'scaleY(0)';
+      S.rada.className = g.role === 'dog' ? 'pes' : '';
+      S.rada.innerHTML = s ? mam.filter(q => q !== u).map(q => `<button data-k=${q}>${PITI[q].i}</button>`).join('') : '';
     }
     if (k) S.el.children[2].style.transform = `scaleY(${Math.max(0, S.t / S.max).toFixed(2)})`;
     S.two.style.display = k === 'absint' && g.role === 'owner' ? 'block' : 'none';
