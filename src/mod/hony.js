@@ -7,7 +7,7 @@ import { every, fx } from '../audio.js';
 import { hurtPlayer, downed } from '../potvory/hraci.js';
 import { flat } from '../zbrane/modely.js';
 import { WEAPONS } from '../zbrane/jadro.js';
-import { guns, MODEL, PRICE, NAME } from '../hony/zbrane.js';
+import { guns, MODEL, PRICE, NAME, uroven, cenaUp } from '../hony/zbrane.js';
 import { foodIn } from '../munice/vrh.js';
 import { item } from '../bits.js';
 import { pustVse } from './triky.js';
@@ -212,6 +212,10 @@ function mozek(n, dt, g) {
   if (H.ai === 'nic') return (n.v = 0), true;
   if (n.on) return drzi(n, dt, g, H);
   if (g.piti && g.piti.zpomal()) dt *= 0.25;
+  if (n.x.kn) {
+    if (g.time < n.lep) dt *= Math.max(0.25, 1 - n.x.kn * 0.1);
+    else if (g.time > n.lep + 2) delete n.x.kn;
+  }
   const la = g.piti && !H.boss && g.piti.laska();
   if (la && hyp(la.pos.x - n.pos.x, la.pos.z - n.pos.z) < 26) return laska(n, dt, g, la);
   if (n.utk > 0) return utek(n, dt, g, H), true;
@@ -568,10 +572,16 @@ function zasah(g, n, o) {
   const H = HAVET[n.o.k],
     P = V3(n.pos.x, n.pos.y + (n.air || 0) + (n.a?.air || 0) + 0.4, n.pos.z);
   g.parts.burst(P, 6, [0.85, 0.16, 0.14], { v: 2.4, up: 3, s: 0.035 });
-  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * (g.triky ? g.triky.kolik(n, e) : 1)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b };
+  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * (g.triky ? g.triky.kolik(n, e) : 1)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b, w: o.id === 'knedlomet' ? 1 : o.id === 'okurkovnice' ? 2 : 0 };
   if (g.simHost()) ublizit(g, m);
   else g.send(m);
   if (every('hzv' + n.o.k, 0.15)) bum(H.zv, P, 0.45);
+}
+function prask(g, m) {
+  const P = V3(m.x, g.W.height(m.x, m.z) + 0.5, m.z);
+  bum('vybuch', P, 0.6);
+  g.parts.burst(P, 36, [1, 0.95, 0.82], { v: 6, up: 5, s: 0.16 });
+  g.pop('PRÁSK!', V3(P.x, P.y + 1.3, P.z), '#fff3d6');
 }
 function ublizit(g, m) {
   const n = g.npcBy(m.i);
@@ -587,16 +597,41 @@ function ublizit(g, m) {
     n.drT = g.time + 7;
   }
   n.hp -= m.d * (n.x.toc && !m.b ? (H.boss ? 5 : 3) : 1);
+  if (m.w === 1 && !H.boss && H.ai !== 'nic') {
+    // wrapped in dough: slower and rounder, then it bursts and takes the ones around
+    n.lep = g.time + 1.2;
+    n.x.kn = Math.min(8, (n.x.kn || 0) + 1);
+    if (n.x.kn >= 8 && n.hp > 90) {
+      n.hp -= 90;
+      n.x.kn = 0;
+      const o = { k: 'hony:pr1', x: r2(n.pos.x), z: r2(n.pos.z) };
+      g.send(o);
+      prask(g, o);
+    } else if (n.x.kn >= 8) n.hp = 0;
+  }
   n.x.hp = r2(Math.max(0, n.hp / n.hpM));
   if (n.on) ((n.on = null), delete n.x.na, (n.ut = 9));
   if (n.hp <= 0) {
     if (n.x.zb) pustVse(g, n);
+    if (m.w === 1 && n.x.kn >= 5) {
+      const P = V3(n.pos.x, n.pos.y + 0.5, n.pos.z);
+      const o = { k: 'hony:pr1', x: r2(P.x), z: r2(P.z) };
+      g.send(o);
+      prask(g, o);
+      n.mrt = 0;
+      const okoli = g.npcs.filter(q => q !== n && zije(q) && hyp(q.pos.x - P.x, q.pos.z - P.z) < 3.4);
+      n.x.kn = 0;
+      for (const q of okoli) {
+        const a = Math.atan2(q.pos.x - P.x, q.pos.z - P.z);
+        ublizit(g, { i: q.i, d: 55, vx: r2(Math.sin(a) * 8), vy: 5, vz: r2(Math.cos(a) * 8), t: m.t, a: 0, w: 0 });
+      }
+    }
     const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: r2((n.x.f || 1) * cena(g, n.o.k) * (n.x.zl ? 8 : 1)), b: H.boss ? 1 : 0 };
     g.send(q);
     return smrt(g, q);
   }
   // light ones fly, heavy ones only flinch
-  if (H.hp < 40 && (m.d >= 18 || Math.random() < 0.25)) g.launch(n, m.vx * 0.7, Math.min(4, m.vy), m.vz * 0.7);
+  if (H.hp < 40 && (m.w === 2 || m.d >= 40)) g.launch(n, m.vx * 0.7, Math.min(4, m.vy), m.vz * 0.7);
   else if (!n.run) n.v *= 0.7;
   if (H.hp >= 40 && m.d >= 30 && !H.boss && H.ai !== 'nic') g.launch(n, m.vx * 0.5, 3, m.vz * 0.5);
 }
@@ -687,7 +722,7 @@ const cedule = (txt, x) => {
   c.font = '900 60px Fredoka, Baloo, "Arial Black", sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(txt, 128, 52);
+  c.fillText(txt, 128, 52, 236);
   const t = new T.CanvasTexture(cv);
   t.colorSpace = T.SRGBColorSpace;
   return new T.Mesh(new T.PlaneGeometry(0.72, 0.27), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }));
@@ -853,9 +888,18 @@ export default {
       s.m.visible = d < 70;
       s.w.rotation.y += dt * 1.1;
       s.w.visible = true;
-      s.c.visible = !ma(g, s.k);
+      const mam = ma(g, s.k),
+        cn = mam ? cenaUp(g, s.k) : PRICE[s.k],
+        tx = mam ? (cn ? '⭐ ' + cn + ' Kč' : '⭐⭐⭐') : cn + ' Kč';
+      s.c.visible = true;
+      if (s.tx !== tx) {
+        s.tx = tx;
+        const q = cedule(tx);
+        s.c.material.map = q.material.map;
+        s.c.material.needsUpdate = true;
+      }
       // enough money: it jumps at you
-      const jo = s.c.visible && t.money >= PRICE[s.k];
+      const jo = cn && t.money >= cn;
       s.w.position.y = 1.05 + (jo ? Math.abs(Math.sin(g.time * 5)) * 0.35 : 0);
       s.c.material.color.setHex(jo ? 0x8dff6a : 0xffffff);
       if (d < 70) s.m.rotation.y = dampA(s.m.rotation.y, Math.atan2(g.cam.p.x - s.x, g.cam.p.z - s.z), 3, dt);
@@ -938,6 +982,13 @@ export default {
         n.a.air = k < 1 ? Math.sin(k * 3.14) * HAVET[n.o.k].sk : 0;
         if (k >= 1) n.skT = 0;
       }
+      if (n.x.kn || n.knV) {
+        n.knV = damp(n.knV || 0, n.x.kn || 0, 10, dt);
+        const s = 1 + n.knV * 0.07;
+        if (!n.mrt) n.a.mesh.scale.set(s * 1.05, s, s * 1.05);
+        n.a.mesh.material.uniforms.uFlash?.value.set(1, 0.96, 0.85, Math.min(0.8, n.knV * 0.11));
+        if (n.knV < 0.05 && !n.x.kn) ((n.knV = 0), n.a.mesh.scale.setScalar(1), n.a.mesh.material.uniforms.uFlash?.value.set(1, 1, 1, 0));
+      }
       if (n.x.zl) {
         n.a.mesh.material.uniforms.uFlash?.value.set(1, 0.78, 0.12, 0.62);
         if (every('zl' + n.i, 0.18)) g.parts.add(n.pos.x + (Math.random() - 0.5) * 0.6, n.pos.y + 0.3 + Math.random() * 0.5, n.pos.z + (Math.random() - 0.5) * 0.6, 0, 0.7, 0, { c: [1, 0.85, 0.3], s: 0.06, d: 0.7, glow: 2 });
@@ -996,7 +1047,25 @@ export default {
       const s = (S.st || []).find(s => hyp(s.x - e.pos.x, s.z - e.pos.z) < 2);
       if (!s) return null;
       const t = e.team;
-      if (ma(g, s.k)) return t.guns.$a === s.k ? null : { i: WEAPONS[s.k].i, n: 'VZÍT', pri: 8, f: () => vzit(g, s.k) };
+      if (ma(g, s.k)) {
+        if (t.guns.$a !== s.k) return { i: WEAPONS[s.k].i, n: 'VZÍT', pri: 8, f: () => vzit(g, s.k) };
+        const c = cenaUp(g, s.k);
+        if (!c) return null;
+        return {
+          i: '⭐',
+          n: c + ' KČ',
+          pri: 8,
+          f() {
+            if (t.money < c) return void (fx('chyba'), g.ui.toast('Chybí ' + (c - t.money) + ' Kč'));
+            g.earn(t, -c, NAME[s.k] + ' ⭐');
+            const D = g.md('hony');
+            (D.up ||= {})[s.k] = uroven(g, s.k) + 1;
+            g.save();
+            bum('kasa', null, 0.9);
+            g.parts.burst(V3(s.x, s.m.position.y + 1.1, s.z), 40, [1, 0.8, 0.25], { v: 4, up: 6, s: 0.07, glow: 1.8 });
+          },
+        };
+      }
       return {
         i: WEAPONS[s.k].i,
         n: PRICE[s.k] + ' KČ',
@@ -1061,6 +1130,7 @@ export default {
     },
   },
   msg: {
+    pr1: (g, m) => prask(g, m),
     mrt: (g, m) => g.maso.masakr(g, V3(m.x, g.W.height(m.x, m.z), m.z), m.vx, m.vz, 1.6),
     dop: (g, m) => dopad(g, m),
     sk(g, m) {

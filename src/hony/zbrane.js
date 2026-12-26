@@ -72,6 +72,11 @@ const AMMO = {
 export const PRICE = { okurkovnice: 400, knedlomet: 2000, utopenec: 7000 };
 export const NAME = { parkomat: 'Párkomat', okurkovnice: 'Okurkovnice', knedlomet: 'Knedlomet', utopenec: 'Utopenec' };
 
+// every gun can be made better three times, that is where the big money goes
+export const uroven = (g, k) => (g.md('hony').up || {})[k] || 0;
+export const cenaUp = (g, k) => (uroven(g, k) < 3 ? PRICE[k] * [1, 2, 4][uroven(g, k)] : 0);
+const sila = (g, k) => 1 + uroven(g, k) * 0.45,
+  mag = (g, k, m) => Math.round(m * (1 + uroven(g, k) * 0.35));
 export function guns(g, Z) {
   Z.WG = { parkomat: 1, okurkovnice: 1, knedlomet: 1, utopenec: 1 };
   // o.dmg, o.k knock, o.up. Anything alive that is hit
@@ -79,14 +84,14 @@ export function guns(g, Z) {
     // meant for a beast: flies past friends. Meant for a friend: hits him
     if (n === q.by || (n.team && (q.tg || q.by?.ctl === 'bot'))) return false;
     const s = hyp(q.vx, q.vz) || 1;
-    Z.whack(n, { id, dmg, vx: (q.vx / s) * k, vy: up, vz: (q.vz / s) * k, by: q.by });
+    Z.whack(n, { id, dmg: dmg * sila(g, id), vx: (q.vx / s) * k, vy: up, vz: (q.vz / s) * k, by: q.by });
     g.parts.burst(V3(q.x, q.y, q.z), 5, id === 'okurkovnice' ? [0.45, 0.75, 0.25] : [0.95, 0.55, 0.3], { v: 2, up: 2.4, s: 0.03 });
     return true;
   };
   const sp = (k, a, dmg, kn, up, id, o = {}) => g.defShot(k, { mesh: () => M(geo('a' + a, AMMO[a])), r: 0.16, g: 2, life: 1.6, spin: 0, hit: hit(dmg, kn, up, id), ...o });
-  sp('h_parek', 'parek', 16, 5, 2.6, 'parkomat');
-  sp('h_okurka', 'okurka', 12, 7, 3.2, 'okurkovnice', { life: 0.5 });
-  sp('h_knedlik', 'knedlik', 17, 4.5, 2.4, 'knedlomet', { bounce: 0.5, g: 4 });
+  sp('h_parek', 'parek', 22, 5, 2.6, 'parkomat');
+  sp('h_okurka', 'okurka', 17, 10, 3.2, 'okurkovnice', { life: 0.5 });
+  sp('h_knedlik', 'knedlik', 18, 4.5, 2.4, 'knedlomet', { bounce: 0.5, g: 4 });
   const boom = (g, q) => {
     const P = V3(q.x, g.W.height(q.x, q.z) + 0.4, q.z);
     bum('vybuch', P);
@@ -103,7 +108,7 @@ export function guns(g, Z) {
           r = hyp(dx, dz);
         if (r > 5) continue;
         const k = 1 - r / 6.5;
-        Z.whack(n, { id: 'utopenec', dmg: 220 * k, vx: (dx / (r || 1)) * 11 * k, vy: 8 * k, vz: (dz / (r || 1)) * 11 * k, by: q.by });
+        Z.whack(n, { id: 'utopenec', dmg: 190 * k * sila(g, 'utopenec'), vx: (dx / (r || 1)) * 11 * k, vy: 8 * k, vz: (dz / (r || 1)) * 11 * k, by: q.by });
       }
   };
   g.defShot('h_raketa', {
@@ -133,7 +138,7 @@ export function guns(g, Z) {
       range: o.range,
       cone: o.cone || 30,
       cd: o.cd,
-      hold: o.auto ? 1 : 0,
+      hold: 1, // the thumb that aims is the thumb that shoots, so a held trigger goes on
       stay: 1e9,
       price: PRICE[id] || 0,
       back: [0.1, 0.1, -0.2, 1.35, 0, 0.55, 1],
@@ -144,29 +149,29 @@ export function guns(g, Z) {
         return r;
       },
       // rounds left are written on the trigger
-      show: (g, t, st) => ({ keep: 1, n: st.nab > 0 ? 'NABÍJÍ' : 'STŘÍLEJ', c: st.nab > 0 ? 0 : (st.r ?? o.mag), off: st.nab > 0 }),
+      show: (g, t, st) => ({ keep: 1, n: st.nab > 0 ? 'NABÍJÍ' : 'STŘÍLEJ', c: st.nab > 0 ? 0 : (st.r ?? mag(g, id, o.mag)), off: st.nab > 0 }),
       empty(g, t, st) {
         if (t.owner.ctl === 'bot') return false;
         if (st.nab > 0) return true;
-        st.r ??= o.mag;
+        st.r ??= mag(g, id, o.mag);
         if (st.r > 0) return false;
         st.nab = o.nab;
         return true;
       },
       fire(g, e, A, st) {
         shot(g, e, A, st);
-        st.r = (st.r ?? o.mag) - 1;
+        st.last = g.time;
+        st.r = (st.r ?? mag(g, id, o.mag)) - 1;
         if (st.r <= 0) ((st.nab = o.nab), fx('cvak', { vol: 0.4 }));
         Z.sayW(e.team, id, 'b', {});
       },
-      ...(o.auto ? { held: (g, e) => g.zbFire(e.team, 1) } : {}),
+      held: (g, e, st) => (o.auto || g.time > (st.last || 0) + o.cd * 1.5) && g.zbFire(e.team, 1),
       step(g, t, st, dt) {
         st.kick = Math.max(0, (st.kick || 0) - dt * (o.rec || 7));
         // a pause is enough, he puts in what is missing by himself
-        st.id = st.kick > 0.9 ? 0 : (st.id || 0) + dt;
-        if (!(st.nab > 0) && st.r < o.mag && st.id > 1.8) st.nab = o.nab * 0.6;
+        if (!(st.nab > 0) && st.r < mag(g, id, o.mag) && g.time - (st.last || 0) > 2.2) st.nab = o.nab * 0.6;
         if (st.nab > 0 && (st.nab -= dt) <= 0) {
-          st.r = o.mag;
+          st.r = mag(g, id, o.mag);
           if (t === g.team0) bum('nabito', null, 0.5);
         }
       },
@@ -207,7 +212,7 @@ export function guns(g, Z) {
       for (const u of dva)
         for (let i = 0; i < (o.n || 1); i++) {
           const w = (o.spread || 0) * 0.0125,
-            B = A.oko ? (u || w ? Z.oko(e, u + (Math.random() - 0.5) * 2 * w, (Math.random() - 0.5) * 2 * w, id === 'okurkovnice' ? 26 : 70) : A) : A;
+            B = A.oko ? (u || (w && !(A.n && A.d < 3.2)) ? Z.oko(e, u + (Math.random() - 0.5) * 2 * w, (Math.random() - 0.5) * 2 * w, id === 'okurkovnice' ? 26 : 70) : A) : A;
           g.shootAt(e, o.w, B, { sp: o.sp, spread: A.oko ? 0 : o.spread || 0, up: o.lift || 0, from: [e.pos.x + s * 0.95 - c * 0.12, e.pos.y + (id === 'utopenec' ? 1.45 : 1.2), e.pos.z + c * 0.95 + s * 0.12] });
         }
       flash(g, e);
@@ -220,7 +225,7 @@ export function guns(g, Z) {
     weapon(id, def);
   };
   gun('parkomat', { i: '🌭', w: 'h_parek', range: 40, cd: 0.22, sp: 62, spread: 0, push: 0, sh: 0.05, mag: 8, nab: 1.2 });
-  gun('okurkovnice', { i: '🥒', w: 'h_okurka', range: 22, cone: 38, cd: 0.7, sp: 55, spread: 5, n: 8, push: 1.6, up: 0.75, rec: 3.4, sh: 0.28, mag: 5, nab: 1.9 });
+  gun('okurkovnice', { i: '🥒', w: 'h_okurka', range: 22, cone: 38, cd: 0.7, sp: 55, spread: 3.2, n: 8, push: 1.6, up: 0.75, rec: 3.4, sh: 0.28, mag: 5, nab: 1.9 });
   gun('knedlomet', { i: '🥟', w: 'h_knedlik', range: 40, cd: 0.085, sp: 58, spread: 1.6, push: 0, up: 0.12, rec: 14, sh: 0.07, mag: 60, nab: 2.4, auto: 1 });
   gun('utopenec', { i: '🚀', w: 'h_raketa', range: 60, cd: 0.9, sp: 30, push: 1.2, up: 0.4, rec: 2.2, sh: 0.3, mag: 2, nab: 2.2 });
 }

@@ -147,7 +147,7 @@ export default {
     }
     S.hud.style.display = volno && !(g.hony.S && g.hony.S.b) ? '' : 'none';
     // the next gun and how much is missing
-    const k = ZB.find(k => !g.hasWeapon(k)),
+    const k = ZB.slice(ZB.reduce((a, q, i) => (g.hasWeapon(q) ? i + 1 : a), 0))[0], // the next better one, not the one he skipped
       p = k ? Math.min(1, t.money / PRICE[k]) : 0,
       m = g.ui.el.mon.getBoundingClientRect();
     S.zb.style.display = volno && k && !(g.hony.S && g.hony.S.b) ? '' : 'none';

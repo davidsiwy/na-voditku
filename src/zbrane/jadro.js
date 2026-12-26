@@ -163,6 +163,16 @@ export function core(g) {
     };
     for (const n of g.npcs) if (hyp(n.pos.x - oc.x, n.pos.z - oc.z) < max) zkus(n);
     for (const n of g.ents) zkus(n);
+    // somebody hanging on you, beside the cross and under it: at arm's length you cannot miss
+    if (!best) {
+      let bd = 2.3;
+      for (const n of g.npcs) {
+        if (!n.a || n.mrt || n.x.pryc || n.zem > 0 || (n.type !== 'havet' && n.type !== 'polda') || n.klid || n.o?.k === 'hnizdo') continue;
+        const d = hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
+        if (d < bd && (d < 1 || Math.cos(Math.atan2(n.pos.x - e.pos.x, n.pos.z - e.pos.z) - g.cam.yaw) > -0.3)) ((bd = d), (best = n));
+      }
+      if (best) return { n: best, x: best.pos.x, y: best.pos.y + (best.a.air || 0) + 0.5, z: best.pos.z, d: bd, yaw: Math.atan2(best.pos.x - e.pos.x, best.pos.z - e.pos.z), oko: 1 };
+    }
     // a friend gets it only when nobody else was meant
     if (!best && druh) ((best = druh), (bt = dt_));
     let t = bt;
@@ -570,6 +580,8 @@ export function core(g) {
       return;
     }
     g.zbFire(t, 1);
+    // pressed while it was being loaded: goes on by itself when it is ready
+    if (WEAPONS[t.guns.$a]?.hold && t.gun) Z.fire = 1;
   };
   g.fireUp = () => {
     const t = g.team0;
@@ -766,7 +778,8 @@ export function core(g) {
     if (w) {
       const m = mesh(t, A),
         up = t.gun === A && o.down <= 0 && o.a.mode === 'stand';
-      m.visible = o.a.mesh.visible && !(w.gone && w.gone(g, t, stOf(t, A)));
+      // a gun fades with the body that holds it
+      m.visible = o.a.mesh.visible && !(o.a.mesh.material.uniforms.uFade?.value < 0.45) && !(w.gone && w.gone(g, t, stOf(t, A)));
       if (!up) {
         o.a.zbArms = null;
         const b = w.back || [0, 0.02, -0.2, 0, 0, 0.6, 0.9];

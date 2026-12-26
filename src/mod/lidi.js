@@ -26,9 +26,18 @@ function rana(g, m) {
   const q = { ...m, k: 'lidi:k', x: r2(n.pos.x), z: r2(n.pos.z), p: P ? 1 : 0 };
   g.send(q);
   konec(g, q);
-  S.hl = Math.min(6, S.hl + (P ? 0.5 : 1));
-  S.t = 55;
+  if (P || !m.me || g.time < (S.klid || 0)) return;
+  // only what the players themselves do counts, never a robot dog. The third one within a minute brings a patrol
+  S.hl = g.time - (S.t || -99) > 60 ? 1 : S.hl + 1;
+  S.t = g.time;
   S.kdo = m.t;
+  if (S.hl >= 3) {
+    S.hl = 0;
+    S.klid = g.time + 200;
+    S.jedou = 2;
+    S.hon = g.time + 28;
+    S.chyt = 0;
+  }
 }
 function utika(n, dt, g) {
   if (n.zem > 0) {
@@ -72,37 +81,41 @@ function polda(n, dt, g) {
   if (n.zem > 0) return utika(n, dt, g);
   if (n.down > 0) return (n.v = 0), true;
   n.brz = Math.max(0, (n.brz || 0) - dt);
-  let e = null,
-    d = 60;
-  for (const q of g.ents) {
-    if (!q.a || q.x.ko || q.team.hid) continue;
-    const w = hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) - (q.team.id === S.kdo ? 12 : 0) + (q.kind === 'dog' ? 3 : 0);
-    if (w < d) ((d = w), (e = q));
-  }
-  if (!e || S.hl <= 0) {
-    // nothing more to do here
+  const t = g.teams.find(q => q.id === S.kdo),
+    e = t && t.owner,
+    d = e ? hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z) : 99;
+  // a good run is enough: far away, or half a minute, and they give up
+  n.dal = d > 26 ? (n.dal || 0) + dt : 0;
+  if (!e || e.x.ko || n.dal > 2.5 || g.time > S.hon) {
+    if (!n.ven) n.say?.(S.chyt ? ['A příště to bude dražší.', 'Hezkej den.'] : ['Kašlem na to.', 'Ten je rychlej.', 'Jdem na kafe.'], { force: 1 });
     n.go(n.pos.x + Math.sin(n.yaw) * 6, n.pos.z + Math.cos(n.yaw) * 6, 2.5, dt, 0.4);
     if ((n.ven = (n.ven || 0) + dt) > 7) n.x.pryc = 1;
   } else {
-    n.ven = 0;
-    d = hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z);
-    n.go(e.pos.x, e.pos.z, n.brz ? 0.5 : 5.3, dt, 0.6);
-    if (d < 1.15) {
+    n.go(e.pos.x, e.pos.z, n.brz ? 0.5 : 4.5, dt, 0.8);
+    if (d < 1.3) {
+      // caught: a ticket, a salute, and off they go
+      S.hon = 0;
+      S.chyt = 1;
       n.v = 0;
-      if (g.time > (n.uz || 0)) {
-        n.uz = g.time + 1.3;
-        g.hony.hurt(g, e, { vx: Math.sin(n.yaw) * 4, vz: Math.cos(n.yaw) * 4, w: 'kous', n });
-        const m = { k: 'lidi:o', i: n.i };
-        g.send(m);
-        obusek(g, m);
-      }
+      n.a?.do?.('hod', 0.35);
+      const m = { k: 'lidi:pok', t: t.id };
+      g.send(m);
+      pokuta(g, m);
     }
-    if (every('pol' + n.i, 5 + (n.i % 4)) && d < 18) n.say?.([HLASKY[Math.floor(Math.random() * HLASKY.length)]], { force: 1 });
+    if (every('pol' + n.i, 6 + (n.i % 4)) && d < 18) n.say?.([HLASKY[Math.floor(Math.random() * HLASKY.length)]], { force: 1 });
   }
   n.pos.x += Math.sin(n.yaw) * n.v * dt;
   n.pos.z += Math.cos(n.yaw) * n.v * dt;
   g.W.collide(n.pos, 0.3);
   return true;
+}
+function pokuta(g, m) {
+  const t = g.team0;
+  if (t.id !== m.t) return;
+  if (!t.owner.mine) return; // two phones, one purse: he pays once
+  const c = Math.min(800, Math.round(t.money * 0.08 / 10) * 10);
+  g.pop('POKUTA', V3(t.owner.pos.x, t.owner.pos.y + 2.2, t.owner.pos.z), '#ff5a3c');
+  if (c) g.earn(t, -c, 'Pokuta');
 }
 function obusek(g, m) {
   const n = g.npcBy(m.i);
@@ -114,7 +127,7 @@ export default {
   id: 'lidi',
   order: 64,
   init(g) {
-    S = { hl: 0, t: 0, n: 0 };
+    S = { hl: 0, t: -99, n: 0, hon: 0, jedou: 0, klid: 0 };
     g.defs.polda_a = { ...NPCS.policajt, id: 'polda_a' };
     g.defs.polda_b = { ...NPCS.policajt, id: 'polda_b', gloves: 0x24324f, wide: 1.25 };
     S.el = document.createElement('div');
@@ -136,21 +149,18 @@ export default {
       if (n.x.pryc) g.despawn(n);
       else if (!n.ov) n.ov = polda;
     }
-    if (S.hl <= 0 || (g.isl || 'park') !== 'park') return;
-    if ((S.t -= dt) <= 0) return void (S.hl = 0);
+    if (!(S.jedou > 0) || (g.isl || 'park') !== 'park') return;
     const t = g.teams.find(q => q.id === S.kdo),
       o = t && t.owner;
-    if (!o || o.x.ko) return void (S.hl = o ? 0 : S.hl);
-    const l = g.npcs.filter(n => n.type === 'polda' && !(n.zem > 0));
-    if (l.length >= Math.min(6, 1 + Math.floor(S.hl)) || (S.sp = (S.sp ?? 2.5) - dt) > 0) return;
-    S.sp = 1.6;
-    const a = Math.random() * 6.28;
-    for (let r = 27; r > 14; r -= 3) {
+    if (!o) return void (S.jedou = 0);
+    const a = o.yaw + Math.PI + (Math.random() - 0.5) * 2;
+    for (let r = 34; r > 22; r -= 3) {
       const x = o.pos.x + Math.sin(a) * r,
         z = o.pos.z + Math.cos(a) * r;
       if (g.W.dist(x, z) < 1 || g.W.near(x, z, 0.8, []).length) continue;
-      const n = g.spawn('polda', Math.random() < 0.5 ? 'polda_a' : 'polda_b', x, z, {});
+      const n = g.spawn('polda', S.jedou % 2 ? 'polda_a' : 'polda_b', x, z, {});
       n.ov = polda;
+      S.jedou--;
       return;
     }
   },
@@ -160,7 +170,7 @@ export default {
       o.done = 1;
       const n = o.n;
       g.parts.burst(V3(n.pos.x, n.pos.y + 1, n.pos.z), 6, [0.75, 0.04, 0.04], { v: 2.2, up: 2.4, s: 0.045 });
-      const m = { k: 'lidi:h', i: n.i, d: r2((o.dmg || 8) * g.hony.sila(o.by)), vx: r2(o.vx || 0), vy: r2(o.vy || 0), vz: r2(o.vz || 0), x: r2(o.by.pos.x), z: r2(o.by.pos.z), t: o.by.team.id };
+      const m = { k: 'lidi:h', i: n.i, d: r2((o.dmg || 8) * g.hony.sila(o.by)), vx: r2(o.vx || 0), vy: r2(o.vy || 0), vz: r2(o.vz || 0), x: r2(o.by.pos.x), z: r2(o.by.pos.z), t: o.by.team.id, me: o.by.ctl === 'bot' ? 0 : 1 };
       if (g.simHost()) rana(g, m);
       else g.send(m);
     },
@@ -169,5 +179,6 @@ export default {
     h: (g, m) => g.simHost() && rana(g, m),
     k: (g, m) => konec(g, m),
     o: (g, m) => obusek(g, m),
+    pok: (g, m) => pokuta(g, m),
   },
 };

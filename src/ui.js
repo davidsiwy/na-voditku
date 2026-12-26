@@ -708,7 +708,7 @@ export class UI {
       else v.copy(l.p);
       const d = v.distanceTo(cam.position);
       v.project(cam);
-      const off = v.z > 1 || Math.abs(v.x) > 1.25 || Math.abs(v.y) > 1.35;
+      const off = v.z > 1 || Math.abs(v.x) > (l.b ? 1 : 1.25) || Math.abs(v.y) > 1.35;
       if (off !== l.off) {
         l.off = off;
         l.el.style.visibility = off ? 'hidden' : '';
@@ -716,7 +716,7 @@ export class UI {
       if (!off) {
         const s = l.b ? clamp(7 / d, 0.62, 1) : clamp(8 / d, 0.6, 1.1);
         const x = clamp((v.x * 0.5 + 0.5) * W, l.w * 0.5 + 4, W - l.w * 0.5 - 4),
-          y = Math.max(l.h + 8, (-v.y * 0.5 + 0.5) * H);
+          y = Math.max(l.h + (l.b ? 78 : 8), (-v.y * 0.5 + 0.5) * H); // speech never covers what is written at the top
         l.el.style.transform = `translate3d(${(x - l.w / 2).toFixed(1)}px,${(y - l.h - 6).toFixed(1)}px,0) scale(${s.toFixed(2)})`;
       }
     }
