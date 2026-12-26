@@ -50,8 +50,8 @@ export function masakr(g, P, vx, vz, k = 1) {
       v = 1.5 + Math.random() * 4;
     kus(P.x, P.y + 0.3, P.z, vx * 0.45 + Math.sin(a) * v, 3 + Math.random() * 5, vz * 0.45 + Math.cos(a) * v, 0.8 + k * 0.25);
   }
-  g.parts.burst(V3(P.x, P.y + 0.4, P.z), Math.min(60, 22 * k), [0.72, 0.03, 0.03], { v: 4.5, up: 5.5, s: 0.07 });
-  g.parts.burst(V3(P.x, P.y + 0.4, P.z), 10, [0.95, 0.25, 0.2], { v: 2.5, up: 3, s: 0.12 });
+  g.parts.burst(V3(P.x, P.y + 0.4, P.z), Math.min(60, 22 * k), [0.42, 0.015, 0.015], { v: 4.5, up: 5.5, s: 0.07 });
+  g.parts.burst(V3(P.x, P.y + 0.4, P.z), 10, [0.62, 0.06, 0.05], { v: 2.5, up: 3, s: 0.12 });
   kaluz(g, P.x, P.z, 0.5 + 0.3 * k);
   const d = hyp(g.me.pos.x - P.x, g.me.pos.z - P.z);
   if (d < 16) g.shake(0.12 * k * (1 - d / 16), g.me);
@@ -180,7 +180,7 @@ export default {
   init(g) {
     M = { g: [], gi: 0, k: [], ki: 0, m: new Map(), let: [], v: new Map(), t: 0, mat: flatMat({ ns: '30.' }) };
     const gib = toGeo(q => {
-      q.ico([0, 0, 0], [0.085, 0.06, 0.07], lin(0xb0201c), W1, { wob: 0.25, s: 3 });
+      q.ico([0, 0, 0], [0.085, 0.06, 0.07], lin(0x7d1310), W1, { wob: 0.25, s: 3 });
       q.ico([0.05, 0.02, 0], 0.03, lin(0xf0d9c0), W1, { s: 4 });
     }, 3);
     const flak = toGeo(q => {
@@ -191,7 +191,7 @@ export default {
       q.ico([-0.32, 0.11, 0], 0.045, lin(0xf6eedd), W1);
     }, 4);
     const krev = toGeo(q => {
-      for (let i = 0; i < 7; i++) q.ico([Math.sin(i * 2.4) * 0.16 * i * 0.6, 0, Math.cos(i * 2.4) * 0.16 * i * 0.6], [0.42 - i * 0.045, 0.02, 0.42 - i * 0.045], lin(0x8a0f0d), W1, { s: i });
+      for (let i = 0; i < 7; i++) q.ico([Math.sin(i * 2.4) * 0.16 * i * 0.6, 0, Math.cos(i * 2.4) * 0.16 * i * 0.6], [0.42 - i * 0.045, 0.02, 0.42 - i * 0.045], lin(0x5e0807), W1, { s: i });
     }, 5);
     M.iG = inst(g, gib, NG);
     M.iK = inst(g, krev, NK);

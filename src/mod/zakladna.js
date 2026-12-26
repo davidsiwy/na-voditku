@@ -103,6 +103,35 @@ function postav(g) {
     return o;
   };
   const drevo = lin(0x6e4824);
+  // a butcher's, not a toy shop: halves on hooks, a block with an axe in it and what ran off them
+  const rez = toGeo(q => {
+    const m = lin(0x8a1a14),
+      s = lin(0xe9c9b0),
+      k = lin(0xefe4cc),
+      z = lin(0x8d949b);
+    for (const x of [-1.15, 1.15]) q.tube([[x, 0, 0], [x, 2.5, 0]], 0.06, drevo, W1, { n: 6 });
+    q.tube([[-1.3, 2.45, 0], [1.3, 2.45, 0]], 0.05, z, W1, { n: 6 });
+    for (let i = 0; i < 3; i++) {
+      const x = -0.75 + i * 0.75,
+        y = 2.05 - (i % 2) * 0.12;
+      q.tube([[x, 2.45, 0], [x, y + 0.05, 0]], 0.02, z, W1, { n: 4 });
+      // half a pig, open side to the front
+      q.tube([[x, y, 0], [x, y - 0.35, 0], [x, y - 0.85, 0.02], [x, y - 1.2, 0], [x, y - 1.42, 0.03]], [0.07, 0.2, 0.25, 0.2, 0.08], s, W1, { n: 9 });
+      q.tube([[x, y - 0.25, 0.1], [x, y - 0.8, 0.17], [x, y - 1.15, 0.1]], [0.1, 0.17, 0.1], m, W1, { n: 7 });
+      for (let v = 0; v < 6; v++) q.tube([[x - 0.17, y - 0.45 - v * 0.11, 0.17], [x, y - 0.42 - v * 0.11, 0.35], [x + 0.17, y - 0.45 - v * 0.11, 0.17]], 0.02, k, W1, { n: 4 });
+      q.ico([x, 0.015, 0.05], [0.34, 0.02, 0.28], lin(0x5e0807), W1, { s: i });
+      q.tube([[x - 0.1, y - 0.05, 0], [x - 0.16, y + 0.12, 0]], 0.035, s, W1, { n: 5 });
+    }
+    // the block
+    q.tube([[0.2, 0, 1.0], [0.2, 0.62, 1.0]], [0.36, 0.33], lin(0x8a5a34), W1, { n: 10 });
+    q.ico([0.2, 0.62, 1.0], [0.3, 0.03, 0.3], lin(0x6d0d0b), W1, { s: 4 });
+    q.box([0.12, 0.85, 1.0], [0.05, 0.34, 0.3], z);
+    q.tube([[0.12, 1.0, 1.1], [0.12, 1.25, 1.5]], 0.03, drevo, W1, { n: 5 });
+    q.ico([0.36, 0.72, 0.92], [0.13, 0.09, 0.1], m, W1, { s: 6 });
+  }, 23);
+  const rz = new T.Mesh(rez, flat());
+  rz.frustumCulled = false;
+  add(rz, -2.75, -0.1, 0);
   // the sign over the stall
   const v = platno(1024, 256, (x, w, h) => {
     x.fillStyle = TED.cd;

@@ -247,6 +247,7 @@ function mozek(n, dt, g) {
   if (H.ai === 'nic') return (n.v = 0), true;
   if (n.on) return drzi(n, dt, g, H);
   if (g.piti && g.piti.zpomal()) dt *= 0.25;
+  if (n.nohy) dt *= 1 - 0.18 * n.nohy; // on three legs, on two
   if (n.x.kn) {
     if (g.time < n.lep) dt *= Math.max(0.25, 1 - n.x.kn * 0.1);
     else if (g.time > n.lep + 2) delete n.x.kn;
@@ -772,15 +773,20 @@ function smrt(g, m) {
   }
   if (tvrde && !H.boss) {
     // to pieces, right away
+    g.krev.roztrhej(n, m);
     konec(vh);
     if (n.a) n.a.mesh.scale.setScalar(0.0001);
     n.x.pryc = 1;
     return pak(g, 0.06, () => g.simHost() && g.despawn(n));
   }
   if (n.rag) g.ragOff(n);
+  // the head is gone but the legs do not know it yet
+  if (!H.boss) g.krev.utrhni(n, 'hlava', [m.vx * 0.8, 6.5, m.vz * 0.8]);
   g.maso.masakr(g, vh, m.vx, m.vz, 0.4);
   g.launch(n, m.vx * 1.4, Math.max(5, m.vy * 1.6), m.vz * 1.4, { quiet: 1, hold: 3 });
   pak(g, H.boss ? 1.6 : 0.6, () => {
+    g.krev.roztrhej(n, m);
+    if (n.a) n.a.mesh.scale.setScalar(0.0001);
     konec(n.a && !H.boss ? n.pos.clone() : vh);
     if (g.simHost()) g.despawn(n);
   });

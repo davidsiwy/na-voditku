@@ -101,119 +101,62 @@ const smecka = (g, k, x, z, r, klid) => {
   return l.filter(Boolean);
 };
 
-// a big inflatable beer over every lair: seen across the whole park, gone with the boss
-const pullitr = () =>
-  toGeo(q => {
-    const W1 = [[0, 1]];
-    q.tube([[0, -1.6, 0], [0, -1.5, 0], [0, 1.1, 0], [0, 1.2, 0]], [1.0, 1.15, 1.25, 1.2], lin(0xffab1c), W1, { n: 12 });
-    q.tube([[0, -1.75, 0], [0, -1.5, 0]], 1.2, lin(0xfff3d6), W1, { n: 12 });
-    for (let i = 0; i < 11; i++) q.ico([Math.sin(i * 2.4) * (i ? 0.85 : 0), 1.35 + (i % 3) * 0.12, Math.cos(i * 2.4) * (i ? 0.85 : 0)], 0.55, lin(0xffffff), W1, { s: i });
-    q.tube([[1.15, 0.75, 0], [1.95, 0.7, 0], [2.1, 0, 0], [1.9, -0.75, 0], [1.1, -0.85, 0]], 0.2, lin(0xfff3d6), W1, { n: 7 });
-    for (const s of [-1, 1]) {
-      q.ico([s * 0.42, 0.25, 1.15], 0.27, lin(0xffffff), W1);
-      q.ico([s * 0.4, 0.22, 1.36], 0.13, lin(0x24150d), W1);
-    }
-    q.tube([[-0.45, -0.45, 1.2], [0, -0.68, 1.28], [0.45, -0.45, 1.2]], 0.07, lin(0x24150d), W1, { n: 5 });
-  }, 41);
-// Vista: a bottle in a bucket. The hill: a sausage with a face
-const lahev = () =>
+// The lair is known by what stands around it: stakes with the remains of those who came before, and bones. Seen from near, promised to nobody
+const kuly = i =>
   toGeo(q => {
     const W1 = [[0, 1]],
-      z = lin(0xe9c66a),
-      s = lin(0x1f5a38);
-    q.tube([[0, -1.7, 0], [0, -1.55, 0], [0, 0.2, 0], [0, 0.75, 0], [0, 1.3, 0], [0, 1.9, 0]], [0.75, 0.85, 0.85, 0.6, 0.3, 0.28], s, W1, { n: 12 });
-    q.tube([[0, 1.25, 0], [0, 2.05, 0]], 0.34, z, W1, { n: 10 });
-    q.ico([0, 2.2, 0], [0.36, 0.26, 0.36], z, W1);
-    q.tube([[0, -0.95, 0], [0, 0.05, 0]], 0.89, lin(0xfff8ea), W1, { n: 12 });
-    q.box([0, -0.45, 0.88], [0.7, 0.12, 0.06], z);
-    for (const k of [-1, 1]) {
-      q.ico([k * 0.3, 0.32, 0.72], 0.2, lin(0xffffff), W1);
-      q.ico([k * 0.29, 0.3, 0.88], 0.1, lin(0x24150d), W1);
+      k = lin(0xe9dfc6),
+      m = lin(0x6d0d0b),
+      d = lin(0x4a3322),
+      r = rng(i * 7 + 3);
+    const lebka = (x, y, z, s, w) => {
+      const S = Math.sin(w),
+        C = Math.cos(w),
+        P = (a, b, c) => [x + (C * a + S * c) * s, y + b * s, z + (-S * a + C * c) * s];
+      q.ico(P(0, 0, 0), [0.3 * s, 0.27 * s, 0.32 * s], k, W1, { s: i, wob: 0.06 });
+      q.tube([P(0, -0.05, 0.15), P(0, -0.13, 0.62)], [0.2 * s, 0.11 * s], k, W1, { n: 7 });
+      for (const a of [-1, 1]) {
+        q.ico(P(a * 0.14, 0.03, 0.26), 0.085 * s, lin(0x140807), W1);
+        q.tube([P(a * 0.2, 0.16, -0.05), P(a * 0.52, 0.42, -0.1), P(a * 0.6, 0.72, 0.02)], [0.07 * s, 0.055 * s, 0.012 * s], lin(0xb8a57e), W1, { n: 5 });
+      }
+      q.ico(P(0, -0.3, -0.05), [0.15 * s, 0.1 * s, 0.15 * s], m, W1, { s: 2 });
+    };
+    for (let j = 0; j < 4; j++) {
+      const a = j * 1.65 + r() * 0.5,
+        R = 4.6 + r() * 1.6,
+        x = Math.sin(a) * R,
+        z = Math.cos(a) * R,
+        h = 1.9 + r() * 1.5,
+        nx = x + (r() - 0.5) * 0.5,
+        nz = z + (r() - 0.5) * 0.5;
+      q.tube([[x, -0.5, z], [nx, h, nz]], [0.09, 0.055], d, W1, { n: 6 });
+      lebka(nx, h + 0.12, nz, 1.15 + r() * 0.5, a);
+      // something still hangs there
+      q.tube([[nx, h - 0.2, nz], [nx + 0.13, h - 0.7, nz + 0.08], [nx - 0.03, h - 1.15, nz + 0.12]], [0.07, 0.055, 0.02], m, W1, { n: 5 });
     }
-  }, 43);
-const klobasa = () =>
-  toGeo(q => {
-    const W1 = [[0, 1]],
-      k = lin(0xb0452a);
-    q.tube([[-2.1, 0.75, 0], [-1.4, 0, 0], [0, -0.4, 0], [1.4, 0, 0], [2.1, 0.75, 0]], [0.5, 0.72, 0.78, 0.72, 0.5], k, W1, { n: 11 });
-    for (const s of [-1, 1]) {
-      q.ico([s * 2.2, 0.9, 0], 0.5, k, W1);
-      q.ico([s * 2.45, 1.3, 0], 0.16, lin(0x7a2a18), W1);
-      q.ico([s * 0.42, -0.1, 0.72], 0.27, lin(0xffffff), W1);
-      q.ico([s * 0.4, -0.13, 0.93], 0.13, lin(0x24150d), W1);
+    // ribs in the grass
+    for (let j = 0; j < 2; j++) {
+      const a = 2.4 + j * 2.7,
+        x = Math.sin(a) * 3.6,
+        z = Math.cos(a) * 3.6;
+      q.tube([[x - 0.7, 0.08, z], [x + 0.7, 0.08, z]], 0.06, k, W1, { n: 5 });
+      for (let v = 0; v < 5; v++) for (const s of [-1, 1]) q.tube([[x - 0.5 + v * 0.25, 0.08, z], [x - 0.5 + v * 0.25, 0.5, z + s * 0.32], [x - 0.5 + v * 0.25, 0.78, z + s * 0.12]], [0.045, 0.04, 0.02], k, W1, { n: 4 });
+      q.ico([x, 0.02, z], [0.8, 0.03, 0.55], m, W1, { s: j });
     }
-    for (let i = -2; i < 3; i++) q.box([i * 0.55, 0.32 - Math.abs(i) * -0.13, 0.2], [0.1, 0.1, 1.0], lin(0x5a1f12));
-    q.tube([[-0.4, -0.72, 0.62], [0, -0.86, 0.62], [0.4, -0.72, 0.62]], 0.06, lin(0x24150d), W1, { n: 5 });
-  }, 44);
-const tvar = i => {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
-  const c = cv.getContext('2d');
-  c.beginPath();
-  c.arc(64, 64, 60, 0, 7);
-  c.fillStyle = '#fff3d6';
-  c.fill();
-  c.lineWidth = 8;
-  c.strokeStyle = '#d2281e';
-  c.stroke();
-  c.font = '74px system-ui';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(i, 64, 70);
-  const t = new T.CanvasTexture(cv);
-  t.colorSpace = T.SRGBColorSpace;
-  return t;
-};
-const BALON = { park: pullitr, vista: lahev, vyhlidka: klobasa };
-function balony(g, dt) {
+  }, 41 + i);
+function balony(g) {
   const D = g.md('hony').bos || {},
-    vse = ZONY.every(z => D[z.b]);
-  for (const d of B.D) {
-    const zije = !D[d.Z.b] || vse;
-    if (!d.m && zije) {
-      d.m = new T.Mesh(((B.pg ||= {})[TED.id] ||= BALON[TED.id]()), flat());
-      d.l = new T.Mesh((B.lg ||= toGeo(q => q.tube([[0, 0, 0], [0, 1, 0]], 0.05, lin(0xfff3d6), [[0, 1]], { n: 4 }), 42)), flat());
-      d.m.frustumCulled = d.l.frustumCulled = false;
-      g.scene.add(d.m, d.l);
+    c = g.gfx.cam.position;
+  B.D.forEach((d, i) => {
+    const r = hyp(c.x - d.x, c.z - d.z);
+    if (!d.m && r < 70) {
+      d.m = new T.Mesh(kuly(i), flat());
+      d.m.frustumCulled = false;
+      d.m.position.set(d.x, g.W.height(d.x, d.z), d.z);
+      (g.isle || g.scene).add(d.m);
     }
-    if (!d.m) continue;
-    if (!zije) {
-      // it bursts
-      d.m.removeFromParent();
-      d.l.removeFromParent();
-      d.f = null;
-      g.parts.burst(d.m.position, 60, [1, 0.7, 0.15], { v: 9, up: 4, s: 0.3 });
-      d.m = null;
-      continue;
-    }
-    // seen only by whoever is already in his part of the park, nobody is led there from far away
-    const c = g.gfx.cam.position,
-      r = hyp(c.x - d.x, c.z - d.z),
-      ten = false,
-      y0 = g.W.height(d.x, d.z),
-      R = ten ? Math.min(r, 4) : r,
-      k = R / (r || 1),
-      vel = ten ? Math.max(1.1, r / 25) : 1.1, // real size in metres
-      el = Math.max(ten && r > 24 ? 0.17 : 0, Math.atan2(y0 + 9 + Math.sin(g.time * 0.7 + d.x) * 0.5 - c.y, r)),
-      x = c.x + (d.x - c.x) * k,
-      z = c.z + (d.z - c.z) * k,
-      s = vel * k,
-      h = c.y + Math.tan(Math.min(1.2, el)) * R - y0;
-    d.m.visible = r < 62;
-    d.m.position.set(x, y0 + h, z);
-    d.m.scale.setScalar(s);
-    d.m.rotation.set(0, Math.atan2(c.x - x, c.z - z), Math.sin(g.time * 0.6 + d.x) * 0.1);
-    if (!d.f) {
-      // whose lair it is
-      d.f = new T.Mesh(new T.CircleGeometry(1.25, 24), new T.MeshBasicMaterial({ map: tvar((TED.b.find(q => q[0] === d.Z.b) || [0, '❓'])[1]), transparent: true, fog: false }));
-      d.f.position.set(0, -3.1, 0.2);
-      d.f.frustumCulled = false;
-      d.m.add(d.f);
-    }
-    d.l.visible = d.m.visible && r < 90 && k === 1;
-    d.l.position.set(d.x, y0, d.z);
-    d.l.scale.set(1, h - 1.6 * s, 1);
-  }
+    if (d.m) d.m.visible = r < 75;
+  });
 }
 // where am I: a name across the screen and how bad it is there
 function kde(g) {
@@ -244,7 +187,7 @@ export default {
   },
   // everything goes away with the place
   leave(g) {
-    for (const d of B.D || []) (d.f && (d.f.material.map.dispose(), (d.f = null)), d.m && d.m.removeFromParent(), d.l && d.l.removeFromParent());
+    for (const d of B.D || []) d.m && (d.m.removeFromParent(), d.m.geometry.dispose());
     for (const m of B.m.values()) m.removeFromParent();
     B.m.clear();
     B.X = B.H = B.D = null;
