@@ -172,11 +172,6 @@ export default {
         bum('zem', n.pos, 0.7);
         if (hyp(n.pos.x - g.me.pos.x, n.pos.z - g.me.pos.z) > 40) return;
         g.shake(0.6, g.me);
-        const el = (S.el ||= (g.ui.root || document.body).appendChild(Object.assign(document.createElement('div'), { id: 'bossn' })));
-        el.textContent = HAVET[n.o.k].n;
-        el.classList.remove('on');
-        void el.offsetWidth;
-        el.classList.add('on');
       },
       // where he is going to land
       kruh: (x, z, R) => g.decals.add(x, z, R * 2, [1, 0.12, 0.05], 0.95, 0.9, { ring: 1 }),

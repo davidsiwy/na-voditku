@@ -690,7 +690,7 @@ export const dogfun = {
         return b;
       };
       let s = null,
-        sd = 60;
+        sd = 8;
       for (const q of this.spots) {
         const d = hyp(q.x - e.pos.x, q.z - e.pos.z);
         if (d < sd) {
@@ -698,6 +698,9 @@ export const dogfun = {
           s = q;
         }
       }
+      // nothing right here: the nose leads to the next thief
+      const L = !s && this.stopa && this.stopa.cil();
+      if (L && hyp(L.x - e.pos.x, L.z - e.pos.z) > 9) s = L;
       this.snT = [s && V3(s.x, 0, s.z), near(n => n.type === 'hare' && !n.carried, 80), near(n => this.lootOf(n), 45), near(n => n.type === 'fet', 90)];
     }
     const o = e.a.mouth(V3());

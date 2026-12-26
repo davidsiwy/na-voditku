@@ -145,6 +145,25 @@ const klobasa = () =>
     for (let i = -2; i < 3; i++) q.box([i * 0.55, 0.32 - Math.abs(i) * -0.13, 0.2], [0.1, 0.1, 1.0], lin(0x5a1f12));
     q.tube([[-0.4, -0.72, 0.62], [0, -0.86, 0.62], [0.4, -0.72, 0.62]], 0.06, lin(0x24150d), W1, { n: 5 });
   }, 44);
+const tvar = i => {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d');
+  c.beginPath();
+  c.arc(64, 64, 60, 0, 7);
+  c.fillStyle = '#fff3d6';
+  c.fill();
+  c.lineWidth = 8;
+  c.strokeStyle = '#d2281e';
+  c.stroke();
+  c.font = '74px system-ui';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(i, 64, 70);
+  const t = new T.CanvasTexture(cv);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+};
 const BALON = { park: pullitr, vista: lahev, vyhlidka: klobasa };
 function balony(g, dt) {
   const D = g.md('hony').bos || {},
@@ -162,25 +181,37 @@ function balony(g, dt) {
       // it bursts
       d.m.removeFromParent();
       d.l.removeFromParent();
+      d.f = null;
       g.parts.burst(d.m.position, 60, [1, 0.7, 0.15], { v: 9, up: 4, s: 0.3 });
       d.m = null;
       continue;
     }
+    // The next one is always seen: drawn a few metres in front of the eye in the right direction and size, so that neither haze, nor blur,
+    // nor a tree can take it away. The others wait until you are near them.
     const c = g.gfx.cam.position,
       r = hyp(c.x - d.x, c.z - d.z),
-      R = Math.min(r, 105), // the far ones are drawn closer in the same direction, otherwise the haze would eat them
-      k = R / (r || 1),
-      i = B.D.indexOf(d),
-      s = Math.max(0.9, (R / 26) * (1 - Math.min(0.35, r / 1500))),
-      x = c.x + (d.x - c.x) * k + Math.sin(g.time * 0.4 + d.z) * 0.8,
-      z = c.z + (d.z - c.z) * k,
+      ten = g.stopa && g.stopa.cil() === d,
       y0 = g.W.height(d.x, d.z),
-      y = r > 105 ? c.y : y0,
-      h = 8 + s * 2.8 + (r > 105 ? (i % 3) * 7 : 0) + Math.sin(g.time * 0.7 + d.x) * 0.5;
-    d.m.position.set(x, y + h, z);
+      R = ten ? Math.min(r, 4) : r,
+      k = R / (r || 1),
+      vel = ten ? Math.max(1.1, r / 25) : 1.1, // real size in metres
+      el = Math.max(ten && r > 24 ? 0.17 : 0, Math.atan2(y0 + 9 + Math.sin(g.time * 0.7 + d.x) * 0.5 - c.y, r)),
+      x = c.x + (d.x - c.x) * k,
+      z = c.z + (d.z - c.z) * k,
+      s = vel * k,
+      h = c.y + Math.tan(Math.min(1.2, el)) * R - y0;
+    d.m.visible = ten || r < 90;
+    d.m.position.set(x, y0 + h, z);
     d.m.scale.setScalar(s);
     d.m.rotation.set(0, Math.atan2(c.x - x, c.z - z), Math.sin(g.time * 0.6 + d.x) * 0.1);
-    d.l.visible = r < 105;
+    if (!d.f) {
+      // whose lair it is
+      d.f = new T.Mesh(new T.CircleGeometry(1.25, 24), new T.MeshBasicMaterial({ map: tvar((TED.b.find(q => q[0] === d.Z.b) || [0, '❓'])[1]), transparent: true, fog: false }));
+      d.f.position.set(0, -3.1, 0.2);
+      d.f.frustumCulled = false;
+      d.m.add(d.f);
+    }
+    d.l.visible = d.m.visible && r < 90 && k === 1;
     d.l.position.set(d.x, y0, d.z);
     d.l.scale.set(1, h - 1.6 * s, 1);
   }
@@ -214,7 +245,7 @@ export default {
   },
   // everything goes away with the place
   leave(g) {
-    for (const d of B.D || []) (d.m && d.m.removeFromParent(), d.l && d.l.removeFromParent());
+    for (const d of B.D || []) (d.f && (d.f.material.map.dispose(), (d.f = null)), d.m && d.m.removeFromParent(), d.l && d.l.removeFromParent());
     for (const m of B.m.values()) m.removeFromParent();
     B.m.clear();
     B.X = B.H = B.D = null;
@@ -322,7 +353,7 @@ export default {
         const l = zive(q.n);
         if (!l.length) {
           q.n = [];
-          q.kdy = g.time + (q.prvni ? 45 : 170);
+          q.kdy = g.time + (q.prvni ? 20 : TED.id === 'park' ? 170 : 300);
         } else if (D > DAL && l.every(n => d(n.pos) > DAL - 8)) {
           l.forEach(n => g.despawn(n));
           q.n = [];

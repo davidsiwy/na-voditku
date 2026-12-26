@@ -1,3 +1,5 @@
+import { RADA, ARZ } from '../hony/arzenal.js';
+import { WEAPONS } from '../zbrane/jadro.js';
 // THE MASTER WHEN A LIVING DOG LEADS HIM. A drunk with a gun and a big heart: he fights when he is told to, and when nobody tells
 // him anything he makes his own fun. The dog has three handles on him: a bark at something = shoot that, teeth in his trousers =
 // wake up and go berserk, and he can be carried on the back like a turret.
@@ -45,13 +47,14 @@ const rekni = (g, e, k) => {
   g.bubble(e, v, { force: 1 });
 };
 const je = g => g.team0.owner.ctl === 'bot' && g.team0.owner.mine && g.team0.dog.ctl === 'me';
-const GUNS = ['parkomat', 'okurkovnice', 'knedlomet', 'utopenec'];
+
 
 // ---------- fighting ----------
 function zbran(g, t, d) {
-  const l = GUNS.filter(k => g.hasWeapon(k));
-  let k = l[l.length - 1] || 'parkomat';
-  if (k === 'utopenec' && d < 6 && l.length > 1) k = l[l.length - 2]; // not a rocket into our own feet
+  // changes his mind every few seconds, only what makes sense at this distance (not a rocket into our own feet)
+  const l = RADA().filter(k => g.hasWeapon(k) && WEAPONS[k] && d < ARZ[k].blizko && d >= ARZ[k].daleko);
+  let k = l.includes(t.guns.$a) && g.time < (t.zbT || 0) ? t.guns.$a : null;
+  if (!k) ((k = l[Math.floor((1 - Math.random() ** 2) * l.length)] || 'parkomat'), (t.zbT = g.time + 5));
   if (t.guns.$a !== k) ((t.guns.$a = k), (t.gun = null));
 }
 function pal(g, e, n) {

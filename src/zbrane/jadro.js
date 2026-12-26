@@ -374,7 +374,7 @@ export function core(g) {
     g.emit('trefa', { by: o.by, n, id: o.id });
     if (o.by && o.by.team === g.team0 && o.by.mine) g.prog(g.team0, 'trefa');
     if (n.team && !n.mine) {
-      g.send({ k: 'zbrane:h', r: refOf(n), h: { id: h.id, dmg: h.dmg, vx: r2(h.vx), vy: r2(h.vy), vz: r2(h.vz) }, b: o.by ? refOf(o.by) : 0 });
+      g.send({ k: 'zbrane:h', r: refOf(n), h: { id: h.id, stav: h.stav, dmg: h.dmg, vx: r2(h.vx), vy: r2(h.vy), vz: r2(h.vz) }, b: o.by ? refOf(o.by) : 0 });
       return h;
     }
     if (n.team && g.hony && o.by && o.by.team && g.hony.pritel(g, n, h)) return h;

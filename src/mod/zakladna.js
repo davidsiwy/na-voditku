@@ -13,7 +13,7 @@ import { HAVET, PRICE } from './hony.js';
 import { PRO, PSI } from './zuby.js';
 const W1 = [[0, 1]],
   hyp = Math.hypot;
-const ZB = ['okurkovnice', 'knedlomet', 'utopenec'];
+import { dalsi } from '../hony/arzenal.js';
 let S;
 export const at = (r, f) => {
   const s = Math.sin(BASE.yaw),
@@ -191,8 +191,9 @@ export default {
     const t = g.team0,
       D = g.md('hony');
     if (!S.pol) {
+      BASE.y0 = g.W.height(BASE.x, BASE.z);
       postav(g);
-      S.hud.innerHTML = SEDM.map(() => `<i>${TED.i}</i>`).join('');
+      S.hud.innerHTML = SEDM.map(q => `<i><s>${q[1]}</s><b>${TED.i}</b></i>`).join('');
     }
     const volno = !g.room && !g.mode && !g.paused;
     // seven glasses
@@ -208,7 +209,8 @@ export default {
     }
     S.hud.style.display = volno && !(g.hony.S && g.hony.S.b) ? '' : 'none';
     // the next gun and how much is missing
-    const k = ZB.slice(ZB.reduce((a, q, i) => (g.hasWeapon(q) ? i + 1 : a), 0))[0], // the next better one, not the one he skipped
+    const k0 = dalsi(g, TED.id),
+      k = g.role === 'dog' && k0 && !PRO[k0] ? null : k0,
       p = k ? Math.min(1, t.money / PRICE[k]) : 0,
       m = g.ui.el.mon.getBoundingClientRect();
     S.zb.style.display = volno && k && !(g.hony.S && g.hony.S.b) ? '' : 'none';

@@ -6,6 +6,7 @@ import { toGeo, lin } from '../lp.js';
 import { WEAPONS, weapon, stOf } from '../zbrane/jadro.js';
 import { flat } from '../zbrane/modely.js';
 import { bum } from './zvuk.js';
+import { ARZ, uroven, cenaUp, silaZb } from './arzenal.js';
 
 const hyp = Math.hypot,
   G = {},
@@ -69,13 +70,12 @@ const AMMO = {
     for (const x of [-0.1, 0.1]) q.box([x, 0, -0.17], [0.09, 0.015, 0.12], c(0xf4f2ec));
   },
 };
-export const PRICE = { okurkovnice: 400, knedlomet: 2000, utopenec: 7000 };
-export const NAME = { parkomat: 'Párkomat', okurkovnice: 'Okurkovnice', knedlomet: 'Knedlomet', utopenec: 'Utopenec' };
+export const PRICE = new Proxy({}, { get: (_, k) => ARZ[k]?.kc || 0 });
+export const NAME = new Proxy({}, { get: (_, k) => ARZ[k]?.n || '' });
 
 // every gun can be made better three times, that is where the big money goes
-export const uroven = (g, k) => (g.md('hony').up || {})[k] || 0;
-export const cenaUp = (g, k) => (uroven(g, k) < 3 ? PRICE[k] * [1, 2, 4][uroven(g, k)] : 0);
-const sila = (g, k) => 1 + uroven(g, k) * 0.45,
+export { uroven, cenaUp };
+const sila = silaZb,
   mag = (g, k, m) => Math.round(m * (1 + uroven(g, k) * 0.35));
 export function guns(g, Z) {
   Z.WG = { parkomat: 1, okurkovnice: 1, knedlomet: 1, utopenec: 1 };
@@ -91,7 +91,7 @@ export function guns(g, Z) {
   const sp = (k, a, dmg, kn, up, id, o = {}) => g.defShot(k, { mesh: () => M(geo('a' + a, AMMO[a])), r: 0.16, g: 2, life: 1.6, spin: 0, hit: hit(dmg, kn, up, id), ...o });
   sp('h_parek', 'parek', 22, 5, 2.6, 'parkomat');
   sp('h_okurka', 'okurka', 17, 10, 3.2, 'okurkovnice', { life: 0.5 });
-  sp('h_knedlik', 'knedlik', 18, 4.5, 2.4, 'knedlomet', { bounce: 0.5, g: 4 });
+  sp('h_knedlik', 'knedlik', 12, 4.5, 2.4, 'knedlomet', { bounce: 0.5, g: 4 });
   const boom = (g, q) => {
     const P = V3(q.x, g.W.height(q.x, q.z) + 0.4, q.z);
     bum('vybuch', P);
@@ -108,7 +108,7 @@ export function guns(g, Z) {
           r = hyp(dx, dz);
         if (r > 5) continue;
         const k = 1 - r / 6.5;
-        Z.whack(n, { id: 'utopenec', dmg: 190 * k * sila(g, 'utopenec'), vx: (dx / (r || 1)) * 11 * k, vy: 8 * k, vz: (dz / (r || 1)) * 11 * k, by: q.by });
+        Z.whack(n, { id: 'utopenec', dmg: 320 * k * sila(g, 'utopenec'), vx: (dx / (r || 1)) * 11 * k, vy: 8 * k, vz: (dz / (r || 1)) * 11 * k, by: q.by });
       }
   };
   g.defShot('h_raketa', {
@@ -165,7 +165,7 @@ export function guns(g, Z) {
         if (st.r <= 0) ((st.nab = o.nab), fx('cvak', { vol: 0.4 }));
         Z.sayW(e.team, id, 'b', {});
       },
-      held: (g, e, st) => (o.auto || g.time > (st.last || 0) + o.cd * 1.5) && g.zbFire(e.team, 1),
+      held: (g, e, st) => (o.auto || g.time > (st.last || 0) + o.cd * 1.05) && g.zbFire(e.team, 1),
       step(g, t, st, dt) {
         st.kick = Math.max(0, (st.kick || 0) - dt * (o.rec || 7));
         // a pause is enough, he puts in what is missing by himself

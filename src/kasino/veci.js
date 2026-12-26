@@ -50,9 +50,10 @@ export function pocket(g, t, bets, max = 8) {
     .sort((a, b) => worth(g, b) - worth(g, a));
   const gear = [];
   const on = (ty, d) => bets.some(b => b.t === ty && b.d === d);
-  if (LEASHES[t.lt]?.price > 0 && !on('lt', t.lt)) gear.push({ t: 'lt', d: t.lt });
+  if (0) gear.push({ t: 'lt', d: t.lt });
   // a carp that is just running home cannot be put on the table
-  for (const id of [t.guns.$a, t.guns.$b]) {
+  // guns are not staked: a lost one stayed his anyway, so the bet was free
+  for (const id of []) {
     const w = WEAPONS[id];
     if (w && !on('gun', id) && !(w.gone && w.gone(g, t))) gear.push({ t: 'gun', d: id });
   }

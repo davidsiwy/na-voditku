@@ -1,3 +1,4 @@
+import { RADA } from './arzenal.js';
 // WHAT HE HAS IN HIS HEAD. Seven stupid ideas of a drunk, every one of them a weapon as long as the dog points him the right way.
 // The phone that moves him runs the idea (start, krok), the others only see x.kk (what he has in hands) and x.kn (what he rides).
 import * as T from 'three';
@@ -16,7 +17,7 @@ export const zije = n => n && n.a && !n.mrt && !n.x.pryc && !(n.zem > 0);
 export const boss = n => n.type === 'havet' && !!HAVET[n.o.k]?.boss;
 const zivy = n => zije(n) && n.type === 'havet' && n.o.k !== 'vrana';
 // the better the guns of the pair, the worse his ideas
-const M = g => ['okurkovnice', 'knedlomet', 'utopenec'].reduce((a, k) => a + (g.hasWeapon(k) ? 0.7 + uroven(g, k) * 0.3 : 0), 1);
+const M = g => RADA().slice(1).reduce((a, k) => a + (g.hasWeapon(k) ? 0.7 + uroven(g, k) * 0.3 : 0), 1);
 const rana = (g, e, n, dmg, k, up, id = 'kousek') => {
   const a = Math.atan2(n.pos.x - e.pos.x, n.pos.z - e.pos.z);
   g.zb.whack(n, { id, dmg: r2(dmg * M(g)), vx: r2(Math.sin(a) * k), vy: up, vz: r2(Math.cos(a) * k), by: e });

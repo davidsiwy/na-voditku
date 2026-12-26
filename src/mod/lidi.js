@@ -87,7 +87,7 @@ function konec(g, m) {
   n.zem = m.p ? 6 : 50;
   n.utek = null;
   if (g.simHost()) n.ov = utika;
-  if (m.t === g.team0.id) g.earn(g.team0, m.p ? 90 : 25 + ((m.i * 7) % 40), m.p ? 'Policajt' : 'Peněženka');
+  if (m.t === g.team0.id) g.earn(g.team0, m.p ? 90 : 6 + ((m.i * 7) % 9), m.p ? 'Policajt' : 'Peněženka');
 }
 // ---------- a cop ----------
 function polda(n, dt, g) {

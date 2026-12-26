@@ -23,7 +23,7 @@ export const PRO = Object.fromEntries(Object.entries(PSI).map(([k, d]) => [d.g, 
 const RADA = Object.keys(PSI);
 let S;
 const mam = (g, k) => k === 'zuby' || !!g.hasWeapon?.(PSI[k].g);
-const sila = (g, k) => (PSI[k].sila || 1) * (1 + uroven(g, PSI[k].g) * 0.45);
+const sila = (g, k) => (PSI[k].sila || 1) * (1 + uroven(g, PSI[k].g) * 0.25);
 const zije = n => n && n.a && !n.mrt && !n.x.pryc;
 const boss = n => n.type === 'havet' && !!HAVET[n.o.k]?.boss;
 const bere = n => zije(n) && !(n.zem > 0) && n.type !== 'vendor' && n.type !== 'statue' && !n.dk?.startsWith?.('vi_');
@@ -449,6 +449,13 @@ export default {
     for (let i = S.mr.length - 1; i >= 0; i--) {
       const q = S.mr[i];
       q.t += dt;
+      // any shot of an owner that flies through lights it, nobody has to stand in it
+      if (q.t > 0.35 && g.zb.shots.some(s => s.mine && s.by?.kind === 'owner' && hyp(s.x - q.x, s.z - q.z) < 3 && s.y < g.W.height(q.x, q.z) + 2.6)) {
+        const m = { k: 'zuby:zap', i: q.i };
+        g.send(m);
+        zapal(g, m);
+        continue;
+      }
       if (q.t > q.l) {
         S.mr.splice(i, 1);
         continue;

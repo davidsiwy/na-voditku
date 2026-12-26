@@ -1022,7 +1022,7 @@ export class Game {
         x = c.t.x + v.x * q,
         z = c.t.z + v.z * q;
       const l = this.W.near(x, z, 0.18, (this._cl ||= []));
-      if (l.some(o => o.r > 0.16)) {
+      if (l.some(o => o.r > 0.16) || (!this.room && c.t.y + v.y * q < BASE.y0 + 3.2 && hyp(x - BASE.x, z - BASE.z) < 2.1)) {
         d = Math.max(1.2, q - (d / 6) * 1.1);
         break;
       }
@@ -1068,6 +1068,7 @@ export class Game {
       const a = e.a;
       if (!a) return;
       let k = 1;
+      const velky = e.type === 'havet' && e.def.o && e.def.o.h > 0.45;
       // a mode with its own film camera (nofade) wants to see everybody
       if (e !== m && !(m.x.se && e.team === m.team) && this.ui.game && !(this.mode && this.mode.nofade) && !this.ride) {
         const dx = e.pos.x - q.x,
@@ -1075,7 +1076,8 @@ export class Game {
           t = (dx * tx + dz * tz) / l2,
           d = hyp(dx - tx * clamp(t), dz - tz * clamp(t));
         if (t > -0.25 && t < 0.93) k = clamp((d - 0.45) / 0.55, 0.1, 1);
-        if (hyp(dx, dz) < 1.1) k = Math.min(k, 0.1);
+        if (velky) k = 1; // a boss is what he wants to see
+        if (hyp(dx, dz) < (velky ? 0.9 : 1.1)) k = Math.min(k, 0.1);
       }
       const u = a.mesh.material.uniforms.uFade;
       u.value = damp(u.value, k, 10, dt);
