@@ -744,7 +744,7 @@ export function core(g) {
     if (s) {
       const m = mesh(t, B),
         b = s.dogBack || s.back || [0, 0.02, -0.2, 0, 0, 0.6, 0.9];
-      m.visible = d.a.mesh.visible && !(s.gone && s.gone(g, t, stOf(t, B)));
+      m.visible = !Z.WG?.[B] && d.a.mesh.visible && !(s.gone && s.gone(g, t, stOf(t, B)));
       // a man on all fours has his back up, a real dog has a chest bone
       if (d.a.human) Z.stick(m, d.a, 'Spine1', b[0], b[1] + 0.05, b[2] - 0.02 - (d.fat || 0) * 0.12, [b[3], b[4], b[5]], b[6]);
       else {

@@ -11,13 +11,13 @@ import { bum } from '../hony/zvuk.js';
 const hyp = Math.hypot;
 // centre, packs that live there, what crawls out of a nest, the boss, colour of the nest
 export const ZONY = [
-  { id: 'louka', x: 395, z: 60, s: [{ krysa: 4 }, { mops: 3 }, { krysa: 3, mops: 1 }], h: { krysa: 3 }, b: 'sef', c: 0x7a4f2c, d: 0xe5402c },
-  { id: 'hriste', x: 205, z: -105, s: [{ jezevec: 4 }, { jezevec: 3, mops: 1 }], h: { jezevec: 3 }, b: 'vlak', c: 0x9a5a2a, d: 0xff9a1f },
-  { id: 'grily', x: 128, z: -60, s: [{ koza: 2 }, { koza: 1, krysa: 3 }], h: { koza: 1, krysa: 2 }, b: 'kozel', c: 0x8d8578, d: 0xf4f0e4 },
-  { id: 'les', x: 95, z: 45, s: [{ zajda: 4 }, { zajda: 3 }, { kanec: 1 }], h: { zajda: 3 }, b: 'usak', c: 0x5d6b2e, d: 0x7fd03b },
-  { id: 'kopec', x: -60, z: 5, s: [{ vlk: 2 }, { vlk: 3 }, { koza: 2 }], h: { vlk: 2 }, b: 'vlcice', c: 0x5a5f68, d: 0x5aa8ff },
-  { id: 'hospoda', x: -150, z: 65, s: [{ mops: 4 }, { mops: 5 }], h: { mops: 3 }, b: 'mopsak', c: 0xb89a6a, d: 0xff7fc0 },
-  { id: 'kryt', x: -190, z: 125, s: [{ krysa: 6 }, { krysa: 7 }], h: { krysa: 5 }, b: 'kral', c: 0x4a4650, d: 0x9b5cff },
+  { id: 'louka', f: 1, x: 395, z: 60, s: [{ krysa: 4 }, { mops: 3 }, { krysa: 3, mops: 1 }], h: { krysa: 3 }, b: 'sef', c: 0x7a4f2c, d: 0xe5402c },
+  { id: 'hriste', f: 1.4, x: 205, z: -105, s: [{ jezevec: 4 }, { jezevec: 3, mops: 1 }], h: { jezevec: 3 }, b: 'vlak', c: 0x9a5a2a, d: 0xff9a1f },
+  { id: 'grily', f: 1.6, x: 128, z: -60, s: [{ koza: 2 }, { koza: 1, krysa: 3 }], h: { koza: 1, krysa: 2 }, b: 'kozel', c: 0x8d8578, d: 0xf4f0e4 },
+  { id: 'les', f: 1.9, x: 95, z: 45, s: [{ zajda: 4 }, { zajda: 3 }, { kanec: 1 }], h: { zajda: 3 }, b: 'usak', c: 0x5d6b2e, d: 0x7fd03b },
+  { id: 'kopec', f: 2.3, x: -60, z: 5, s: [{ vlk: 2 }, { vlk: 3 }, { koza: 2 }], h: { vlk: 2 }, b: 'vlcice', c: 0x5a5f68, d: 0x5aa8ff },
+  { id: 'hospoda', f: 2.7, x: -150, z: 65, s: [{ mops: 4 }, { mops: 5 }], h: { mops: 3 }, b: 'mopsak', c: 0xb89a6a, d: 0xff7fc0 },
+  { id: 'kryt', f: 3.2, x: -190, z: 125, s: [{ krysa: 6 }, { krysa: 7 }], h: { krysa: 5 }, b: 'kral', c: 0x4a4650, d: 0x9b5cff },
 ];
 const CAP = 24,
   BLIZ = 48,

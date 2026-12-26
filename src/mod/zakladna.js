@@ -123,6 +123,7 @@ export default {
       };
     S.hud = E('sedm', SEDM.map(() => '<i>🍺</i>').join(''));
     S.zb = E('dalsi', '<e></e><u><i></i></u>');
+    S.sil = E('pivsila', '');
     S.kriz = E('kriz', '');
     S.lab = E('ceny', '');
     for (let i = 0; i < 6; i++) S.cen.push(S.lab.appendChild(document.createElement('b')));
@@ -162,6 +163,13 @@ export default {
         S.zb.querySelector('i').style.width = p * 100 + '%';
         S.zb.className = p >= 1 ? 'on' : '';
       }
+    }
+    // how strong the beer makes him, right above the trigger
+    const pi = volno ? g.hony.piv(g.me) : 0;
+    if (pi !== S.pi) {
+      S.pi = pi;
+      S.sil.textContent = pi ? '💪 ×' + (1 + pi * 0.15).toFixed(2).replace('.', ',').replace(/0$/, '') : '';
+      S.sil.style.display = pi ? 'block' : 'none';
     }
     // the cross in the middle
     const o = t.owner,

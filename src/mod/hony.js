@@ -21,22 +21,22 @@ const hyp = Math.hypot,
 // ---------- who comes ----------
 // b breed, o changes of its shape, hp, kc = what it pays, v = speed, ai, zv = voice
 export const HAVET = {
-  mops: { n: 'Mops', b: 'mops', o: {}, hp: 10, kc: 12, v: 6.4, ai: 'noha', zv: 'tr' },
-  krysa: { n: 'Krysa', b: 'jezevcik', o: { collar: null, l: 0.34, h: 0.1, r: 0.07, hip: 0.075, hd: 0.62, sn: 1.3, ear: 'fold', tail: 'thin', c: 0x6b6560, belly: 0xa89a90, mask: 0x7d746c, earc: 0xd98a80, eye: 0.8, leg: 0.018 }, hp: 8, kc: 6, v: 7.2, ai: 'kous', zv: 'pisk' },
-  kanec: { n: 'Kanec', b: 'cane', o: { collar: null, kly: 1, l: 0.95, h: 0.5, r: 0.33, hip: 0.22, hd: 1.75, sn: 1.25, ear: 'point', tail: 'thin', c: 0x3d2f26, belly: 0x55433a, mask: 0x8a5f52, earc: 0x2a201a, chest: 0x3d2f26, eye: 0.6, leg: 0.05, neck: 0.35 }, hp: 90, kc: 90, v: 9.5, ai: 'beran', zv: 'chro' },
-  koza: { n: 'Koza', b: 'pudl', o: { collar: null, rohy: 1, l: 0.58, h: 0.5, r: 0.17, hip: 0.14, hd: 1.0, sn: 1.15, ear: 'flop', tail: 'up', c: 0xe8e4da, belly: 0xf4f2ec, mask: 0xd6cfc0, earc: 0xc9bda8, puff: 0, leg: 0.032 }, hp: 30, kc: 35, v: 8, ai: 'beran', zv: 'mek' },
-  jezevec: { n: 'Jezevčík', b: 'jezevcik', o: { collar: null, l: 0.72, h: 0.13, c: 0x8a4a22, belly: 0xb87440 }, hp: 10, kc: 10, v: 6.9, ai: 'kous', zv: 'pisk' },
-  vlk: { n: 'Vlk', b: 'vlcak', o: { collar: null, c: 0x70757c, belly: 0xb9bcc0, mask: 0x4a4e55, saddle: 0x4a4e55, earc: 0x3a3d43 }, hp: 20, kc: 26, v: 7.6, ai: 'kous', zv: 'chro' },
-  zajda: { n: 'Zajíc', b: 'jack', o: { collar: null, l: 0.24, h: 0.16, r: 0.085, hip: 0.105, hd: 0.8, sn: 0.42, ear: 'hare', tail: 'stub', c: 0x9a774e, belly: 0xeadfc9, mask: 0xa8855a, earc: 0x8a6842, patch: null, eye: 1.5, leg: 0.024, neck: 0.5 }, hp: 10, kc: 14, v: 6, ai: 'skok', sk: 1.3, zv: 'pisk' },
+  mops: { n: 'Mops', b: 'mops', o: {}, hp: 26, kc: 12, v: 6.4, ai: 'noha', zv: 'tr' },
+  krysa: { n: 'Krysa', b: 'jezevcik', o: { collar: null, l: 0.34, h: 0.1, r: 0.07, hip: 0.075, hd: 0.62, sn: 1.3, ear: 'fold', tail: 'thin', c: 0x6b6560, belly: 0xa89a90, mask: 0x7d746c, earc: 0xd98a80, eye: 0.8, leg: 0.018 }, hp: 16, kc: 6, v: 7.2, ai: 'kous', zv: 'pisk' },
+  kanec: { n: 'Kanec', b: 'cane', o: { collar: null, kly: 1, l: 0.95, h: 0.5, r: 0.33, hip: 0.22, hd: 1.75, sn: 1.25, ear: 'point', tail: 'thin', c: 0x3d2f26, belly: 0x55433a, mask: 0x8a5f52, earc: 0x2a201a, chest: 0x3d2f26, eye: 0.6, leg: 0.05, neck: 0.35 }, hp: 240, kc: 90, v: 9.5, ai: 'beran', zv: 'chro' },
+  koza: { n: 'Koza', b: 'pudl', o: { collar: null, rohy: 1, l: 0.58, h: 0.5, r: 0.17, hip: 0.14, hd: 1.0, sn: 1.15, ear: 'flop', tail: 'up', c: 0xe8e4da, belly: 0xf4f2ec, mask: 0xd6cfc0, earc: 0xc9bda8, puff: 0, leg: 0.032 }, hp: 85, kc: 35, v: 8, ai: 'beran', zv: 'mek' },
+  jezevec: { n: 'Jezevčík', b: 'jezevcik', o: { collar: null, l: 0.72, h: 0.13, c: 0x8a4a22, belly: 0xb87440 }, hp: 24, kc: 10, v: 6.9, ai: 'kous', zv: 'pisk' },
+  vlk: { n: 'Vlk', b: 'vlcak', o: { collar: null, c: 0x70757c, belly: 0xb9bcc0, mask: 0x4a4e55, saddle: 0x4a4e55, earc: 0x3a3d43 }, hp: 38, kc: 26, v: 7.6, ai: 'kous', zv: 'chro' },
+  zajda: { n: 'Zajíc', b: 'jack', o: { collar: null, l: 0.24, h: 0.16, r: 0.085, hip: 0.105, hd: 0.8, sn: 0.42, ear: 'hare', tail: 'stub', c: 0x9a774e, belly: 0xeadfc9, mask: 0xa8855a, earc: 0x8a6842, patch: null, eye: 1.5, leg: 0.024, neck: 0.5 }, hp: 22, kc: 14, v: 6, ai: 'skok', sk: 1.3, zv: 'pisk' },
   vrana: { n: 'Vrána', b: 'mops', o: { seed: 6 }, hp: 6, kc: 15, v: 7, ai: 'vrana', zv: 'kra' },
-  hnizdo: { n: 'Hnízdo', b: 'mops', o: { seed: 5 }, hp: 170, kc: 120, v: 0, ai: 'nic', zv: 'zem' },
-  mopsak: { n: 'Pan Mops', b: 'mops', o: { l: 1.5, h: 0.8, r: 0.62, hip: 0.55, hd: 3.9, leg: 0.12 }, hp: 1100, kc: 1800, v: 6, ai: 'skok', sk: 4.2, R: 3.2, rodi: 'mops', zv: 'chro', boss: 1 },
-  usak: { n: 'Ušák', b: 'jack', o: { collar: null, l: 1.0, h: 0.8, r: 0.45, hip: 0.6, hd: 3.4, sn: 0.42, ear: 'hare', tail: 'stub', c: 0xd8d2c6, belly: 0xffffff, mask: 0xd8d2c6, earc: 0xd99a94, patch: null, eye: 1.3, leg: 0.11, neck: 0.5 }, hp: 900, kc: 1500, v: 8, ai: 'skok', sk: 6.5, R: 3, rodi: 'zajda', zv: 'pisk', boss: 1 },
-  vlak: { n: 'Jezevčík Vlak', b: 'jezevcik', o: { l: 5.2, h: 0.5, r: 0.42, hip: 0.4, hd: 2.6, leg: 0.1, c: 0x7a3d1a, belly: 0xb87440 }, hp: 1000, kc: 1500, v: 12, ai: 'beran', zv: 'pisk', boss: 1 },
-  kozel: { n: 'Kozel Karel', b: 'pudl', o: { collar: null, rohy: 1, l: 1.3, h: 1.0, r: 0.45, hip: 0.36, hd: 2.7, sn: 1.15, ear: 'flop', tail: 'up', c: 0x3a3634, belly: 0x5a5450, mask: 0x2c2826, earc: 0x2c2826, puff: 0, leg: 0.085 }, hp: 900, kc: 1400, v: 12.5, ai: 'beran', zv: 'mek', boss: 1 },
-  vlcice: { n: 'Vlčice Věra', b: 'vlcak', o: { l: 1.6, h: 1.1, r: 0.45, hip: 0.36, hd: 2.7, c: 0x8d929a, belly: 0xe8eaec, mask: 0x3a3d43, saddle: 0x3a3d43, leg: 0.09 }, hp: 950, kc: 1600, v: 9, ai: 'skok', sk: 2.6, R: 2.6, rodi: 'vlk', zv: 'chro', boss: 1 },
-  kral: { n: 'Krysí král', b: 'jezevcik', o: { l: 1.5, h: 0.5, r: 0.46, hip: 0.5, hd: 3.4, sn: 1.3, ear: 'fold', tail: 'thin', collar: 0xf2c21c, c: 0x4c4744, belly: 0x8a7d74, mask: 0x5d5550, earc: 0xd98a80, eye: 0.8, leg: 0.08 }, hp: 1000, kc: 1700, v: 7, ai: 'skok', sk: 2.2, R: 2.6, rodi: 'krysa', zv: 'pisk', boss: 1 },
-  sef: { n: 'Kanec Bohouš', b: 'cane', o: { collar: null, kly: 1, srst: 0x140a08, l: 1.75, h: 0.95, r: 0.66, hip: 0.44, hd: 3.2, sn: 1.3, ear: 'point', tail: 'thin', c: 0x5a2a20, belly: 0x7a4030, mask: 0xb06a58, earc: 0x3a1a14, chest: 0x5a2a20, eye: 0.7, leg: 0.09, neck: 0.35 }, hp: 900, kc: 1500, v: 11, ai: 'beran', zv: 'chro', boss: 1 },
+  hnizdo: { n: 'Hnízdo', b: 'mops', o: { seed: 5 }, hp: 420, kc: 120, v: 0, ai: 'nic', zv: 'zem' },
+  mopsak: { n: 'Pan Mops', b: 'mops', o: { l: 1.5, h: 0.8, r: 0.62, hip: 0.55, hd: 3.9, leg: 0.12 }, hp: 2000, kc: 1800, v: 6, ai: 'skok', sk: 4.2, R: 3.2, rodi: 'mops', zv: 'chro', boss: 1 },
+  usak: { n: 'Ušák', b: 'jack', o: { collar: null, l: 1.0, h: 0.8, r: 0.45, hip: 0.6, hd: 3.4, sn: 0.42, ear: 'hare', tail: 'stub', c: 0xd8d2c6, belly: 0xffffff, mask: 0xd8d2c6, earc: 0xd99a94, patch: null, eye: 1.3, leg: 0.11, neck: 0.5 }, hp: 1700, kc: 1500, v: 8, ai: 'skok', sk: 6.5, R: 3, rodi: 'zajda', zv: 'pisk', boss: 1 },
+  vlak: { n: 'Jezevčík Vlak', b: 'jezevcik', o: { l: 5.2, h: 0.5, r: 0.42, hip: 0.4, hd: 2.6, leg: 0.1, c: 0x7a3d1a, belly: 0xb87440 }, hp: 1800, kc: 1500, v: 12, ai: 'beran', zv: 'pisk', boss: 1 },
+  kozel: { n: 'Kozel Karel', b: 'pudl', o: { collar: null, rohy: 1, l: 1.3, h: 1.0, r: 0.45, hip: 0.36, hd: 2.7, sn: 1.15, ear: 'flop', tail: 'up', c: 0x3a3634, belly: 0x5a5450, mask: 0x2c2826, earc: 0x2c2826, puff: 0, leg: 0.085 }, hp: 1700, kc: 1400, v: 12.5, ai: 'beran', zv: 'mek', boss: 1 },
+  vlcice: { n: 'Vlčice Věra', b: 'vlcak', o: { l: 1.6, h: 1.1, r: 0.45, hip: 0.36, hd: 2.7, c: 0x8d929a, belly: 0xe8eaec, mask: 0x3a3d43, saddle: 0x3a3d43, leg: 0.09 }, hp: 1800, kc: 1600, v: 9, ai: 'skok', sk: 2.6, R: 2.6, rodi: 'vlk', zv: 'chro', boss: 1 },
+  kral: { n: 'Krysí král', b: 'jezevcik', o: { l: 1.5, h: 0.5, r: 0.46, hip: 0.5, hd: 3.4, sn: 1.3, ear: 'fold', tail: 'thin', collar: 0xf2c21c, c: 0x4c4744, belly: 0x8a7d74, mask: 0x5d5550, earc: 0xd98a80, eye: 0.8, leg: 0.08 }, hp: 1900, kc: 1700, v: 7, ai: 'skok', sk: 2.2, R: 2.6, rodi: 'krysa', zv: 'pisk', boss: 1 },
+  sef: { n: 'Kanec Bohouš', b: 'cane', o: { collar: null, kly: 1, srst: 0x140a08, l: 1.75, h: 0.95, r: 0.66, hip: 0.44, hd: 3.2, sn: 1.3, ear: 'point', tail: 'thin', c: 0x5a2a20, belly: 0x7a4030, mask: 0xb06a58, earc: 0x3a1a14, chest: 0x5a2a20, eye: 0.7, leg: 0.09, neck: 0.35 }, hp: 1500, kc: 1500, v: 11, ai: 'beran', zv: 'chro', boss: 1 },
 };
 // packs by how many the pair has already beaten. Every seventh is a boss
 const VLNY = [
@@ -82,13 +82,19 @@ function hole(g, x, z, big) {
   bum('zem', P, big ? 1 : 0.6);
 }
 // one animal jumps out of the ground
+// the farther from the stall, the tougher they are and the more they pay
+const sila0 = (x, z) => S.g.biomy?.zona(x, z).f || 1;
+// beer makes you strong: every one counts, up to five. The sixth puts you on the ground
+export const piv = e => Math.min(5, Math.round((e.drunk || 0) / 0.17));
+export const sila = e => (e && e.team ? 1 + piv(e) * 0.15 : 1);
 // without the bursting out: it simply stands there. klid = it minds its own business until you come near
 function dej(g, k, x, z, klid) {
   if (g.W.dist(x, z) < 0.6) return null;
   const n = g.spawn('havet', 'havet_' + k, x, z, { k });
   zrod(n);
   n.out = 0;
-  n.hp = n.hpM = HAVET[k].hp;
+  n.x.f = sila0(x, z);
+  n.hp = n.hpM = HAVET[k].hp * n.x.f;
   n.x.hp = 1;
   if (klid) n.klid = { x, z, t: 0 };
   return n;
@@ -108,7 +114,8 @@ function ven(g, k, x, z, d = 0, w = 0) {
     const H = HAVET[k],
       n = g.spawn('havet', 'havet_' + k, x, z, { k });
     zrod(n);
-    n.hp = H.hp * (H.boss ? 1 + 0.6 * Math.max(0, g.teams.length - 1) : 1);
+    n.x.f = sila0(x, z);
+    n.hp = H.hp * n.x.f * (H.boss ? 1 + 0.6 * Math.max(0, g.teams.length - 1) : 1);
     n.hpM = n.hp;
     n.st = 'idle';
     n.vl = w;
@@ -262,7 +269,7 @@ function smi(g, n, e) {
     S.sm = new Map();
     for (const q of g.ents) {
       const l = g.npcs.filter(m => zije(m) && !m.klid && !HAVET[m.o.k].boss && HAVET[m.o.k].v && m.o.k !== 'vrana' && !(m.ut > 0));
-      S.sm.set(q, l.sort((a, b) => hyp(a.pos.x - q.pos.x, a.pos.z - q.pos.z) - hyp(b.pos.x - q.pos.x, b.pos.z - q.pos.z)).slice(0, 3));
+      S.sm.set(q, l.sort((a, b) => hyp(a.pos.x - q.pos.x, a.pos.z - q.pos.z) - hyp(b.pos.x - q.pos.x, b.pos.z - q.pos.z)).slice(0, 2 + Math.ceil(sila0(q.pos.x, q.pos.z))));
     }
   }
   return n.run > 0 || n.sk || (S.sm.get(e) || []).includes(n);
@@ -406,7 +413,7 @@ function hurt(g, e, o) {
   e.hoS = g.time + (o.w === 'kous' ? 1.2 : 1.8);
   e.zdr = g.time - (e.zdrT || -99) > 9 ? 6 : (e.zdr ?? 6);
   e.zdrT = g.time;
-  e.zdr -= o.w === 'beran' ? 2 : 1;
+  e.zdr -= (o.w === 'beran' ? 2 : 1) * (1 - piv(e) * 0.09);
   bum('pisk', e.pos, 0.5);
   g.shake(o.w === 'beran' ? 0.5 : 0.16, e);
   g.parts.burst(V3(e.pos.x, e.pos.y + 0.6, e.pos.z), 5, [0.9, 0.2, 0.15], { v: 1.6, up: 2, s: 0.03 });
@@ -448,7 +455,7 @@ function pritel(g, n, o) {
   if (o.by === n && !raketa) return true;
   n.zdr = g.time - (n.zdrT || -99) > 9 ? 6 : (n.zdr ?? 6);
   n.zdrT = g.time;
-  n.zdr -= raketa ? o.dmg / 9 : o.id === 'parkomat' ? 1.6 : 1;
+  n.zdr -= raketa ? o.dmg / 28 : o.id === 'parkomat' ? 1.6 : 1;
   const P = V3(n.pos.x, n.pos.y + 0.7, n.pos.z);
   g.parts.burst(P, 7, [0.8, 0.05, 0.05], { v: 2.4, up: 2.6, s: 0.05 });
   bum('pisk', n.pos, 0.5);
@@ -493,7 +500,7 @@ function zasah(g, n, o) {
   const H = HAVET[n.o.k],
     P = V3(n.pos.x, n.pos.y + (n.air || 0) + (n.a?.air || 0) + 0.4, n.pos.z);
   g.parts.burst(P, 6, [0.85, 0.16, 0.14], { v: 2.4, up: 3, s: 0.035 });
-  const m = { k: 'hony:h', i: n.i, d: r2(o.dmg || 10), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b };
+  const m = { k: 'hony:h', i: n.i, d: r2((o.dmg || 10) * sila(e)), vx: r2(o.vx || 0), vy: r2(o.vy || 2), vz: r2(o.vz || 0), t: e && e.team ? e.team.id : 0, a: (n.rag ? 1 : 0), b: o.b };
   if (g.simHost()) ublizit(g, m);
   else g.send(m);
   if (every('hzv' + n.o.k, 0.15)) bum(H.zv, P, 0.45);
@@ -515,12 +522,12 @@ function ublizit(g, m) {
   n.x.hp = r2(Math.max(0, n.hp / n.hpM));
   if (n.on) ((n.on = null), delete n.x.na);
   if (n.hp <= 0) {
-    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, b: H.boss ? 1 : 0 };
+    const q = { ...m, k: 'hony:k', x: r2(n.pos.x), z: r2(n.pos.z), kc: n.x.ma || 0, f: n.x.f || 1, b: H.boss ? 1 : 0 };
     g.send(q);
     return smrt(g, q);
   }
   // light ones fly, heavy ones only flinch
-  if (H.hp < 40) g.launch(n, m.vx * 0.7, Math.min(4, m.vy), m.vz * 0.7);
+  if (H.hp < 40 && (m.d >= 18 || Math.random() < 0.25)) g.launch(n, m.vx * 0.7, Math.min(4, m.vy), m.vz * 0.7);
   else if (!n.run) n.v *= 0.7;
   if (H.hp >= 40 && m.d >= 30 && !H.boss && H.ai !== 'nic') g.launch(n, m.vx * 0.5, 3, m.vz * 0.5);
 }
@@ -553,12 +560,12 @@ function smrt(g, m) {
     Z = m.z ?? n.pos.z,
     vh = V3(X, g.W.height(X, Z) + (n.a?.air || 0), Z),
     vel = H.boss ? 6 : H.hp >= 20 ? 2 : 1,
-    tvrde = m.d >= 25 || H.boss || n.o.k === 'vrana' || Math.random() < 0.4;
+    tvrde = m.d >= 20 || H.boss || n.o.k === 'vrana' || Math.random() < 0.4;
   const konec = P => {
     g.maso.masakr(g, P, m.vx, m.vz, vel);
     if (H.ai === 'nic') return;
     const N = H.boss ? 9 : H.hp >= 40 ? 3 : 1,
-      kc = (H.kc * (H.boss ? 1 : k) + (m.kc || 0)) / N;
+      kc = (H.kc * (m.f || 1) * (H.boss ? 1 : k) + (m.kc || 0)) / N;
     for (let i = 0; i < N; i++) {
       const a = i * 2.4,
         R = N > 1 ? 0.8 + (i % 4) * 0.7 : 0;
@@ -567,7 +574,7 @@ function smrt(g, m) {
     if (H.boss) bum('kasa', null, 1);
   };
   if (H.ai === 'nic') {
-    if (mine) g.earn(g.team0, H.kc, H.n);
+    if (mine) g.earn(g.team0, Math.round(H.kc * (m.f || 1)), H.n);
     konec(vh);
     return pak(g, 0.1, () => g.simHost() && g.despawn(n));
   }
@@ -711,7 +718,7 @@ export default {
   order: 60,
   init(g) {
     S = { g, t: 5, ser: 0, serT: 0, red: 0, st: null, q: [], let: [] };
-    g.hony = { pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
+    g.hony = { hurt, sila, piv, pritel, pocet, dej, vyhrni, vlna: (x, z, L) => vlna(g, x, z, L), HAVET, S };
     for (const k in HAVET) g.defs['havet_' + k] = { breed: HAVET[k].b, o: HAVET[k].o, name: HAVET[k].n };
     guns(g, g.zb);
     g.way = () => null; // no arrows and routes
@@ -945,7 +952,7 @@ export default {
       const n = Math.round(o.drunk / 0.17);
       pak(o.g || S.g, 1.6, () => {
         fx('krk', { x: o.pos.x, z: o.pos.z, vol: 0.9 });
-        S.g.pop(n + '. PIVO', o.a.headTop(V3()), '#ffe08a');
+        S.g.pop(n > 5 ? '🥴' : 'SÍLA ×' + (1 + n * 0.15).toFixed(1).replace('.', ','), o.a.headTop(V3()), '#ffe08a');
         if (o.drunk > 0.95) S.g.fall(o, 2.6, rnd(-2, 2), rnd(-2, 2));
       });
     },
@@ -1032,5 +1039,5 @@ function kous(g, e, n) {
   fx('hryz', { x: e.pos.x, z: e.pos.z });
   bum('chcip', e.pos, 0.25);
   g.send({ k: 'hony:kd', t: e.team.id });
-  zasah(g, n, { dmg: 22, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, vy: 5, by: e, b: 1 });
+  zasah(g, n, { dmg: 30, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, vy: 5, by: e, b: 1 });
 }

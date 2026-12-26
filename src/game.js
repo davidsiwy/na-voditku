@@ -818,7 +818,7 @@ export class Game {
     if (t.on) this.W.near((h.x + n.x) / 2, (h.z + n.z) / 2, 7, this.obs);
     t.leash.update(dt, h, n, this.obs, { ax: r.x, az: r.z, bx: n.x, bz: n.z, r: 0.24 + d.fat * 0.1, top: d.pos.y + d.air + (d.a.human ? 0.7 : d.a.by + d.a.H.r) + d.fat * 0.1 });
     const m = t.mug;
-    m.visible = true;
+    m.visible = !t.gun || !!o.x.ve;
     if (t.gun || o.x.ve) {
       // ve: the dog sits in the glass, so it is carried on the head
       o.a.headTop(m.position).y -= 0.06;
@@ -931,7 +931,7 @@ export class Game {
   }
   // ---------- needs, drink, trips ----------
   needs(e, dt) {
-    e.drunk = Math.max(0, e.drunk - dt * 0.0035);
+    e.drunk = Math.max(0, e.drunk - dt * 0.0022);
     if (e.kind === 'dog') {
       e.pee = Math.min(1, e.pee + dt * 0.01);
       e.poo = Math.min(1, e.poo + dt * 0.004);

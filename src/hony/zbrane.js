@@ -84,8 +84,8 @@ export function guns(g, Z) {
   };
   const sp = (k, a, dmg, kn, up, id, o = {}) => g.defShot(k, { mesh: () => M(geo('a' + a, AMMO[a])), r: 0.16, g: 2, life: 1.6, spin: 0, hit: hit(dmg, kn, up, id), ...o });
   sp('h_parek', 'parek', 10, 5, 2.6, 'parkomat');
-  sp('h_okurka', 'okurka', 8, 7, 3.2, 'okurkovnice', { life: 0.42 });
-  sp('h_knedlik', 'knedlik', 9, 4.5, 2.4, 'knedlomet', { bounce: 0.5, g: 4 });
+  sp('h_okurka', 'okurka', 12, 7, 3.2, 'okurkovnice', { life: 0.42 });
+  sp('h_knedlik', 'knedlik', 17, 4.5, 2.4, 'knedlomet', { bounce: 0.5, g: 4 });
   const boom = (g, q) => {
     const P = V3(q.x, g.W.height(q.x, q.z) + 0.4, q.z);
     bum('vybuch', P);
@@ -102,7 +102,7 @@ export function guns(g, Z) {
           r = hyp(dx, dz);
         if (r > 5) continue;
         const k = 1 - r / 6.5;
-        Z.whack(n, { id: 'utopenec', dmg: 70 * k, vx: (dx / (r || 1)) * 11 * k, vy: 8 * k, vz: (dz / (r || 1)) * 11 * k, by: q.by });
+        Z.whack(n, { id: 'utopenec', dmg: 220 * k, vx: (dx / (r || 1)) * 11 * k, vy: 8 * k, vz: (dz / (r || 1)) * 11 * k, by: q.by });
       }
   };
   g.defShot('h_raketa', {
