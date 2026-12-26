@@ -239,8 +239,11 @@ export const ride = {
     if (!back) {
       this.isl = R.to;
       const m = this.md('svet');
-      m.isl = R.to;
-      m.isn = (m.isn || 0) + 1;
+      // a look through the direct link does not move the saved game
+      if (!(R.fast && /[?&](vista|isl=)/.test(location.search))) {
+        m.isl = R.to;
+        m.isn = (m.isn || 0) + 1;
+      }
       this.isleStart(R.from);
       if (!this.simHost()) this.send({ k: 'svet:jsem' });
       this.save();
