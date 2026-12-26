@@ -701,9 +701,9 @@ export const crew = {
   },
   full() {
     this.ui.toast('Park je plnej: 3 dvojice, 6 lidí. Hraješ sám.');
-    this.leave();
+    this.leaveParty();
   },
-  leave() {
+  leaveParty() {
     const n = this.net;
     this.flush();
     this.waking = 0;

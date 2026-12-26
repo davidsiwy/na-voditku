@@ -307,7 +307,7 @@ export const coop = {
         [-118, 62],
         [286, -20],
       ];
-    this.carts = at.map(([x, z], i) => {
+    this.carts = (this.W.info.carts || at).slice(0, this.isl && this.isl !== 'park' && !this.W.info.carts ? 1 : 9).map(([x, z], i) => {
       const n = N[this.W.nearest(x, z)];
       const p = V3(n.x + 1.3, 0, n.z + 0.8);
       this.W.collide(p, 0.5);

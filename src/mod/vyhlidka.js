@@ -1,6 +1,7 @@
 // Island 3, Vyhlídka: billiards, the house, the fields. First piece: the pub's billiard table, thrown out on the meadow of the park.
 import { Pool, TA, TB } from '../vyhlidka/hra.js';
 import { AI } from '../npc.js';
+import { barak } from '../vyhlidka/barak.js';
 
 // ---------- all texts of this part ----------
 const T = {
@@ -60,6 +61,12 @@ AI.kulisak = (n, dt, g) => {
   p.houseWalk(n, dt);
 };
 
+// which island has which table
+function tables(g) {
+  if ((g.isl || 'park') === 'park') g.addPool({ id: 'hospoda', x: -173, z: 66, yaw: 1.57 });
+  if (g.isl === 'vyhlidka') barak.table(g);
+}
+
 export default {
   id: 'vyhlidka',
   order: 45,
@@ -68,6 +75,8 @@ export default {
     g.pools = [];
     // a table anywhere: g.addPool({ id, x, z, yaw, house: { def, name, sigma, tough } })
     g.addPool = o => {
+      const old = g.pools.find(q => q.id === o.id);
+      if (old) return old;
       const p = new Pool(g, { T, house: { def: 'kul_blanka', name: 'Teta Blanka', sigma: 0.014 }, ...o });
       g.pools.push(p);
       return p;
@@ -81,12 +90,14 @@ export default {
       p.open();
       return p;
     };
-    if ((g.isl || 'park') === 'park') g.addPool({ id: 'louka', x: 375, z: 72, yaw: 0.35 });
+    barak.init(g);
+    tables(g);
     // The game poses the bodies after the modules. The dog gets into his master's hands right after that.
     const rope = g.drawLeash;
     g.drawLeash = function (t, dt) {
       rope.call(g, t, dt);
       for (const p of g.pools) if (p.M || p.pl) p.pose(t, dt);
+      barak.pose(g, t);
     };
     const mist = g.seeThrough;
     g.seeThrough = function (dt) {
@@ -94,7 +105,17 @@ export default {
       for (const t of g.teams) if (t.owner.kulFade) t.owner.a.mesh.material.uniforms.uFade.value = t.owner.kulFade;
     };
   },
+  // another island is loaded: its tables, its people (hooks of module svet)
+  enter(g) {
+    this.leave(g);
+    tables(g);
+  },
+  leave(g) {
+    for (const p of g.pools) p.remove();
+    g.pools.length = 0;
+  },
   host(g) {
+    barak.host(g);
     // every table has its people
     for (const p of g.pools) {
       if (p.x === undefined) continue;
@@ -109,6 +130,7 @@ export default {
     }
   },
   step(g, dt) {
+    barak.step(g, dt);
     for (const p of g.pools) {
       p.step(dt);
       // nobody walks through the table
@@ -144,6 +166,8 @@ export default {
     }
   },
   act(g, e) {
+    const b = barak.act(g, e);
+    if (b) return b;
     for (const p of g.pools) {
       if (p.inMode || Math.hypot(e.pos.x - p.x, e.pos.z - p.z) > 3.1) continue;
       // a friend who is the other half of the cue has to be here
@@ -156,6 +180,16 @@ export default {
     return null;
   },
   msg: {
+    telka(g, o) {
+      barak.tune(g, o.c);
+    },
+    plivni(g, o) {
+      if (o.t === g.team0.id) barak.spit(g);
+    },
+    nalito(g, o) {
+      const t = g.teams.find(q => q.id === o.t);
+      if (t) barak.done(g, t, o.r);
+    },
     st(g, o, who) {
       g.pools.find(q => q.id === o.id)?.get(o);
     },

@@ -3,7 +3,8 @@
 import { every } from './audio.js';
 import { Npc } from './npc.js';
 // switched off after the creator played it (26 Dec): cleaners and cops were not fun
-const OFF = ['uklid', 'policajti'];
+// the cargo with its debt board and the evening of prizes led nowhere: the game is about the stolen party, nothing else
+const OFF = ['uklid', 'policajti', 'naklad', 'ceny'];
 const found = import.meta.glob('./mod/*.js', { eager: true });
 export const MODS = Object.values(found)
   .map(m => m.default)
@@ -59,19 +60,24 @@ export const mods = {
     this.defs ||= {};
     for (const m of MODS) {
       if (m.on) for (const k in m.on) this.on(k, (o, g) => this.modOn(m) && m.on[k](o, g));
+      this.modRun = m; // whose meshes are these, see svet: isleShow
       m.init && m.init(this);
     }
+    this.modRun = null;
+    this.isleStart && this.isleStart();
   },
   modStep(dt) {
     const h = this.simHost();
     for (const m of MODS)
       if (this.modOn(m))
         try {
+          this.modRun = m;
           h && m.host && m.host(this, dt);
           m.step && m.step(this, dt);
         } catch (e) {
           if (every('moderr' + m.id, 5)) console.error('module ' + m.id, e);
         }
+    this.modRun = null;
     const M = this.mode;
     if (M && M.step) M.step(this, dt);
   },
@@ -123,6 +129,7 @@ export const mods = {
     n.i = i ?? 2000 + (Date.now() % 1e6) * 10 + (spN++ % 10);
     n.dk = dk;
     n.so = o;
+    n.loc = !quiet; // born on this phone, see isleStart
     this.npcs.push(n);
     if (!quiet) this.send({ k: 'sp', i: n.i, t: type, d: dk, x, z, o });
     return n;

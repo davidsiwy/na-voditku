@@ -7,7 +7,7 @@ import { fx, setSound, audio } from './audio.js';
 import { findMesh } from './finds.js';
 import { ITEMS, item } from './bits.js';
 import { COUNTER } from './munice/data.js';
-import { flatMat, TIMES, Q } from './gfx.js';
+import { flatMat, Q } from './gfx.js';
 import { uiq, kgs } from './uiq.js';
 import { partyUi } from './party.js';
 import { session } from './save.js';
@@ -1056,8 +1056,9 @@ export class UI {
     const p = this.panel(
       'Pauza na pivo',
       `<div class=tls><button data-a=mlog><i>📖</i>Deník</button><button data-a=mmap><i>🗺️</i>Mapa</button><button data-a=mswap><i>🔄</i>${{ owner: 'Hrát za psa', dog: 'Hrát oba', both: 'Hrát páníčka' }[g.role]}</button></div><div class=it><e>👥</e><div><h4>${g.net ? 'Parta ' + esc(g.net.room) : 'Hrát s kámošema'}</h4><p>${g.net ? (g.net.peers.size ? 'S tebou: ' + [...g.net.peers.values()].map(p => esc(p.me.n)).join(', ') : 'Zatím nikdo') : 'Až 6 lidí přes odkaz nebo QR kód'}</p></div><button class="go ok" data-a=inv>${g.net ? 'Ukázat kód' : 'Pozvat'}</button></div>${this.barOn ? '<div class=it><e>👆</e><div><h4>Lišta prohlížeče</h4><p>Zmizí a hra bude přes celej displej</p></div><button class="go ok" data-a=bar>Schovat</button></div>' : ''}<div class=it><e>${on ? '🔊' : '🔇'}</e><div><h4>Zvuk</h4></div><button class="go ${on ? 'ok' : 'no'}" data-a=snd>${on ? 'Zapnutej' : 'Vypnutej'}</button></div><div class=it><e>🌇</e><div><h4>Denní doba</h4></div><div style="display:flex;gap:6px">${[
-        ['zlata', '🌇'],
+        ['rano', '🌅'],
         ['den', '☀️'],
+        ['zlata', '🌇'],
         ['noc', '🌙'],
       ]
         .map(([k, e]) => `<button class="go ${this.gfx.tod === k ? 'ok' : ''}" data-d=${k} style="padding:9px 12px">${e}</button>`)
@@ -1104,7 +1105,7 @@ export class UI {
         g.snap = 1;
       }
       if (a === 'quit') {
-        g.net && g.leave();
+        g.net && g.leaveParty();
         g.flush();
         session.set('navoditkuG', null);
         setTimeout(() => (location.href = location.pathname), 250);
@@ -1126,9 +1127,10 @@ export class UI {
     this.lobDraw && this.lobDraw();
   }
   // ---------- map ----------
-  drawMap(g, base) {
+  drawMap(g) {
     const c = this.map,
       m = g.me,
+      I = g.W, // picture and size of the island we are on
       S = 184,
       z = 1.05,
       W2 = 92;
@@ -1143,7 +1145,7 @@ export class UI {
     c.rotate(g.cam.yaw - Math.PI);
     c.scale(z, z);
     c.translate(-m.pos.x, -m.pos.z);
-    c.drawImage(base, -360, -240, 860, 480);
+    if (I.base) c.drawImage(I.base, I.x0, I.z0, I.w, I.d);
     const dot = (x, y, r, f, s) => {
       c.beginPath();
       c.arc(x, y, r, 0, 7);
@@ -1195,10 +1197,14 @@ export class UI {
     const g = this.game;
     if (!g || !g.team0) return;
     if (this.pn && this.pn._map) return this.close();
-    const X0 = -222,
-      X1 = 458,
-      Z0 = -132,
-      Z1 = 128,
+    const I = g.W,
+      vw = I.map.view || [I.map.x0, I.map.y0, I.map.x1, I.map.y1],
+      X0 = vw[0],
+      X1 = vw[2],
+      Z0 = -vw[3],
+      Z1 = -vw[1],
+      CW = 1360,
+      CH = Math.round((CW * (Z1 - Z0)) / (X1 - X0)),
       me = g.me,
       l = g.places(),
       X = x => (((x - X0) / (X1 - X0)) * 100).toFixed(2) + '%',
@@ -1218,22 +1224,22 @@ export class UI {
       .map(p => `<button class=pl data-p=${l.indexOf(p)}><i>${p.i}</i><span>${esc(p.name)}</span><b>${Math.round(dist(p) / 10) * 10} m</b></button>`)
       .join('');
     const p = this.panel(
-      'Mapa Parukářky',
-      `<div class=mp><div class=mw><div class=mi style="aspect-ratio:${X1 - X0}/${Z1 - Z0}"><canvas width=1360 height=520></canvas>${pins}</div></div><div class=ml>${w && w.goal ? `<button class="pl goal" data-goal=1><i>${w.i}</i><span>Úkol: ${esc(w.name)}</span><b>${Math.round(Math.hypot(w.x - me.pos.x, w.z - me.pos.z) / 10) * 10} m</b></button>` : ''}${g.wp ? '<button class="pl goal" data-off=1><i>✖️</i><span>Zrušit navigaci</span></button>' : ''}${rows}</div></div>`,
+      'Mapa, ' + esc(I.map.name || ''),
+      `<div class=mp><div class=mw><div class=mi style="aspect-ratio:${X1 - X0}/${Z1 - Z0}"><canvas width=${CW} height=${CH}></canvas>${pins}</div></div><div class=ml>${w && w.goal ? `<button class="pl goal" data-goal=1><i>${w.i}</i><span>Úkol: ${esc(w.name)}</span><b>${Math.round(Math.hypot(w.x - me.pos.x, w.z - me.pos.z) / 10) * 10} m</b></button>` : ''}${g.wp ? '<button class="pl goal" data-off=1><i>✖️</i><span>Zrušit navigaci</span></button>' : ''}${rows}</div></div>`,
     );
     p._map = 1;
     p.classList.add('mapa');
     const cv = p.querySelector('canvas'),
       c = cv.getContext('2d');
     this.mapTick = () => {
-      const S = 2,
-        k = this.base;
+      const S = CW / (X1 - X0),
+        k = I.base;
       c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, 1360, 520);
+      c.clearRect(0, 0, CW, CH);
       c.fillStyle = '#9cbb62';
-      c.fillRect(0, 0, 1360, 520);
+      c.fillRect(0, 0, CW, CH);
       c.setTransform(S, 0, 0, S, -X0 * S, -Z0 * S);
-      if (k) c.drawImage(k, -360, -240, 860, 480);
+      if (k) c.drawImage(k, I.x0, I.z0, I.w, I.d);
       const q = g.way();
       if (q) {
         const R = g.W.route(g.W.nearest(me.pos.x, me.pos.z), g.W.nearest(q.x, q.z)).map(i => g.W.nodes[i]);

@@ -20,7 +20,6 @@ html.kul #toast{display:none}
 #kul .pw b{position:absolute;left:50%;top:0;font-size:32px;line-height:40px;transform:translate(-50%,0)}
 #kul .sp{position:absolute;left:calc(16px + var(--sal));bottom:calc(16px + var(--sab));width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#efe6cf 55%,#b9ab8c);box-shadow:0 5px 0 #0005;transition:opacity .2s}
 #kul .sp i{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:#3a7ac8;box-shadow:0 0 0 3px #3a7ac844}
-#kul .sp.big{left:50%;bottom:auto;top:50%;width:min(56vmin,240px);height:min(56vmin,240px);transform:translate(-50%,-50%);opacity:0!important;pointer-events:none}
 #kul .off{opacity:0;pointer-events:none}
 #kul button{position:absolute;border-radius:50%;background:var(--c);color:var(--k);box-shadow:0 5px 0 #0005;font-size:28px;line-height:1;width:68px;height:68px;transition:transform .09s,opacity .2s}
 #kul button:active{transform:translateY(4px)}
@@ -326,7 +325,7 @@ export class PoolUI {
     }
     const cl = (e, on) => e.classList.toggle('off', !on);
     cl(this.pw, p.aims && aim);
-    cl(this.sp, p.aims && aim);
+    cl(this.sp, (p.aims || p.noses) && aim); // for the dog it shows where his nose is
     cl(this.ck, p.inGame && !p.mine && aim && M.over === null);
     cl(this.re, M && M.over !== null);
     this.pu.style.height = p.pull * 100 + '%';

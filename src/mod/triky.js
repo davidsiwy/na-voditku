@@ -3,9 +3,11 @@ import { V3, Quad, damp, dampA, wrap } from '../actors.js';
 import { fx, every } from '../audio.js';
 import { bum } from '../hony/zvuk.js';
 import { HAVET } from './hony.js';
+import { BASE } from '../game.js';
 const hyp = Math.hypot,
   r2 = v => Math.round(v * 100) / 100,
   rnd = (a, b) => a + Math.random() * (b - a);
+const tr = n => HAVET[n.o.k].trik || n.o.k;
 let S;
 const pop = (g, s, n, c = '#ffd23e', y = 2.4) => g.pop(s, V3(n.pos.x, n.pos.y + y, n.pos.z), c);
 const zive = g => g.ents.filter(e => e.a && !e.x.ko && !e.team.hid);
@@ -13,12 +15,12 @@ const nej = (l, n) => l.reduce((a, e) => (!a || hyp(e.pos.x - n.pos.x, e.pos.z -
 
 // ---------- whom he wants ----------
 function cil(g, n, e) {
-  if (n.o.k === 'mopsak') {
+  if (tr(n) === 'mopsak') {
     // love at first sight: the dog, and nobody but the dog
     const d = nej(zive(g).filter(q => q.kind === 'dog'), n);
     if (d && hyp(d.pos.x - n.pos.x, d.pos.z - n.pos.z) < 60) return d;
   }
-  if (n.o.k === 'kozel') {
+  if (tr(n) === 'kozel') {
     // where the meat is
     const o = nej(zive(g).filter(q => q.kind === 'owner' && q.team.maso && q.team.maso.n), n);
     if (o && hyp(o.pos.x - n.pos.x, o.pos.z - n.pos.z) < 40) return o;
@@ -28,7 +30,7 @@ function cil(g, n, e) {
 // ---------- how much a hit hurts him. Computed by whoever shoots ----------
 function kolik(g, n, by) {
   if (!by || !by.pos) return 1;
-  if (n.o.k === 'vlak' && !n.x.toc) {
+  if (tr(n) === 'vlak' && !n.x.toc) {
     // a train is armoured in front, the soft end is at the back
     const w = Math.cos(Math.atan2(by.pos.x - n.pos.x, by.pos.z - n.pos.z) - n.yaw);
     if (w > -0.25) {
@@ -37,7 +39,7 @@ function kolik(g, n, by) {
     }
     return 2.4;
   }
-  if (n.o.k === 'mopsak') {
+  if (tr(n) === 'mopsak') {
     const d = nej(zive(g).filter(q => q.kind === 'dog'), n);
     return d && hyp(d.pos.x - n.pos.x, d.pos.z - n.pos.z) < 5 ? 2.2 : 1; // he sees nothing but him
   }
@@ -45,7 +47,7 @@ function kolik(g, n, by) {
 }
 // ---------- host: the trick itself. true = he is busy with it ----------
 function krok(n, dt, g, H, e, d) {
-  const k = n.o.k,
+  const k = tr(n),
     hp = n.hp / n.hpM;
   if (k === 'mopsak') {
     if (every('love' + n.i, 0.35)) g.parts.add(n.pos.x + rnd(-0.6, 0.6), n.pos.y + 2.4, n.pos.z + rnd(-0.6, 0.6), 0, 1.2, 0, { c: [1, 0.25, 0.5], s: 0.22, d: 1.1 });
@@ -117,11 +119,46 @@ function krok(n, dt, g, H, e, d) {
         if (g.W.dist(x, z) < 1) return;
         g.hony.dym(g, x, z);
         if (i === j) n.pos.set(x, g.W.height(x, z), z);
-        else g.hony.dej(g, 'dvojnice', x, z);
+        else g.hony.dej(g, HAVET[n.o.k].dvoj || 'dvojnice', x, z);
       });
       g.send({ k: 'triky:vyt', x: r2(e.pos.x), z: r2(e.pos.z) });
       bum('chro', e.pos, 1);
       n.out = 0.8;
+      return true;
+    }
+    return false;
+  }
+  if (k === 'podani') {
+    // a serve: a ball to the place where you stand. Whoever moves is safe
+    if (d > 4 && d < 26 && g.time > (n.stT || 0) && !n.run && !n.sk) {
+      n.stT = g.time + 1.7;
+      const m = { k: 'triky:st', i: n.i, x: r2(e.pos.x), z: r2(e.pos.z) };
+      g.send(m);
+      strela(g, m);
+      setTimeout(() => {
+        if (!n.mrt && e.a && hyp(e.pos.x - m.x, e.pos.z - m.z) < 1.1) g.hony.hurt(g, e, { vx: 0, vz: 0, w: 'kous', n });
+      }, 550);
+    }
+    return false;
+  }
+  if (k === 'para') {
+    // gone in his own steam, a moment later he stands behind you
+    if (n.x.par) {
+      n.v = 0;
+      if ((n.pt -= dt) > 0) return true;
+      delete n.x.par;
+      const a = e.yaw + Math.PI,
+        x = e.pos.x + Math.sin(a) * 5,
+        z = e.pos.z + Math.cos(a) * 5;
+      if (g.W.dist(x, z) > 1) n.pos.set(x, g.W.height(x, z), z);
+      n.wt = 0.9;
+      n.pk = g.time + rnd(5, 8);
+      return true;
+    }
+    n.pk ??= g.time + 4;
+    if (g.time > n.pk && !n.sk && d < 26) {
+      n.x.par = 1;
+      n.pt = 2;
       return true;
     }
     return false;
@@ -267,10 +304,16 @@ export default {
       e.run = 0;
     };
   },
+  leave(g) {
+    for (const t of g.teams) t.vlk = null;
+    S.st.length = 0;
+    delete g.team0.owner.x.jed;
+    if (S.noc) ((S.noc = 0), (S.tod = null));
+  },
   step(g, dt) {
     if (!g.ui.game) return;
     // the sun goes out while the she-wolf fights
-    const v = g.npcs.find(n => n.o && n.o.k === 'vlcice' && !n.mrt && (n.x.hp ?? 1) < 1 && hyp(n.pos.x - g.me.pos.x, n.pos.z - g.me.pos.z) < 55);
+    const v = g.npcs.find(n => n.type === 'havet' && tr(n) === 'vlcice' && !n.mrt && (n.x.hp ?? 1) < 1 && hyp(n.pos.x - g.me.pos.x, n.pos.z - g.me.pos.z) < 55);
     if (!!v !== !!S.noc) {
       S.noc = v ? 1 : 0;
       if (v) S.tod = g.gfx.tod;
@@ -279,12 +322,16 @@ export default {
     }
     for (const n of g.npcs) {
       if (n.type !== 'havet' || !n.a || n.mrt) continue;
-      if (n.o.k === 'usak') {
+      if (tr(n) === 'para') {
+        n.a.mesh.visible = !n.x.par;
+        if (every('para' + n.i, n.x.par ? 0.03 : 0.12)) g.parts.add(n.pos.x + rnd(-0.9, 0.9), n.pos.y + rnd(0.2, 1.6), n.pos.z + rnd(-0.9, 0.9), rnd(-0.6, 0.6), 1.1, rnd(-0.6, 0.6), { c: [0.95, 0.96, 0.98], s: 0.5, grow: 0.8, g: -0.3, drag: 0.4, d: 1.3 });
+      }
+      if (tr(n) === 'usak') {
         n.a.mesh.visible = !n.x.pod;
         n.x.pryc = n.x.pod ? 1 : undefined;
         if (n.x.pod && every('hrabe', 0.05)) g.parts.burst(V3(n.pos.x, g.W.height(n.pos.x, n.pos.z) + 0.1, n.pos.z), 4, [0.36, 0.22, 0.12], { v: 1.8, up: 3.4, s: 0.13 });
       }
-      if (n.o.k === 'kozel') {
+      if (tr(n) === 'kozel') {
         // the more he ate, the rounder he is
         n.naf = damp(n.naf || 0, n.x.naf || 0, 3, dt);
         const s = 1 + n.naf * 0.055;
@@ -305,7 +352,7 @@ export default {
     const V = mam(g);
     for (const t of g.teams) {
       const o = t.owner;
-      if (!V || t.hid || (g.isl || 'park') !== 'park') {
+      if (!V || t.hid || g.room || g.ride) {
         if (t.vq) (t.vq.mesh.removeFromParent(), (t.vq = null));
         if (o.x.jed && o.mine) delete o.x.jed;
         continue;
@@ -315,7 +362,7 @@ export default {
         t.vq.mesh.frustumCulled = false;
         g.scene.add(t.vq.mesh);
       }
-      t.vlk ||= { x: 342.9 + Math.sin(0.37) * 9 - 5, z: 59.4 + Math.cos(0.37) * 9 + 4, yaw: 1.2 };
+      t.vlk ||= { x: BASE.x + Math.sin(BASE.yaw) * 9 - Math.cos(BASE.yaw) * 5, z: BASE.z + Math.cos(BASE.yaw) * 9 + Math.sin(BASE.yaw) * 5, yaw: 1.2 };
       if (o.x.jed) Object.assign(t.vlk, { x: o.pos.x, z: o.pos.z, yaw: o.yaw });
       const q = t.vq,
         p = t.vlk;

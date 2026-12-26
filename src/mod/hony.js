@@ -12,6 +12,7 @@ import { foodIn } from '../munice/vrh.js';
 import { item } from '../bits.js';
 import { pustVse } from './triky.js';
 import { BASE } from '../game.js';
+import { TED } from '../ostrovy.js';
 import { bum } from '../hony/zvuk.js';
 
 const hyp = Math.hypot,
@@ -38,6 +39,31 @@ export const HAVET = {
   kozel: { n: 'Kozel Karel', b: 'pudl', o: { collar: null, rohy: 1, l: 1.3, h: 1.0, r: 0.45, hip: 0.36, hd: 2.7, sn: 1.15, ear: 'flop', tail: 'up', c: 0x3a3634, belly: 0x5a5450, mask: 0x2c2826, earc: 0x2c2826, puff: 0, leg: 0.085 }, hp: 1700, kc: 1400, v: 12.5, ai: 'beran', zv: 'mek', boss: 1 },
   vlcice: { n: 'Vlčice Věra', b: 'vlcak', o: { l: 1.6, h: 1.1, r: 0.45, hip: 0.36, hd: 2.7, c: 0x8d929a, belly: 0xe8eaec, mask: 0x3a3d43, saddle: 0x3a3d43, leg: 0.09 }, hp: 1800, kc: 1600, v: 9, ai: 'skok', sk: 2.6, R: 2.6, rodi: 'vlk', zv: 'chro', boss: 1 },
   kral: { n: 'Krysí král', b: 'jezevcik', o: { l: 1.5, h: 0.5, r: 0.46, hip: 0.5, hd: 3.4, sn: 1.3, ear: 'fold', tail: 'thin', collar: 0xf2c21c, c: 0x4c4744, belly: 0x8a7d74, mask: 0x5d5550, earc: 0xd98a80, eye: 0.8, leg: 0.08 }, hp: 1900, kc: 1700, v: 7, ai: 'skok', sk: 2.2, R: 2.6, rodi: 'krysa', zv: 'pisk', boss: 1 },
+  // ---- Vista: whoever comes out of the woods around the resort
+  krtek: { n: 'Krtek', b: 'jezevcik', o: { collar: null, l: 0.38, h: 0.09, r: 0.13, hip: 0.11, hd: 0.78, sn: 1.5, ear: 'fold', tail: 'stub', c: 0x2b2a30, belly: 0x3d3a42, mask: 0x3a3438, earc: 0x2b2a30, eye: 0.45, leg: 0.026 }, hp: 24, kc: 14, v: 5.6, ai: 'skok', sk: 0.9, zv: 'pisk' },
+  kuna: { n: 'Kuna', b: 'jezevcik', o: { collar: null, l: 0.64, h: 0.17, r: 0.09, hip: 0.085, hd: 0.74, sn: 0.9, ear: 'point', tail: 'bush', c: 0x5a3a22, belly: 0xf3e8c9, mask: 0x6a4628, earc: 0xf3e8c9, chest: 0xf3e8c9, leg: 0.022 }, hp: 40, kc: 24, v: 7.8, ai: 'kous', zv: 'pisk' },
+  veverka: { n: 'Veverka', b: 'jack', o: { collar: null, l: 0.26, h: 0.17, r: 0.085, hip: 0.1, hd: 0.8, sn: 0.5, ear: 'point', tail: 'bush', c: 0xb4532a, belly: 0xf6ead6, mask: 0xb4532a, earc: 0x7a3418, patch: null, eye: 1.4, leg: 0.022 }, hp: 24, kc: 17, v: 6.4, ai: 'skok', sk: 1.7, zv: 'pisk' },
+  liska: { n: 'Liška', b: 'vlcak', o: { collar: null, l: 0.62, h: 0.38, r: 0.13, hip: 0.11, hd: 0.92, sn: 1.15, tail: 'bush', c: 0xd2622a, belly: 0xf8f1e4, mask: 0xf8f1e4, saddle: 0xc2541f, earc: 0x2a1c14, leg: 0.026 }, hp: 52, kc: 32, v: 8, ai: 'kous', zv: 'pisk' },
+  srnec: { n: 'Srnec', b: 'pudl', o: { collar: null, rohy: 1, l: 0.78, h: 0.72, r: 0.18, hip: 0.15, hd: 0.98, sn: 1.05, ear: 'point', tail: 'stub', c: 0x9a6238, belly: 0xdcbc90, mask: 0x8a5630, earc: 0xdcbc90, puff: 0, leg: 0.03 }, hp: 100, kc: 46, v: 9, ai: 'beran', zv: 'mek' },
+  bobr: { n: 'Bobr', b: 'mops', o: { collar: null, l: 0.52, h: 0.17, r: 0.21, hip: 0.19, hd: 1.05, tail: 'thin', c: 0x5a3c24, belly: 0x7a5636, mask: 0x4a3020, earc: 0x3a2618, leg: 0.045 }, hp: 95, kc: 42, v: 6, ai: 'kous', zv: 'tr' },
+  kunak: { n: 'Kuna Kabel', b: 'jezevcik', o: { collar: null, l: 1.9, h: 0.62, r: 0.36, hip: 0.34, hd: 2.7, sn: 0.95, ear: 'point', tail: 'bush', c: 0x5a3a22, belly: 0xf3e8c9, mask: 0x6a4628, earc: 0xf3e8c9, chest: 0xf3e8c9, leg: 0.08 }, hp: 1700, kc: 1700, v: 9, ai: 'skok', sk: 2.4, R: 2.6, rodi: 'kuna', zv: 'pisk', boss: 1, trik: 'kral' },
+  srnak: { n: 'Srnec Volej', b: 'pudl', o: { collar: null, rohy: 1, l: 1.6, h: 1.45, r: 0.42, hip: 0.34, hd: 2.4, sn: 1.05, ear: 'point', tail: 'stub', c: 0x9a6238, belly: 0xdcbc90, mask: 0x8a5630, earc: 0xdcbc90, puff: 0, leg: 0.075 }, hp: 1700, kc: 1700, v: 13, ai: 'beran', zv: 'mek', boss: 1, trik: 'podani' },
+  krtak: { n: 'Krtek Osmnáctka', b: 'jezevcik', o: { collar: null, l: 1.3, h: 0.5, r: 0.62, hip: 0.55, hd: 3.4, sn: 1.6, ear: 'fold', tail: 'stub', c: 0x2b2a30, belly: 0x3d3a42, mask: 0x3a3438, earc: 0x2b2a30, eye: 0.5, leg: 0.12 }, hp: 1700, kc: 1700, v: 7, ai: 'skok', sk: 2.6, R: 2.8, rodi: 'krtek', zv: 'chro', boss: 1, trik: 'usak' },
+  liskac: { n: 'Liška Burgunda', b: 'vlcak', o: { collar: null, l: 1.5, h: 0.95, r: 0.4, hip: 0.34, hd: 2.6, sn: 1.15, tail: 'bush', c: 0xd2622a, belly: 0xf8f1e4, mask: 0xf8f1e4, saddle: 0xc2541f, earc: 0x2a1c14, leg: 0.08 }, hp: 1700, kc: 1800, v: 9, ai: 'skok', sk: 2.6, R: 2.6, rodi: 'liska', zv: 'pisk', boss: 1, trik: 'vlcice', dvoj: 'dvojliska' },
+  dvojliska: { n: 'Dvojnice', b: 'vlcak', o: { collar: null, l: 1.5, h: 0.95, r: 0.4, hip: 0.34, hd: 2.6, sn: 1.15, tail: 'bush', c: 0xd2622a, belly: 0xf8f1e4, mask: 0xf8f1e4, saddle: 0xc2541f, earc: 0x2a1c14, leg: 0.08 }, hp: 6, kc: 5, v: 8, ai: 'skok', sk: 2.6, zv: 'pisk' },
+  bobrak: { n: 'Bobr Hráz', b: 'mops', o: { collar: null, l: 1.5, h: 0.6, r: 0.72, hip: 0.62, hd: 3.6, tail: 'thin', c: 0x5a3c24, belly: 0x7a5636, mask: 0x4a3020, earc: 0x3a2618, leg: 0.13 }, hp: 2000, kc: 1900, v: 6.4, ai: 'skok', sk: 4.6, R: 3.4, rodi: 'bobr', zv: 'chro', boss: 1 },
+  parnik: { n: 'Jezevec Parník', b: 'cane', o: { collar: null, l: 1.6, h: 0.7, r: 0.66, hip: 0.5, hd: 2.9, sn: 1.25, ear: 'fold', tail: 'stub', c: 0x6a6a6e, belly: 0x2a2a2c, mask: 0xf4f1ea, earc: 0xf4f1ea, chest: 0x2a2a2c, eye: 0.7, leg: 0.1, neck: 0.35 }, hp: 1900, kc: 2000, v: 8, ai: 'skok', sk: 2.2, R: 2.8, rodi: 'krtek', zv: 'chro', boss: 1, trik: 'para' },
+  // ---- Vyhlídka: farm, gardens, building site
+  hrabos: { n: 'Hraboš', b: 'jezevcik', o: { collar: null, l: 0.3, h: 0.1, r: 0.1, hip: 0.09, hd: 0.72, sn: 0.8, ear: 'fold', tail: 'thin', c: 0xa07a48, belly: 0xe8d6b4, mask: 0xa07a48, earc: 0xd9a48a, eye: 1.1, leg: 0.02 }, hp: 20, kc: 12, v: 7.4, ai: 'kous', zv: 'pisk' },
+  ovce: { n: 'Ovce', b: 'pudl', o: { collar: null, l: 0.72, h: 0.46, r: 0.33, hip: 0.3, hd: 1.0, sn: 1.1, ear: 'flop', tail: 'stub', c: 0xf4f0e6, belly: 0xf4f0e6, mask: 0x2a2420, earc: 0x2a2420, puff: 0, leg: 0.035 }, hp: 110, kc: 50, v: 8.4, ai: 'beran', zv: 'mek' },
+  kocour: { n: 'Kocour', b: 'jack', o: { collar: null, l: 0.44, h: 0.27, r: 0.11, hip: 0.1, hd: 0.95, sn: 0.3, ear: 'point', tail: 'thin', c: 0xd98a3a, belly: 0xf6ead6, mask: 0xf6ead6, earc: 0xb0662a, patch: 0xb0662a, eye: 1.5, leg: 0.026 }, hp: 40, kc: 28, v: 7, ai: 'skok', sk: 2, zv: 'pisk' },
+  pitbul: { n: 'Hlídač', b: 'cane', o: { l: 0.7, h: 0.42, r: 0.22, hip: 0.17, hd: 1.15, c: 0xc9a27a, belly: 0xf1e6d6, mask: 0x8a6a4a, chest: 0xf1e6d6, leg: 0.045 }, hp: 90, kc: 48, v: 8.2, ai: 'kous', zv: 'chro' },
+  berak: { n: 'Beran Bulldozer', b: 'pudl', o: { collar: null, rohy: 1, l: 1.6, h: 0.9, r: 0.8, hip: 0.7, hd: 2.7, sn: 1.15, ear: 'flop', tail: 'stub', c: 0xf4f0e6, belly: 0xf4f0e6, mask: 0x2a2420, earc: 0x2a2420, puff: 0, leg: 0.1 }, hp: 1900, kc: 2100, v: 13, ai: 'beran', zv: 'mek', boss: 1 },
+  divous: { n: 'Divočák Popcorn', b: 'cane', o: { collar: null, kly: 1, srst: 0xffd23e, l: 1.8, h: 0.95, r: 0.7, hip: 0.46, hd: 3.2, sn: 1.3, ear: 'point', tail: 'thin', c: 0x4a4030, belly: 0x5a4a34, mask: 0x8a7050, earc: 0x2a241a, chest: 0x4a4030, eye: 0.7, leg: 0.09, neck: 0.35 }, hp: 1900, kc: 2200, v: 12, ai: 'beran', zv: 'chro', boss: 1, trik: 'kozel' },
+  kocourak: { n: 'Kocour Domácí', b: 'jack', o: { collar: 0xd2281e, l: 1.4, h: 0.85, r: 0.46, hip: 0.4, hd: 3.3, sn: 0.3, ear: 'point', tail: 'thin', c: 0xd98a3a, belly: 0xf6ead6, mask: 0xf6ead6, earc: 0xb0662a, patch: 0xb0662a, eye: 1.4, leg: 0.09 }, hp: 1900, kc: 2200, v: 8, ai: 'skok', sk: 5.4, R: 3, rodi: 'kocour', zv: 'tr', boss: 1, trik: 'kral' },
+  hrabac: { n: 'Hraboš Kombajn', b: 'jezevcik', o: { collar: null, l: 1.3, h: 0.5, r: 0.6, hip: 0.5, hd: 3.6, sn: 0.8, ear: 'fold', tail: 'thin', c: 0xa07a48, belly: 0xe8d6b4, mask: 0xa07a48, earc: 0xd9a48a, eye: 1.1, leg: 0.1 }, hp: 1900, kc: 2200, v: 8, ai: 'skok', sk: 2.8, R: 3, rodi: 'hrabos', zv: 'pisk', boss: 1, trik: 'usak' },
+  rex: { n: 'Rex ze stavby', b: 'cane', o: { collar: 0xffb01f, l: 1.6, h: 1.0, r: 0.52, hip: 0.4, hd: 2.7, c: 0xc9a27a, belly: 0xf1e6d6, mask: 0x8a6a4a, chest: 0xf1e6d6, leg: 0.11 }, hp: 2100, kc: 2300, v: 9, ai: 'skok', sk: 3, R: 3, rodi: 'pitbul', zv: 'chro', boss: 1, trik: 'podani' },
+  medved: { n: 'Medvěd Grilmistr', b: 'cane', o: { collar: null, l: 2.0, h: 1.15, r: 1.0, hip: 0.85, hd: 4.2, sn: 0.95, ear: 'fold', tail: 'stub', c: 0x4a2f1c, belly: 0x6a4628, mask: 0x9a7048, earc: 0x3a2414, chest: 0x6a4628, eye: 0.7, leg: 0.2, neck: 0.4 }, hp: 3400, kc: 5000, v: 7.5, ai: 'skok', sk: 4, R: 4, rodi: 'vlk', zv: 'chro', boss: 1, trik: 'kozel' },
   sef: { n: 'Kanec Bohouš', b: 'cane', o: { collar: null, kly: 1, srst: 0x140a08, l: 1.75, h: 0.95, r: 0.66, hip: 0.44, hd: 3.2, sn: 1.3, ear: 'point', tail: 'thin', c: 0x5a2a20, belly: 0x7a4030, mask: 0xb06a58, earc: 0x3a1a14, chest: 0x5a2a20, eye: 0.7, leg: 0.09, neck: 0.35 }, hp: 1500, kc: 1500, v: 11, ai: 'beran', zv: 'chro', boss: 1 },
 };
 // packs by how many the pair has already beaten. Every seventh is a boss
@@ -746,6 +772,7 @@ const cedule = (txt, x) => {
 function stany(g) {
   S.st = [];
   for (let [k, poi, dx, dz] of STANY) {
+    if (poi !== 'zakl' && TED.id !== 'park') continue;
     // next to the stall in a row, to the right of whoever looks at it
     const zk = poi === 'zakl' && { x: BASE.x + Math.sin(BASE.yaw) * 1.6 + Math.cos(BASE.yaw) * dx, z: BASE.z + Math.cos(BASE.yaw) * 1.6 - Math.sin(BASE.yaw) * dx },
       p = zk || g.W.poi(poi);
@@ -777,12 +804,14 @@ function stany(g) {
     c.scale.setScalar(1.5);
     m.position.set(b[0], g.W.height(...b), b[1]);
     m.traverse(q => (q.frustumCulled = false));
-    g.scene.add(m);
+    (g.isle || g.scene).add(m);
     S.st.push({ k, x: b[0], z: b[1], m, w, c });
   }
 }
 // Bohouš's mud bath. The sign says what you must not do. Whoever does it has him here at once: the short way through the park
 function bahno(g) {
+  S.bah = null;
+  if (TED.id !== 'park') return;
   let b = null;
   for (let r = 0; r < 24 && !b; r += 1.5)
     for (let i = 0; i < 12 && !b; i++) {
@@ -825,7 +854,7 @@ function bahno(g) {
   post.position.set(Math.sin(post.rotation.y) * -2.6, 0, Math.cos(post.rotation.y) * -2.6);
   m.add(mud, post);
   m.position.set(b.x, y, b.z);
-  g.scene.add(m);
+  (g.isle || g.scene).add(m);
   g.W.addCircle(b.x + post.position.x, b.z + post.position.z, 0.2, 2);
 }
 const bossTu = g => g.npcs.some(n => zije(n) && HAVET[n.o.k]?.boss);
@@ -854,6 +883,12 @@ export default {
     S.bar.innerHTML = '<b></b><i><u></u></i>';
     u.appendChild(S.bar);
   },
+  leave() {
+    S.st = null;
+    S.bah = null;
+    S.q.length = 0;
+    S.b = null;
+  },
   late(g) {
     // Only an empty health bar puts a player down. Everything else that used to throw him on the ground is a nudge
     const sm = e => e.team && e.kind && !S.smi && !e.x.ko && !(e.kind === 'dog' && (e.team.sp || e.thr || e.team.fl !== undefined));
@@ -878,7 +913,7 @@ export default {
     const fo = g.found;
     g.found = function (t, ...a) {
       const r = fo.call(this, t, ...a);
-      if (t.dog && t.dog.mine && pocet(g) < 4 && (g.isl || 'park') === 'park') {
+      if (t.dog && t.dog.mine && pocet(g) < 4 && !g.room) {
         const m = { x: r2(t.dog.pos.x), z: r2(t.dog.pos.z) };
         if (g.simHost()) kop(g, m);
         else g.send({ k: 'hony:kop', ...m });
@@ -898,7 +933,7 @@ export default {
     }
     if (!WEAPONS[t.guns.$a]) t.guns.$a = 'parkomat';
     if (t.owner.mine && !t.gun && !g.mode && !t.sp && !g.tug && !t.owner.x.ko && t.owner.down <= 0 && every('hogun', 1.2) && (g.time < 30 || nej(g, t.owner, 18))) g.setGun(t.guns.$a);
-    if (!S.st && g.npcs.length) (stany(g), bahno(g));
+    if (!S.st && g.isle && !g.ride) (stany(g), bahno(g));
     for (const s of S.st || []) {
       const d = hyp(s.x - g.cam.p.x, s.z - g.cam.p.z);
       s.m.visible = d < 70;
@@ -1028,7 +1063,7 @@ export default {
     }
   },
   host(g, dt) {
-    if (!g.ui.game || (g.isl || 'park') !== 'park') return;
+    if (!g.ui.game || g.ride) return;
     for (const n of g.npcs) if (n.type === 'havet' && !n.ov) zrod(n), (n.hp ??= HAVET[n.o.k].hp * (n.x.hp ?? 1)), (n.hpM ??= HAVET[n.o.k].hp);
     const k = g.npcs.reduce((a, n) => a + (zije(n) && n.vl ? 1 : 0), 0);
     if (S.bezi && !k && !S.q.length && (S.kl = (S.kl || 0) + dt) > 1.2) {

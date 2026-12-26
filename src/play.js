@@ -55,13 +55,14 @@ export const play = {
     const r = rng(s);
     this.spots = [];
     this.sr = r;
-    for (let i = 0; i < 70; i++) this.newSpot(i < 5 ? [395 - i * 13, 70 - (i % 3) * 9] : null);
+    for (let i = 0; i < 70; i++) this.newSpot(i < 5 && (this.isl || 'park') === 'park' ? [395 - i * 13, 70 - (i % 3) * 9] : null);
   },
   newSpot(at) {
     const r = this.sr;
     for (let k = 0; k < 60; k++) {
-      const x = at ? at[0] + r() * 6 : -270 + r() * 710,
-        z = at ? at[1] + r() * 6 : -165 + r() * 290;
+      const B = this.W.play || { x0: -270, z0: -165, x1: 440, z1: 125 }, // set for every island in map.json
+        x = at ? at[0] + r() * 6 : B.x0 + r() * (B.x1 - B.x0),
+        z = at ? at[1] + r() * 6 : B.z0 + r() * (B.z1 - B.z0);
       if (this.W.dist(x, z) < 1.6 || this.W.surface(x, z) === 'asfalt' || this.W.near(x, z, 0.8, []).length) continue;
       this.spots.push({ x, z, q: r(), id: Math.floor(r() * 1e9) });
       return;
@@ -344,9 +345,13 @@ export const play = {
   },
   shopAt(e) {
     for (const n of this.npcs) if (n.type === 'vendor' && hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < 3.8) return n.o.shop;
+    if (this.room) {
+      const b = this.room.spots.bar;
+      return b && this.room.id === 'hospoda' && hyp(e.pos.x - b.x - this.room.ox, e.pos.z - b.z - this.room.oz) < 1.9 ? 'hospoda' : null;
+    }
     const h = this.W.poi('hospoda'),
       s = this.W.poi('stanek');
-    if (e.dist(h) < 8 || e.dist(s) < 4) return 'hospoda';
+    if (e.dist(h) < 8 || (s && e.dist(s) < 4)) return 'hospoda';
     return null;
   },
   fount(e) {

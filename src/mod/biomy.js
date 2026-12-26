@@ -7,18 +7,10 @@ import { toGeo, lin } from '../lp.js';
 import { fx } from '../audio.js';
 import { flat } from '../zbrane/modely.js';
 import { BASE } from '../game.js';
+import { ZONY, TED } from '../ostrovy.js';
 import { bum } from '../hony/zvuk.js';
 const hyp = Math.hypot;
 // centre, packs that live there, what crawls out of a nest, the boss, colour of the nest
-export const ZONY = [
-  { id: 'louka', p: 'pivo', n: 'LOUKA', f: 1, x: 395, z: 60, s: [{ krysa: 3 }, { zajda: 2 }, { krysa: 2 }], h: { krysa: 3 }, b: 'sef', c: 0x7a4f2c, d: 0xe5402c },
-  { id: 'hriste', p: 'rum', n: 'PSÍ HŘIŠTĚ', f: 1.4, x: 205, z: -105, s: [{ jezevec: 4 }, { jezevec: 3, mops: 1 }], h: { jezevec: 3 }, b: 'vlak', c: 0x9a5a2a, d: 0xff9a1f },
-  { id: 'grily', p: 'slivka', n: 'U GRILŮ', f: 1.6, x: 128, z: -60, s: [{ koza: 2 }, { koza: 1, krysa: 3 }], h: { koza: 1, krysa: 2 }, b: 'kozel', c: 0x8d8578, d: 0xf4f0e4 },
-  { id: 'les', p: 'zelena', n: 'LES', f: 1.9, x: 95, z: 45, s: [{ zajda: 4 }, { zajda: 3 }, { kanec: 1 }], h: { zajda: 3 }, b: 'usak', c: 0x5d6b2e, d: 0x7fd03b },
-  { id: 'kopec', p: 'vino', n: 'KOPEC', f: 2.3, x: -60, z: 5, s: [{ vlk: 2 }, { vlk: 3 }, { koza: 2 }], h: { vlk: 2 }, b: 'vlcice', c: 0x5a5f68, d: 0x5aa8ff },
-  { id: 'hospoda', p: 'absint', n: 'HOSPODA', f: 2.7, x: -150, z: 65, s: [{ mops: 2 }, { mops: 3 }], h: { mops: 3 }, b: 'mopsak', c: 0xb89a6a, d: 0xff7fc0 },
-  { id: 'kryt', p: 'vodka', n: 'KRYT', f: 3.2, x: -190, z: 125, s: [{ krysa: 5 }, { vlk: 2 }, { kanec: 1 }], h: { krysa: 4 }, b: 'kral', c: 0x4a4650, d: 0x9b5cff },
-];
 const CAP = 18,
   BLIZ = 48,
   DAL = 64;
@@ -29,13 +21,14 @@ export const zona = (x, z) => ZONY.reduce((a, q) => (hyp(q.x - x, q.z - z) < hyp
 function mista(g) {
   const W = g.W,
     r = rng(77),
+    P = W.play,
     X = [],
     H = [],
-    keep = ['start', 'parky2', 'hospoda', 'voditka'].map(k => W.poi(k)).filter(Boolean),
+    keep = [...(TED.id === 'park' ? ['start', 'parky2', 'hospoda', 'voditka'] : ['hrbitov', 'svatba']).map(k => W.poi(k)).filter(Boolean), BASE],
     ok = (x, z, R) => W.dist(x, z) > 3 && !W.near(x, z, R, []).length;
   for (let i = 0; i < 5000 && X.length < 95; i++) {
-    const x = -355 + r() * 850,
-      z = -235 + r() * 470;
+    const x = P.x0 + r() * (P.x1 - P.x0),
+      z = P.z0 + r() * (P.z1 - P.z0);
     if (!ok(x, z, 1.4) || keep.some(p => hyp(p.x - x, p.z - z) < 17) || X.some(q => hyp(q.x - x, q.z - z) < 27)) continue;
     const Z = zona(x, z);
     X.push({ x, z, s: Z.s[Math.floor(r() * Z.s.length)], kdy: 0, n: [] });
@@ -53,12 +46,12 @@ function mista(g) {
     }
   }
   // always some rats in front of the stall, they are the first thing anybody sees
-  X.push({ x: BASE.x + Math.sin(BASE.yaw) * 7.5, z: BASE.z + Math.cos(BASE.yaw) * 7.5, s: { krysa: 4 }, kdy: 0, n: [], prvni: 1 });
+  X.push({ x: BASE.x + Math.sin(BASE.yaw) * 7.5, z: BASE.z + Math.cos(BASE.yaw) * 7.5, s: TED.id === 'park' ? { krysa: 4 } : ZONY[0].s[0], kdy: 0, n: [], prvni: 1 });
   B.X = X;
   B.H = H;
   // the lair: free ground near the middle of the place, never close to the stall
   B.D = ZONY.map((Z, i) => {
-    const s = i ? Z : { x: 398, z: 70 };
+    const s = Z.lx ? { x: Z.lx, z: Z.lz } : Z;
     let b = { x: s.x, z: s.z };
     out: for (let R = 0; R < 60; R += 4)
       for (let k = 0; k < 10; k++) {
@@ -122,13 +115,44 @@ const pullitr = () =>
     }
     q.tube([[-0.45, -0.45, 1.2], [0, -0.68, 1.28], [0.45, -0.45, 1.2]], 0.07, lin(0x24150d), W1, { n: 5 });
   }, 41);
+// Vista: a bottle in a bucket. The hill: a sausage with a face
+const lahev = () =>
+  toGeo(q => {
+    const W1 = [[0, 1]],
+      z = lin(0xe9c66a),
+      s = lin(0x1f5a38);
+    q.tube([[0, -1.7, 0], [0, -1.55, 0], [0, 0.2, 0], [0, 0.75, 0], [0, 1.3, 0], [0, 1.9, 0]], [0.75, 0.85, 0.85, 0.6, 0.3, 0.28], s, W1, { n: 12 });
+    q.tube([[0, 1.25, 0], [0, 2.05, 0]], 0.34, z, W1, { n: 10 });
+    q.ico([0, 2.2, 0], [0.36, 0.26, 0.36], z, W1);
+    q.tube([[0, -0.95, 0], [0, 0.05, 0]], 0.89, lin(0xfff8ea), W1, { n: 12 });
+    q.box([0, -0.45, 0.88], [0.7, 0.12, 0.06], z);
+    for (const k of [-1, 1]) {
+      q.ico([k * 0.3, 0.32, 0.72], 0.2, lin(0xffffff), W1);
+      q.ico([k * 0.29, 0.3, 0.88], 0.1, lin(0x24150d), W1);
+    }
+  }, 43);
+const klobasa = () =>
+  toGeo(q => {
+    const W1 = [[0, 1]],
+      k = lin(0xb0452a);
+    q.tube([[-2.1, 0.75, 0], [-1.4, 0, 0], [0, -0.4, 0], [1.4, 0, 0], [2.1, 0.75, 0]], [0.5, 0.72, 0.78, 0.72, 0.5], k, W1, { n: 11 });
+    for (const s of [-1, 1]) {
+      q.ico([s * 2.2, 0.9, 0], 0.5, k, W1);
+      q.ico([s * 2.45, 1.3, 0], 0.16, lin(0x7a2a18), W1);
+      q.ico([s * 0.42, -0.1, 0.72], 0.27, lin(0xffffff), W1);
+      q.ico([s * 0.4, -0.13, 0.93], 0.13, lin(0x24150d), W1);
+    }
+    for (let i = -2; i < 3; i++) q.box([i * 0.55, 0.32 - Math.abs(i) * -0.13, 0.2], [0.1, 0.1, 1.0], lin(0x5a1f12));
+    q.tube([[-0.4, -0.72, 0.62], [0, -0.86, 0.62], [0.4, -0.72, 0.62]], 0.06, lin(0x24150d), W1, { n: 5 });
+  }, 44);
+const BALON = { park: pullitr, vista: lahev, vyhlidka: klobasa };
 function balony(g, dt) {
   const D = g.md('hony').bos || {},
     vse = ZONY.every(z => D[z.b]);
   for (const d of B.D) {
     const zije = !D[d.Z.b] || vse;
     if (!d.m && zije) {
-      d.m = new T.Mesh((B.pg ||= pullitr()), flat());
+      d.m = new T.Mesh(((B.pg ||= {})[TED.id] ||= BALON[TED.id]()), flat());
       d.l = new T.Mesh((B.lg ||= toGeo(q => q.tube([[0, 0, 0], [0, 1, 0]], 0.05, lin(0xfff3d6), [[0, 1]], { n: 4 }), 42)), flat());
       d.m.frustumCulled = d.l.frustumCulled = false;
       g.scene.add(d.m, d.l);
@@ -165,7 +189,7 @@ function balony(g, dt) {
 function kde(g) {
   const o = g.me,
     Z = zona(o.pos.x, o.pos.z);
-  if (Z === B.kde || g.time < (B.kdeT || 0)) return;
+  if (Z === B.kde || g.time < (B.kdeT || 0) || (g.hony.S && g.hony.S.b)) return;
   const prvni = !B.kde;
   B.kde = Z;
   B.kdeT = g.time + 6;
@@ -188,10 +212,19 @@ export default {
     B = { X: null, H: null, zb: {}, m: new Map(), t: 0 };
     g.biomy = { ZONY, B, zona };
   },
+  // everything goes away with the place
+  leave(g) {
+    for (const d of B.D || []) (d.m && d.m.removeFromParent(), d.l && d.l.removeFromParent());
+    for (const m of B.m.values()) m.removeFromParent();
+    B.m.clear();
+    B.X = B.H = B.D = null;
+    B.kde = null;
+    B.zb = {};
+  },
   step(g, dt) {
-    if (!g.ui.game) return;
+    if (!g.ui.game || g.ride) return;
     if (!B.X) mista(g);
-    if ((g.isl || 'park') === 'park') {
+    if (!g.room) {
       balony(g, dt);
       kde(g);
     }
@@ -226,7 +259,7 @@ export default {
       }
   },
   host(g, dt) {
-    if (!B.X || !g.ui.game || (g.isl || 'park') !== 'park' || (B.t -= dt) > 0) return;
+    if (!B.X || !g.ui.game || g.ride || (B.t -= dt) > 0) return;
     B.t = 0.4;
     const P = g.ents.filter(e => e.kind === 'owner' && !e.team.hid),
       d = q => Math.min(...P.map(e => hyp(e.pos.x - q.x, e.pos.z - q.z))),

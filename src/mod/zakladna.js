@@ -5,21 +5,21 @@ import { V3 } from '../actors.js';
 import { toGeo, lin } from '../lp.js';
 import { flat } from '../zbrane/modely.js';
 import { BASE } from '../game.js';
+import { SEDM, TED } from '../ostrovy.js';
 import { fx } from '../audio.js';
 import { bum } from '../hony/zvuk.js';
 import { WEAPONS } from '../zbrane/jadro.js';
 import { HAVET, PRICE } from './hony.js';
 const W1 = [[0, 1]],
   hyp = Math.hypot;
-export const SEDM = [['sef', '🐗'], ['vlak', '🐕'], ['kozel', '🐐'], ['usak', '🐇'], ['vlcice', '🐺'], ['mopsak', '🐶'], ['kral', '🐀']];
 const ZB = ['okurkovnice', 'knedlomet', 'utopenec'];
 let S;
-const at = (r, f) => {
+export const at = (r, f) => {
   const s = Math.sin(BASE.yaw),
     c = Math.cos(BASE.yaw);
   return [BASE.x + s * f + c * r, BASE.z + c * f - s * r]; // r = to the right of whoever looks at the stall
 };
-const platno = (w, h, f) => {
+export const platno = (w, h, f) => {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -35,6 +35,27 @@ const sudGeo = () =>
     for (const y of [0.13, 0.42, 0.71]) q.tube([[0, y - 0.035, 0], [0, y + 0.035, 0]], y === 0.42 ? 0.378 : 0.35, lin(0xd9dde2), W1, { n: 10 });
     q.ico([0, 0.86, 0], [0.24, 0.03, 0.24], lin(0x8a5420), W1, { s: 2 });
   }, 12);
+const bednaGeo = () =>
+  toGeo(q => {
+    const d = lin(0x9a6a3a);
+    q.box([0, 0.25, 0], [0.95, 0.5, 0.62], d);
+    for (const y of [0.1, 0.4]) q.box([0, y, 0.32], [1.0, 0.1, 0.03], lin(0x6e4824));
+    for (let i = 0; i < 6; i++) {
+      const x = -0.32 + (i % 3) * 0.32,
+        z = i < 3 ? -0.15 : 0.15;
+      q.tube([[x, 0.4, z], [x, 0.72, z], [x, 0.86, z], [x, 1.02, z]], [0.1, 0.1, 0.045, 0.045], lin(0x1f5a38), W1, { n: 7 });
+      q.tube([[x, 0.9, z], [x, 1.06, z]], 0.055, lin(0xe9c66a), W1, { n: 6 });
+    }
+  }, 17);
+const venecGeo = () =>
+  toGeo(q => {
+    for (let i = 0; i < 10; i++) {
+      const a = i * 0.628,
+        b = a + 0.55;
+      q.tube([[Math.sin(a) * 0.5, 0.35, Math.cos(a) * 0.5], [Math.sin((a + b) / 2) * 0.6, 0.28, Math.cos((a + b) / 2) * 0.6], [Math.sin(b) * 0.5, 0.35, Math.cos(b) * 0.5]], 0.13, lin(0xb0452a), W1, { n: 7 });
+    }
+    q.box([0, 0.12, 0], [1.1, 0.08, 1.1], lin(0xc9ccd0));
+  }, 18);
 const masoGeo = () =>
   toGeo(q => {
     q.ico([0, 0, 0], [0.5, 0.38, 0.36], lin(0xc23a2e), W1, { wob: 0.08, s: 2 });
@@ -51,11 +72,12 @@ function tabule(x, w, h, D) {
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.font = '900 84px ' + FONT;
-  x.fillText('UKRADLI PIVO', w / 2, 62);
+  x.fillText(TED.ukr, w / 2, 62, w - 60);
   SEDM.forEach(([k, e], i) => {
-    const r = i < 4 ? 0 : 1,
-      n = r ? 3 : 4,
-      cx = w / 2 + ((r ? i - 4 : i) - (n - 1) / 2) * 235,
+    const a = Math.ceil(SEDM.length / 2),
+      r = i < a ? 0 : 1,
+      n = r ? SEDM.length - a : a,
+      cx = w / 2 + ((r ? i - a : i) - (n - 1) / 2) * 235,
       cy = 212 + r * 188;
     x.font = '165px sans-serif';
     x.fillText(e, cx, cy);
@@ -76,22 +98,22 @@ function postav(g) {
     const [x, z] = at(r, f);
     o.position.set(x, g.W.height(x, z) + y, z);
     o.rotation.y = BASE.yaw + w;
-    g.scene.add(o);
+    (g.isle || g.scene).add(o);
     return o;
   };
   const drevo = lin(0x6e4824);
   // the sign over the stall
   const v = platno(1024, 256, (x, w, h) => {
-    x.fillStyle = '#d2281e';
+    x.fillStyle = TED.cd;
     x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#fff3d6';
+    x.strokeStyle = TED.cz;
     x.lineWidth = 14;
     x.strokeRect(14, 14, w - 28, h - 28);
-    x.fillStyle = '#fff3d6';
+    x.fillStyle = TED.cz;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.font = '900 150px ' + FONT;
-    x.fillText('VÝKUP MASA', w / 2, h / 2 + 8);
+    x.fillText(TED.krám, w / 2, h / 2 + 8, w - 90);
   });
   S.cedule = add(new T.Mesh(new T.PlaneGeometry(4.2, 1.05), v.m), 0, 1.35, 3.5);
   add(new T.Mesh(toGeo(q => {
@@ -99,6 +121,31 @@ function postav(g) {
     q.box([0, 0, -0.05], [4.4, 1.2, 0.06], drevo);
   }, 14), flat()), 0, 1.35, 3.5);
   S.maso = add(new T.Mesh(masoGeo(), flat()), 0, 1.3, 4.9);
+  if (TED.id !== 'park') {
+    // the park has its real stand, everywhere else we put up our own
+    const p = lin(TED.id === 'vista' ? 0x1d3f3c : 0x9a3a22),
+      b = lin(TED.id === 'vista' ? 0xf6f1e4 : 0xffe9b8),
+      d = lin(0x8a5a32);
+    add(new T.Mesh(toGeo(q => {
+      q.box([0, 0.55, 0.5], [3.3, 1.1, 0.5], d);
+      q.box([0, 1.13, 0.5], [3.6, 0.08, 0.75], b);
+      for (let i = 0; i < 6; i++) q.box([-1.38 + i * 0.55, 0.55, 0.77], [0.5, 1.0, 0.04], i % 2 ? b : p);
+      for (const s of [-1, 1]) {
+        q.box([s * 1.62, 1.3, -0.85], [0.1, 2.6, 0.1], d);
+        q.box([s * 1.62, 1.3, 0.7], [0.1, 2.6, 0.1], d);
+        q.box([s * 1.62, 1.1, -0.1], [0.07, 2.1, 1.5], b);
+      }
+      q.box([0, 1.2, -0.9], [3.3, 2.4, 0.08], p);
+      for (let i = 0; i < 9; i++) q.box([-1.6 + i * 0.4, 2.62, 0.1], [0.4, 0.09, 2.6], i % 2 ? b : p);
+      for (let i = 0; i < 9; i++) q.box([-1.6 + i * 0.4, 2.48, 1.4], [0.38, 0.24, 0.05], i % 2 ? b : p);
+      // what is already hanging there
+      for (let i = 0; i < 5; i++) q.ico([-1.1 + i * 0.55, 1.95 - (i % 2) * 0.1, -0.7], [0.14, 0.3, 0.12], lin(0xb03a2e), W1, { s: i });
+    }, 16), flat()), 0, -0.75, 0);
+    for (const s of [-1.1, 0, 1.1]) {
+      const [x, z] = at(s, -0.7);
+      g.W.addCircle(x, z, 0.95, 2.6);
+    }
+  }
   // the board
   S.tab = platno(1024, 512, () => {});
   add(new T.Mesh(new T.PlaneGeometry(4.6, 2.3), S.tab.m), -5.4, 1.6, 1.95, 0.32);
@@ -113,6 +160,8 @@ export default {
   order: 63,
   init(g) {
     S = { sud: new Map(), zem: [], cen: [], q: '' };
+    const V = {};
+    g.zakl = { vec: k => (V[k] ||= (k === 'vista' ? bednaGeo : k === 'vyhlidka' ? venecGeo : sudGeo)()) };
     const r = g.ui.root || document.body,
       E = (id, h) => {
         const e = document.createElement('div');
@@ -121,23 +170,34 @@ export default {
         r.appendChild(e);
         return e;
       };
-    S.hud = E('sedm', SEDM.map(() => '<i>🍺</i>').join(''));
+    S.hud = E('sedm', '');
     S.zb = E('dalsi', '<e></e><u><i></i></u>');
     S.kriz = E('kriz', '');
     S.lab = E('ceny', '');
     for (let i = 0; i < 6; i++) S.cen.push(S.lab.appendChild(document.createElement('b')));
   },
+  leave() {
+    S.pol = 0;
+    S.q = '';
+    S.maso = null;
+    for (const b of S.sud.values()) b.removeFromParent();
+    S.sud.clear();
+    for (const q of S.zem) q.b.removeFromParent();
+    S.zem.length = 0;
+  },
   step(g, dt) {
-    if (!g.ui.game) return;
+    if (!g.ui.game || g.ride) return;
     const t = g.team0,
       D = g.md('hony');
-    if (!S.pol) postav(g);
-    const park = (g.isl || 'park') === 'park',
-      volno = park && !g.mode && !g.paused;
+    if (!S.pol) {
+      postav(g);
+      S.hud.innerHTML = SEDM.map(() => `<i>${TED.i}</i>`).join('');
+    }
+    const volno = !g.room && !g.mode && !g.paused;
     // seven glasses
     const q = SEDM.map(([k]) => (D.bos && D.bos[k] ? 1 : 0)).join('');
     if (q !== S.q) {
-      const plno = S.q && [...q].filter(c => c === '1').length > [...S.q].filter(c => c === '1').length;
+      const plno = S.q && S.q.length === q.length && [...q].filter(c => c === '1').length > [...S.q].filter(c => c === '1').length;
       S.q = q;
       [...S.hud.children].forEach((e, i) => e.classList.toggle('on', q[i] === '1'));
       const x = S.tab.cv.getContext('2d');
@@ -214,7 +274,7 @@ export default {
       if (n.type !== 'havet' || !n.a || !HAVET[n.o.k].boss || n.bezS) continue;
       let b = S.sud.get(n);
       if (!b) {
-        S.sud.set(n, (b = new T.Mesh((S.sg ||= sudGeo()), flat())));
+        S.sud.set(n, (b = new T.Mesh(((S.sg ||= {})[TED.id] ||= (TED.id === 'vista' ? bednaGeo : TED.id === 'vyhlidka' ? venecGeo : sudGeo)()), flat())));
         b.frustumCulled = false;
         g.scene.add(b);
       }
@@ -254,14 +314,15 @@ export default {
       } else if (q.t > 1 && !q.p) {
         q.p = 1;
         g.parts.burst(V3(q.x, h + 1, q.z), 40, [1, 0.8, 0.35], { v: 3, up: 7, s: 0.08, glow: 0.6 });
-        g.pop('🍺', V3(q.x, h + 2, q.z), '#ffd23e');
+        g.pop(TED.i, V3(q.x, h + 2, q.z), '#ffd23e');
         fx('start', { vol: 0.6 });
       }
     }
   },
 };
 function konec(g) {
-  g.ui.toast('PIVO JE ZPÁTKY!');
+  g.ui.toast(TED.zpet);
+  g.emit('ostrovHotov', { id: TED.id });
   bum('kasa', null, 1);
   for (let i = 0; i < 14; i++)
     setTimeout(() => {

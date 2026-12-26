@@ -1,4 +1,4 @@
-// Everybody in the park can be shot. It pays a little, and then the cops come. They can be shot too, and more of them come.
+// Everybody in the park can be shot. It pays a little, and whoever is seen doing it has the law behind him.
 import { V3 } from '../actors.js';
 import { NPCS } from '../roster.js';
 import { fx, every } from '../audio.js';
@@ -26,18 +26,31 @@ function rana(g, m) {
   const q = { ...m, k: 'lidi:k', x: r2(n.pos.x), z: r2(n.pos.z), p: P ? 1 : 0 };
   g.send(q);
   konec(g, q);
-  if (P || !m.me || g.time < (S.klid || 0)) return;
-  // only what the players themselves do counts, never a robot dog. The third one within a minute brings a patrol
-  S.hl = g.time - (S.t || -99) > 60 ? 1 : S.hl + 1;
-  S.t = g.time;
+  if (m.me) zlocin(g, m, P ? 2 : 1);
+}
+// STARS. The law walks its beat in pairs and minds its own business. What it sees, it chases: one star is a ticket, a dead cop is two,
+// a dead patrol is three. Out of their sight for a few seconds and it is over
+const vidi = (g, m) => g.npcs.some(n => n.type === 'polda' && n.a && !(n.zem > 0) && hyp(n.pos.x - m.x, n.pos.z - m.z) < 30);
+function zlocin(g, m, tezky) {
+  S.zl = g.time - (S.zlT || -99) > 45 ? 1 : (S.zl || 0) + 1;
+  S.zlT = g.time;
   S.kdo = m.t;
-  if (S.hl >= 3) {
-    S.hl = 0;
-    S.klid = g.time + 200;
-    S.jedou = 2;
-    S.hon = g.time + 28;
-    S.chyt = 0;
-  }
+  if (tezky > 1) S.hv = Math.min(3, Math.max(2, S.hv + 1));
+  else if (!S.hv && (vidi(g, m) || S.zl >= 3)) S.hv = 1;
+  if (S.hv) S.ztr = 0;
+  hvezdy(g);
+}
+const hvezdy = g => {
+  if (S.hvp === S.hv) return;
+  S.hvp = S.hv;
+  const m = { k: 'lidi:hv', n: S.hv };
+  g.send(m);
+  ukaz(g, m);
+};
+function ukaz(g, m) {
+  if (m.n > (S.uk || 0)) bum('sir', null, 0.7);
+  S.uk = m.n;
+  S.el.textContent = '🚨'.repeat(m.n);
 }
 function utika(n, dt, g) {
   if (n.zem > 0) {
@@ -84,23 +97,35 @@ function polda(n, dt, g) {
   const t = g.teams.find(q => q.id === S.kdo),
     e = t && t.owner,
     d = e ? hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z) : 99;
-  // a good run is enough: far away, or half a minute, and they give up
-  n.dal = d > 26 ? (n.dal || 0) + dt : 0;
-  if (!e || e.x.ko || n.dal > 2.5 || g.time > S.hon) {
-    if (!n.ven) n.say?.(S.chyt ? ['A příště to bude dražší.', 'Hezkej den.'] : ['Kašlem na to.', 'Ten je rychlej.', 'Jdem na kafe.'], { force: 1 });
-    n.go(n.pos.x + Math.sin(n.yaw) * 6, n.pos.z + Math.cos(n.yaw) * 6, 2.5, dt, 0.4);
-    if ((n.ven = (n.ven || 0) + dt) > 7) n.x.pryc = 1;
-  } else {
-    n.go(e.pos.x, e.pos.z, n.brz ? 0.5 : 4.5, dt, 0.8);
-    if (d < 1.3) {
-      // caught: a ticket, a salute, and off they go
-      S.hon = 0;
-      S.chyt = 1;
+  if (!S.hv || !e || d > 60) {
+    // on the beat, the second one follows the first
+    const k = n.o.v && g.npcBy(n.o.v);
+    if (k && k.a && !(k.zem > 0) && !k.x.pryc) {
+      const dk = hyp(k.pos.x - n.pos.x, k.pos.z - n.pos.z);
+      n.go(k.pos.x + Math.cos(k.yaw) * 0.9, k.pos.z - Math.sin(k.yaw) * 0.9, dk > 3 ? 3 : 1.35, dt, 0.4);
+    } else n.walk(1.2, dt);
+  } else if (g.time < (n.pau || 0)) n.v = 0;
+  else {
+    const R = S.hv > 2 ? 5.7 : 5.1;
+    n.go(e.pos.x, e.pos.z, n.brz ? 0.8 : R, dt, 0.8);
+    if (d < 1.4 && !e.x.ko) {
+      n.pau = g.time + 1.3;
       n.v = 0;
       n.a?.do?.('hod', 0.35);
-      const m = { k: 'lidi:pok', t: t.id };
-      g.send(m);
-      pokuta(g, m);
+      if (S.hv < 2) {
+        // a ticket, a salute, and off they go
+        const m = { k: 'lidi:pok', t: t.id };
+        g.send(m);
+        pokuta(g, m);
+        n.say?.(['A příště to bude dražší.', 'Hezkej den.'], { force: 1 });
+        S.hv = S.zl = 0;
+        hvezdy(g);
+      } else {
+        const m = { k: 'lidi:o', i: n.i };
+        g.send(m);
+        obusek(g, m);
+        g.hony.hurt(g, e, { vx: Math.sin(n.yaw) * 3, vz: Math.cos(n.yaw) * 3, w: 'kous', n });
+      }
     }
     if (every('pol' + n.i, 6 + (n.i % 4)) && d < 18) n.say?.([HLASKY[Math.floor(Math.random() * HLASKY.length)]], { force: 1 });
   }
@@ -108,6 +133,20 @@ function polda(n, dt, g) {
   n.pos.z += Math.cos(n.yaw) * n.v * dt;
   g.W.collide(n.pos, 0.3);
   return true;
+}
+// comes from somewhere he does not see
+function prijed(g, o, R, v, u) {
+  for (let i = 0; i < 24; i++) {
+    const a = (R > 40 ? Math.random() * 6.28 : o.yaw + Math.PI + (Math.random() - 0.5) * 2.4),
+      r = R - (i % 4) * 3,
+      x = u ? u.pos.x + 1 + (i % 5) * 0.4 : o.pos.x + Math.sin(a) * r,
+      z = u ? u.pos.z + (i % 3) * 0.5 : o.pos.z + Math.cos(a) * r;
+    if (g.W.dist(x, z) < 1 || g.W.near(x, z, 0.7, []).length) continue;
+    const n = g.spawn('polda', S.cp++ % 2 ? 'polda_a' : 'polda_b', x, z, { v });
+    n.ov = polda;
+    return n;
+  }
+  return null;
 }
 function pokuta(g, m) {
   const t = g.team0;
@@ -127,46 +166,68 @@ export default {
   id: 'lidi',
   order: 64,
   init(g) {
-    S = { hl: 0, t: -99, n: 0, hon: 0, jedou: 0, klid: 0 };
+    S = { hv: 0, zl: 0, cp: 0 };
     g.defs.polda_a = { ...NPCS.policajt, id: 'polda_a' };
     g.defs.polda_b = { ...NPCS.policajt, id: 'polda_b', gloves: 0x24324f, wide: 1.25 };
     S.el = document.createElement('div');
     S.el.id = 'hledan';
     (g.ui.root || document.body).appendChild(S.el);
   },
-  step(g, dt) {
-    if (!g.ui.game) return;
-    const l = g.npcs.filter(n => n.type === 'polda' && !(n.zem > 0)),
-      k = l.length;
-    if (k !== S.n) {
-      S.n = k;
-      S.el.textContent = '🚨'.repeat(Math.min(6, k));
+  leave() {
+    S.hv = S.zl = S.uk = S.hvp = 0;
+    S.el.textContent = '';
+    S.par = [];
+  },
+  step(g) {
+    if (!g.ui.game || !S.uk) return;
+    if (every('sirena', 2.6)) {
+      const n = g.npcs.find(n => n.type === 'polda' && n.a && !(n.zem > 0));
+      if (n) bum('sir', n.pos, 0.55);
     }
-    if (k && every('sirena', 2.4)) bum('sir', l[0].pos, 0.6);
   },
   host(g, dt) {
-    for (const n of g.npcs.filter(n => n.type === 'polda')) {
+    if (!g.ui.game || g.ride || g.isl === 'vista') return;
+    const P = g.npcs.filter(n => n.type === 'polda');
+    for (const n of P) {
       if (n.x.pryc) g.despawn(n);
       else if (!n.ov) n.ov = polda;
     }
-    if (!(S.jedou > 0) || (g.isl || 'park') !== 'park') return;
-    const t = g.teams.find(q => q.id === S.kdo),
-      o = t && t.owner;
-    if (!o) return void (S.jedou = 0);
-    const a = o.yaw + Math.PI + (Math.random() - 0.5) * 2;
-    for (let r = 34; r > 22; r -= 3) {
-      const x = o.pos.x + Math.sin(a) * r,
-        z = o.pos.z + Math.cos(a) * r;
-      if (g.W.dist(x, z) < 1 || g.W.near(x, z, 0.8, []).length) continue;
-      const n = g.spawn('polda', S.jedou % 2 ? 'polda_a' : 'polda_b', x, z, {});
-      n.ov = polda;
-      S.jedou--;
+    const zivi = P.filter(n => !(n.zem > 0) && !n.x.pryc),
+      L = g.ents.filter(e => e.kind === 'owner' && !e.team.hid);
+    // far from everybody they are not needed
+    for (const n of zivi) if (!L.some(e => hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z) < 120)) g.despawn(n);
+    if (S.hv) {
+      const t = g.teams.find(q => q.id === S.kdo),
+        e = t && t.owner;
+      if (!e || e.x.ko) S.hv = 0;
+      else {
+        const bl = Math.min(99, ...zivi.map(n => hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z)));
+        S.ztr = bl > (S.hv > 1 ? 30 : 24) ? (S.ztr || 0) + dt : 0;
+        if (S.ztr > 4 + S.hv) {
+          S.hv = S.zl = 0;
+          zivi[0]?.say?.(['Kam zmizel?', 'Ten je rychlej.', 'Jdem na kafe.'], { force: 1 });
+        } else if (zivi.length < S.hv + 1 && g.time > (S.pos || 0)) {
+          S.pos = g.time + 5;
+          prijed(g, e, 34, 0);
+        }
+      }
+      hvezdy(g);
       return;
+    }
+    // the beat: one pair in this part of the park, a new one a while after the old one is gone
+    if (zivi.length) S.kdy = g.time + 35;
+    else if (g.time > (S.kdy ?? 25) && L.length) {
+      const e = L[Math.floor(Math.random() * L.length)],
+        a = prijed(g, e, 46, 0);
+      if (a) prijed(g, e, 46, a.i, a);
     }
   },
   on: {
     hurt(o, g) {
-      if (!jde(o.n) || o.n.dk?.startsWith?.('vi_') || !o.by || !o.by.team || (g.isl || 'park') !== 'park') return;
+      if (!jde(o.n)) return;
+      // nobody touches the guests of the hotel, nor the people inside a house
+      if (g.isl === 'vista' || g.room) return void (o.done = 1);
+      if (!o.by || !o.by.team) return;
       o.done = 1;
       const n = o.n;
       g.parts.burst(V3(n.pos.x, n.pos.y + 1, n.pos.z), 6, [0.75, 0.04, 0.04], { v: 2.2, up: 2.4, s: 0.045 });
@@ -180,5 +241,6 @@ export default {
     k: (g, m) => konec(g, m),
     o: (g, m) => obusek(g, m),
     pok: (g, m) => pokuta(g, m),
+    hv: (g, m) => ukaz(g, m),
   },
 };

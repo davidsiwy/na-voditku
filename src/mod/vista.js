@@ -143,6 +143,7 @@ function definuj(g) {
   g.defRoom({
     id: 'vista_hala',
     island: V.doma ? 'vista' : 'park',
+    look: V.doma ? 0 : 1, // the entrance is part of the building
     size: [HALA.W, HALA.D, HALA.H],
     door: V.dvere,
     inside: HALA.dvere,
@@ -394,7 +395,7 @@ export default {
     V.doma = !!(g.defRoom && g.travel); // island exists: doors are doors. Otherwise the car in the park
     const s = g.W.poi('start');
     V.vuz = { x: s.x - 7, z: s.z + 6.5, yaw: 2.2 };
-    V.dvere = { x: V.vuz.x + 2.2, z: V.vuz.z, yaw: -Math.PI / 2 };
+    V.dvere = V.doma ? { x: 9.72, z: 11.76, yaw: 1.431 } : { x: V.vuz.x + 2.2, z: V.vuz.z, yaw: -Math.PI / 2 };
     if (!g.defRoom) V.dev = devRooms(g) || 1;
     definuj(g);
     g.VI = V;

@@ -311,11 +311,17 @@ export class Pool {
   sync() {
     if (this.M) this.g.send({ k: 'vyhlidka:st', id: this.id, m: this.M, b: this.state() });
   }
-  get(o) {
+  get(o, now = 0) {
     // the truth about the whole match from the phone that is responsible for it
     const old = this.M;
     // (a greeting for a newcomer reaches everybody: whoever already knows it goes on playing)
     if (old && old.n === o.m.n && o.m.sh <= old.sh) return;
+    // my balls are still rolling (the message about the shot took a while): let them finish a bit faster, nobody likes a jump
+    if (old && !now && old.n === o.m.n && o.m.sh === old.sh + 1 && (this.ph === 'roll' || this.ph === 'swing')) {
+      this.later = { o, t: this.g.time };
+      return;
+    }
+    this.later = null;
     const turn = this.ph === 'aim' && old && old.n === o.m.n && !o.m.last === !old.last && old.side === o.m.side;
     this.M = o.m;
     if (turn && !this.grab) this.keep();
@@ -327,6 +333,7 @@ export class Pool {
   }
   shotMsg(o) {
     if (!this.M || o.n !== this.M.n) return;
+    if (this.later) this.get(this.later.o, 1);
     this.setAim(o.dx, o.dy);
     this.go(o);
   }
@@ -398,6 +405,7 @@ export class Pool {
   settle() {
     const M = this.M;
     const boss = this.house_ ? this.brain : this.aims;
+    if (this.later) return this.get(this.later.o, 1);
     if (!boss) {
       this.ph = 'wait';
       this.t = 0;
@@ -495,6 +503,9 @@ export class Pool {
   }
   release() {
     if (!this.grab || !this.grab.me) return;
+    const b = this.sim.get(this.grab.id);
+    b.x = r4(b.x);
+    b.y = r4(b.y);
     this.sendGrab(0);
     this.moved = 1;
     this.grab = null;
@@ -617,13 +628,14 @@ export class Pool {
       if (this.t > SWING + STOP) this.impact();
     } else if (this.ph === 'roll') {
       // nobody wants to watch the last ball crawl
-      this.acc += dt * (this.t > 3.5 ? Math.min(2.4, 1 + (this.t - 3.5) * 0.8) : 1);
+      this.acc += dt * (this.later ? 2.5 : 1) * (this.t > 3.5 ? Math.min(2.4, 1 + (this.t - 3.5) * 0.8) : 1);
+      if (this.later && g.time - this.later.t > 1.5) return this.get(this.later.o, 1);
       let n = 0;
-      while (this.acc >= s.h && n++ < 60) {
+      while (this.acc >= s.h && n++ < 90) {
         s.tick();
         this.acc -= s.h;
       }
-      if (n >= 60) this.acc = 0;
+      if (n >= 90) this.acc = 0;
       for (; this.li < s.log.length; this.li++) {
         const e = s.log[this.li];
         if (e.v > 0.02 && SOUND[e.k] && every('kul' + e.k + (this.li % 4), 0.02)) SOUND[e.k](e.v);
@@ -1078,6 +1090,22 @@ export class Pool {
   }
   close() {
     if (this.inMode) this.g.closeMode();
+  }
+  // the island goes away and the table with it
+  remove() {
+    this.close();
+    const g = this.g;
+    for (const p of this.pl ? this.pl.values() : []) {
+      p.a.mesh.removeFromParent();
+      p.dispose();
+    }
+    for (const t of g.teams) t.owner.kulFade = t.owner.kulY = 0;
+    for (const o of [this.tab && this.tab.g, this.cue, this.mug])
+      if (o) {
+        o.removeFromParent();
+        o.traverse(m => m.geometry && m.geometry.dispose());
+      }
+    this.tab = this.M = this.pl = null;
   }
 }
 const near = (g, o) => Math.hypot(g.cam.p.x - o.x, g.cam.p.z - o.z);

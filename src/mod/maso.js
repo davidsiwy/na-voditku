@@ -335,7 +335,7 @@ export default {
   },
   host(g, dt) {
     for (const n of g.npcs.filter(n => n.f && n.f.pryc)) g.despawn(n);
-    if (!g.ui.game || (M.t -= dt) > 0 || (g.isl || 'park') !== 'park') return;
+    if (!g.ui.game || (M.t -= dt) > 0 || g.ride) return;
     M.t = 1.1;
     const v = g.npcs.filter(n => n.o && n.o.k === 'vrana' && !n.mrt);
     if (v.length >= 3) return;

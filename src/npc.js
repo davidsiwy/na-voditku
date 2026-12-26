@@ -915,6 +915,7 @@ export class Pigeons {
 const v = V3();
 export function populate(g) {
   // fixed cast around the real places
+  NID = 0; // the same people have the same numbers on every phone, also after a journey
   const W = g.W,
     P = k => W.poi(k),
     I = W.info,

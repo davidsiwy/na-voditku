@@ -201,6 +201,7 @@ export const quest = {
     this.save();
   },
   prog(t, k, n = 1) {
+    return; // no quests in this game, only stolen beer
     if (t !== this.team0 || !t.q) return;
     const q = t.q,
       id = this.cid,
@@ -238,6 +239,7 @@ export const quest = {
     const t = this.team0;
     if (m.at) {
       const p = this.W.poi(m.at);
+      if (!p) return 0; // on another island
       return this.teams.some(z => z.owner.dist(p) < m.n && z.dog.dist(p) < m.n + 12) ? 1 : 0;
     }
     if (m.st) return this.stv(m.st);
@@ -492,7 +494,7 @@ export const quest = {
   talkTo(e) {
     if (this.tug || this.duel || e.down > 0 || e.loot) return null;
     for (const [s, n] of this.offers())
-      if (n.a && !n.hon && n.down <= 0 && n.st !== 'run' && hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < 3.3 && !(this.snz && this.snz[s.id] > this.time)) return { i: '❗', n: 'PROMLUVIT', f: () => this.ui.talk(s, this) };
+      if (0 && n.a && !n.hon && n.down <= 0 && n.st !== 'run' && hyp(n.pos.x - e.pos.x, n.pos.z - e.pos.z) < 3.3 && !(this.snz && this.snz[s.id] > this.time)) return { i: '❗', n: 'PROMLUVIT', f: () => this.ui.talk(s, this) };
     return null;
   },
   accept(s) {
@@ -507,6 +509,7 @@ export const quest = {
     if (!every('mis', 0.3)) return;
     const t = this.team0;
     if (!t.q) return;
+    if (this.isl && this.isl !== 'park') return void (this.goal = null);
     const m = this.pin ? SIDE.find(z => z.id === this.pin) : STORY[t.m];
     this.goal = null;
     if (!m) return;

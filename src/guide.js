@@ -21,10 +21,15 @@ export const guide = {
     if (this.pl_) return this.pl_;
     if (!this.carts) this.cartsInit();
     const W = this.W,
-      p = k => W.poi(k),
+      p = k => W.poi(k) || W.poi('start'),
       n = t => this.npcs.find(q => q.type === t),
       l = [];
     const add = (id, i, name, x, z, big) => l.push({ id, i, name, x, z, big });
+    if (W.id !== 'park') {
+      // other islands carry their own list in map.json
+      for (const [id, i, name, x, y, big] of W.map.places || []) add(id, i, name, x, -y, big);
+      return (this.pl_ = l);
+    }
     const h = p('hospoda');
     add('hospoda', '🍺', 'Hospoda Parukářka', h.x, h.z, 1);
     const v = p('voditka'),
@@ -74,6 +79,7 @@ export const guide = {
       const D = this.duel;
       return D.kind === 'race' ? (D.way ||= { x: D.goal.x, z: D.goal.z, i: '🍺', name: 'Hospoda' }) : null;
     }
+    if (this.room || this.ride) return null;
     if (this.wp) return this.wp;
     const g = this.goal;
     if (!g) return null;
@@ -199,6 +205,7 @@ export const guide = {
   },
   // ---------- director: something always happens near you ----------
   director(dt) {
+    if (this.isl && this.isl !== 'park') return; // these small events happen to people of the park
     if (this.paused || this.duel || this.tug || (this.net && !this.net.isHost)) return;
     this.dT = (this.dT ?? 30) - dt;
     const seen = (this.seen_ ||= {});

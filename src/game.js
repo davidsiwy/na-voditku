@@ -190,10 +190,19 @@ export class Game {
     }
   }
   world() {
+    this.people();
+    this.modInit();
+  }
+  // everything of the core game that is bound to a place; again after every return to the park (svet: isleStart)
+  people() {
+    if ((this.W.id || 'park') !== 'park') {
+      this.npcs = [];
+      this.seed(77);
+      return;
+    }
     this.npcs = populate(this);
     this.addBosses();
     this.seed(77);
-    this.modInit();
     const r = rng(5),
       b = [115, 56];
     for (let i = 0; i < 7; i++) {
@@ -667,7 +676,9 @@ export class Game {
       d = t.dog,
       l = t.leash,
       D = LEASHES[t.lt];
-    if (!t.on || t.sp) {
+    if (!t.on || t.sp || (this.apart && this.apart(t))) {
+      // apart = one of them has just gone through a door and the other is on his way
+      if (!t.sp) t.leash.init = false;
       t.tens = 0;
       return;
     }
@@ -797,7 +808,7 @@ export class Game {
   drawLeash(t, dt) {
     const o = t.owner,
       d = t.dog;
-    if (o.dist(this.cam.p) > 90) {
+    if (o.dist(this.cam.p) > 90 || (this.apart && this.apart(t))) {
       t.leash.on = false;
       t.leash.update(dt, V3(), V3(), []);
       t.leash.on = t.on;
@@ -950,6 +961,7 @@ export class Game {
       g = this.gfx.cam;
     if (!m) return;
     const both = this.role === 'both',
+      rc = this.room && (this.room.def.cam || {}), // indoors: near, from above, no wall in the way
       t = m.team;
     const drag = m.a.mode === 'drag';
     c.free = Math.max(0, c.free - dt);
@@ -960,12 +972,13 @@ export class Game {
       const ty = both ? Math.atan2(t.owner.vx + t.dog.vx, t.owner.vz + t.dog.vz) : Math.atan2(m.vx, m.vz);
       const w = wrap(ty - c.yaw);
       if (Math.abs(w) < 2.5) c.yaw += w * (1 - Math.exp(-dt * clamp(f / 3, 0.25, 1.6) * (m.kind === 'dog' && m.run === 2 ? 1.9 : 1.05)));
-      c.pitch = damp(c.pitch, 0.17, 0.5, dt);
+      c.pitch = damp(c.pitch, rc ? (rc.pitch ?? 0.34) : 0.17, 0.5, dt);
     }
     const big = m.a.big;
     let D = (m.kind === 'dog' ? (m.def.breed ? 2.7 : 3.4) : 3.9) * lerp(1, 1.55, clamp((big - 1) / 1.5)) + (m.thr ? 2.6 : m.run === 2 ? 0.9 : 0) + (drag ? 0.8 : 0) + (t.cart ? 0.7 : 0),
       H = (m.kind === 'dog' ? (m.def.breed ? 0.55 : 0.85) : 1.32) * big;
     if (big < 1) D *= 0.3 + 0.7 * big; // a tiny body wants a close camera
+    if (rc) D = Math.min(D + 0.3, (rc.d ?? 3.6) * (m.kind === 'dog' ? 0.92 : 1));
     if (this.ui.portrait) D *= 1.22;
     if (t.owner.x.jed) D *= 1.5;
     D *= c.zoom || 1;
@@ -1001,7 +1014,7 @@ export class Game {
       v = (this._v ||= V3());
     let d = c.d;
     v.set(-Math.sin(c.yaw) * cp, Math.sin(c.pitch), -Math.cos(c.yaw) * cp);
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 6 && !rc; i++) {
       const q = (d * i) / 6,
         x = c.t.x + v.x * q,
         z = c.t.z + v.z * q;
@@ -1027,7 +1040,7 @@ export class Game {
     g.lookAt(c.t);
     if (m.drunk > 0.15) g.rotateZ(Math.sin(this.time * 0.9) * 0.03 * m.drunk);
     c.p.copy(g.position);
-    const fv = this.gfx.baseFov + clamp((m.run === 2 ? m.v - 5 : 0) / 7) * 13 + (m.run === 1 ? -5 : 0) + (drag ? 6 : 0);
+    const fv = (rc && rc.fov ? rc.fov + this.gfx.baseFov - 52 : this.gfx.baseFov) + clamp((m.run === 2 ? m.v - 5 : 0) / 7) * 13 + (m.run === 1 ? -5 : 0) + (drag ? 6 : 0);
     this.fov = damp(this.fov || fv, fv, 6, dt);
     if (Math.abs(g.fov - this.fov) > 0.05) {
       g.fov = this.fov;
@@ -1053,7 +1066,7 @@ export class Game {
       if (!a) return;
       let k = 1;
       // a mode with its own film camera (nofade) wants to see everybody
-      if (e !== m && !(m.x.se && e.team === m.team) && this.ui.game && !(this.mode && this.mode.nofade)) {
+      if (e !== m && !(m.x.se && e.team === m.team) && this.ui.game && !(this.mode && this.mode.nofade) && !this.ride) {
         const dx = e.pos.x - q.x,
           dz = e.pos.z - q.z,
           t = (dx * tx + dz * tz) / l2,
@@ -1072,7 +1085,7 @@ export class Game {
     const m = this.me;
     if (!every('amb', 0.4)) return;
     const h = this.W.poi('hospoda');
-    A.music(this.paused && !this.net ? 0.42 : clamp(1 - (m.dist(h) - 8) / 46));
+    A.music(this.paused && !this.net ? 0.42 : this.room ? (this.room.def.sound || {}).music || 0 : h ? clamp(1 - (m.dist(h) - 8) / 46) : 0);
     A.layer('dech', m.kind === 'dog' ? clamp(m.tired * 1.1 - 0.25) * 0.8 : 0, { rate: 1.15 });
     const p = this.poops.find(q => m.dist(q) < 5);
     A.layer('mouchy', p ? 0.28 : 0);

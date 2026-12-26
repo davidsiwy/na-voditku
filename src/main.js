@@ -1,6 +1,6 @@
 import * as T from 'three';
 import './style.css';
-import { Gfx, U, Q, pickQuality, TIMES } from './gfx.js';
+import { Gfx, U, Q, pickQuality } from './gfx.js';
 import { World } from './world.js';
 import { Clips } from './rig.js';
 import { G, V3, clamp, damp } from './actors.js';
@@ -10,7 +10,7 @@ import { OWNERS } from './roster.js';
 import { Net, roomCode, fork, BUILD } from './net.js';
 import { rooms, lastRoom, crewSum } from './crew.js';
 import { get, set, session } from './save.js';
-import { initAudio, ambience, fx, audio, layer, unlock } from './audio.js';
+import { initAudio, fx, audio, layer, unlock } from './audio.js';
 const qs = new URLSearchParams(location.search),
   ld = document.getElementById('load'),
   bar = ld.querySelector('i');
@@ -44,7 +44,7 @@ const fail = e => {
         const f = await import('three/examples/jsm/libs/fflate.module.js');
         return f.gunzipSync(new Uint8Array(b)).buffer;
       }),
-    W.load(p => (bar.style.transform = `scaleX(${p * 0.9})`)),
+    W.load('park', p => (bar.style.transform = `scaleX(${p * 0.9})`)),
     document.fonts.load('900 20px Hra').catch(() => {}),
   ]);
   G.clips = new Clips(buf);
@@ -83,23 +83,10 @@ const fail = e => {
   };
   g.world();
   make();
-  gfx.farShadow && W.shadows();
   let menu = true,
     mt = 0;
-  const T_ = k => {
-    gfx.time(k);
-    document.querySelector('meta[name=theme-color]').content = { zlata: '#8fb2cc', den: '#8fc0ea', noc: '#141a2e' }[k] || '#8fb2cc';
-    W.shadows();
-    if (audio.ctx) ambience(k === 'noc');
-    try {
-      localStorage.setItem('navoditkuT', k);
-    } catch {}
-  };
-  ui.onTime = T_;
-  try {
-    const k = localStorage.getItem('navoditkuT');
-    if (k && TIMES[k] && !qs.get('t')) T_(k);
-  } catch {}
+  ui.onTime = k => g.setDay(k); // only for testing, the day runs by itself (svet/day.js)
+  if (qs.get('t')) g.setDay(qs.get('t'), { hold: 1 });
   if (qs.get('s')) {
     await ui.takeSave(qs.get('s'));
   }
@@ -269,38 +256,6 @@ const fail = e => {
     if (!g.net) goOnline(roomCode());
     return link(g.net.room);
   };
-  const base = (ui.base = document.createElement('canvas'));
-  base.width = 860;
-  base.height = 480;
-  {
-    const x = base.getContext('2d'),
-      im = new Image();
-    im.onload = () => {
-      x.drawImage(im, 0, 0, 860, 480);
-      const p2 = new Image();
-      p2.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = 860;
-        c.height = 480;
-        const y = c.getContext('2d');
-        y.drawImage(p2, 0, 0, 860, 480);
-        const d = y.getImageData(0, 0, 860, 480);
-        for (let i = 0; i < d.data.length; i += 4) {
-          const r = d.data[i],
-            q = d.data[i + 1];
-          const a = r > 118 ? 255 : q > 90 ? 220 : 0;
-          d.data[i] = r > 118 ? 235 : 226;
-          d.data[i + 1] = r > 118 ? 226 : 200;
-          d.data[i + 2] = r > 118 ? 214 : 150;
-          d.data[i + 3] = a;
-        }
-        y.putImageData(d, 0, 0);
-        x.drawImage(c, 0, 0);
-      };
-      p2.src = 'map/paths.webp';
-    };
-    im.src = 'map/col.webp';
-  }
   // ---------- loop with adaptive resolution ----------
   let last = performance.now(),
     acc = 0,
@@ -342,7 +297,7 @@ const fail = e => {
     W.update(dt, g.me.pos);
     gfx.frame(menu ? g.team0.dog.pos : g.me.pos, dt, g.fxv);
     ui.frame(dt, g);
-    if (!menu && (fr++ & 3) === 0) ui.drawMap(g, base);
+    if (!menu && (fr++ & 3) === 0) ui.drawMap(g);
     // keep it smooth: lower the resolution when frames run long, raise it again when there is headroom
     acc += dt;
     fN++;

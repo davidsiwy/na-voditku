@@ -58,7 +58,7 @@ export class Clips {
   constructor(buf) { const dv = new DataView(buf), n = dv.getUint32(0, true); this.h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); this.buf = buf; this.o = 4 + n; for (const c of Object.values(this.h.clips)) { c.q = new Int16Array(buf, this.o + c.o, c.n * 80); c.h = new Int16Array(buf, this.o + c.o + c.n * 160, c.n * 3); } }
   // adds a weighted pose: out {q:[Quaternion]*20, h:Vector3, w}
   sample(name, t, out, w = 1) {
-    const c = this.h.clips[name]; let f = t * c.fps, i, j; if (c.loop) { f = ((f % c.n) + c.n) % c.n; i = Math.floor(f); j = (i + 1) % c.n; } else { f = Math.max(0, Math.min(c.n - 1.001, f)); i = Math.floor(f); j = Math.min(c.n - 1, i + 1); } const u = f - i, Qd = c.q; const W = out.w + w, k = W > 0 ? w / W : 1;
+    const c = this.h.clips[name] || this.h.clips.idle; let f = t * c.fps, i, j; if (c.loop) { f = ((f % c.n) + c.n) % c.n; i = Math.floor(f); j = (i + 1) % c.n; } else { f = Math.max(0, Math.min(c.n - 1.001, f)); i = Math.floor(f); j = Math.min(c.n - 1, i + 1); } const u = f - i, Qd = c.q; const W = out.w + w, k = W > 0 ? w / W : 1;
     for (let b = 0; b < 20; b++) { const a = (i * 20 + b) * 4, d = (j * 20 + b) * 4; _q.set(Qd[a], Qd[a + 1], Qd[a + 2], Qd[a + 3]).normalize(); _q2.set(Qd[d], Qd[d + 1], Qd[d + 2], Qd[d + 3]).normalize(); _q.slerp(_q2, u); if (k >= 1) out.q[b].copy(_q); else out.q[b].slerp(_q, k); }
     const H = c.h; for (let a = 0; a < 3; a++) { const v = (H[i * 3 + a] * (1 - u) + H[j * 3 + a] * u) / 8000; const e = 'xyz'[a]; out.h[e] = k >= 1 ? v : out.h[e] + (v - out.h[e]) * k; } out.w = W; return c;
   }
