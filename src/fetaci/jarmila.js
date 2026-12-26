@@ -10,7 +10,7 @@ const cil = (g, e) => {
     bd = 80;
   for (const [x, z] of MISTA) {
     const d = hyp(x - e.pos.x, z - e.pos.z);
-    if (d > 18 && d < bd) {
+    if (d > 28 && d < bd) {
       bd = d;
       b = { x, z };
     }

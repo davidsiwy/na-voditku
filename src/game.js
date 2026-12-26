@@ -303,7 +303,8 @@ export class Game {
       e.vz *= f;
     } else if (a.mode === 'drag') {
       const s = hyp(e.vx, e.vz);
-      if (s < 1.0 || !t.on) {
+      if (e.x.spi) e.upT = 0; // asleep: he slides where the dog pulls him and does not get up
+      else if (s < 1.0 || !t.on) {
         if ((e.upT = (e.upT || 0) + dt) > 0.35) {
           a.setMode('stand');
           e.upT = 0;
@@ -311,12 +312,12 @@ export class Game {
           fx('svist', { x: e.pos.x, z: e.pos.z, vol: 0.4 });
         }
       } else e.upT = 0;
-      const f = Math.exp(-1.5 * dt);
+      const f = Math.exp(-(e.x.spi ? 4 : 1.5) * dt);
       e.vx *= f;
       e.vz *= f;
       if (s > 0.8) e.yaw = dampA(e.yaw, Math.atan2(e.vx, e.vz), 9, dt);
-      if (every('dr' + t.id, 0.09)) this.parts.dust(e.pos.x, e.pos.z, 1, this.dirt(e.pos), 1.3);
-      if (every('drs' + t.id, 0.5)) fx('smyk', { x: e.pos.x, z: e.pos.z, vol: 0.5 });
+      if (s > 0.5 && every('dr' + t.id, 0.09)) this.parts.dust(e.pos.x, e.pos.z, 1, this.dirt(e.pos), 1.3);
+      if (s > 0.5 && every('drs' + t.id, 0.5)) fx('smyk', { x: e.pos.x, z: e.pos.z, vol: 0.5 });
     } else {
       let d = Math.atan2(I.x, I.z);
       if (e.drunk > 0.1) d += Math.sin(this.time * 1.1 + e.ph) * 0.8 * e.drunk;
@@ -782,7 +783,8 @@ export class Game {
     t.leash.update(dt, h, n, this.obs, { ax: r.x, az: r.z, bx: n.x, bz: n.z, r: 0.24 + d.fat * 0.1, top: d.pos.y + d.air + (d.a.human ? 0.7 : d.a.by + d.a.H.r) + d.fat * 0.1 });
     const m = t.mug;
     m.visible = true;
-    if (t.gun) {
+    if (t.gun || o.x.ve) {
+      // ve: the dog sits in the glass, so it is carried on the head
       o.a.headTop(m.position).y -= 0.06;
       m.rotation.set(0, this.time, Math.sin(this.time * 5) * 0.06);
     } else {

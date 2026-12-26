@@ -1,5 +1,6 @@
 // Mops Přísavka: a two-stroke engine that is a hot potato. He grabs a leg, the revs climb by themselves, and at the red line your trousers are gone.
 // The host moves him (state S), every phone draws him from n.x = { m: state, h: who has him, r: revs, y: height, k: colour of the trousers he wears }.
+import { drkni } from '../lide/drkni.js';
 import { AI } from '../npc.js';
 import { Biped, Quad, clamp, wrap, V3 } from '../actors.js';
 import { ik2 } from '../rig.js';
@@ -46,12 +47,6 @@ const find = (g, k) => {
 const pug = g => (g.mopsN && g.npcs.includes(g.mopsN) ? g.mopsN : (g.mopsN = g.npcs.find(n => n.o.mops) || null));
 const legs = o => (o.team ? !o.def.breed : !o.quad || o.type === 'joga') && o.type !== 'sit' && !o.gone;
 const dist = (a, b) => hyp(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
-// words shaken by the engine
-const drkni = s => {
-  let k = 0;
-  return s.replace(/[aeiouyáéíóúůýě]/gi, v => (k++ % 2 ? v : v + '-' + v.toLowerCase()));
-};
-
 // ---------- the host's side ----------
 const S = { m: 'klid', t: 0, r: 0, who: null, cool: {}, next: 95 };
 function set(n, m, o = {}) {
@@ -558,6 +553,7 @@ function kickLeg(a, k) {
 }
 // shorts or somebody else's trousers: the model is built again whenever the flags change
 function dress(g, o) {
+  if (o.telo0) return; // aunt Zdena has him on all fours, his own model waits (src/fetaci/modely.js)
   const v = (o.x.kal || 0) + '/' + (o.x.kalh || 0);
   if (o.mopsV === v && (!o.team || o.mopsA === o.a)) return;
   if (o.mopsV === undefined && v === '0/0') {

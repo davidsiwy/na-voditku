@@ -8,16 +8,18 @@ import { FINDS } from './data.js';
 import { toGeo, lin } from './lp.js';
 import { item } from './bits.js';
 import { flatMat } from './gfx.js';
+import { get, set, session } from './save.js';
 export const deviceId = (() => {
   let i;
   return () => {
     if (i) return i;
     try {
-      i = localStorage.getItem('navoditkuI');
+      i = get('navoditkuI');
       if (!i) {
         i = Math.random().toString(36).slice(2, 8);
-        localStorage.setItem('navoditkuI', i);
+        set('navoditkuI', i);
       }
+      i += session.get('navoditkuF') || ''; // the second window on one computer keeps its own counters
     } catch {
       i = Math.random().toString(36).slice(2, 8);
     }

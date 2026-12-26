@@ -6,7 +6,7 @@ import { SLOVA } from '../povahy/slova.js';
 import { DEFS, spawnPets, frogHost, frogDraw } from '../povahy/zviratka.js';
 import { wearStep } from '../povahy/wear.js';
 import { zbl } from '../povahy/zbl.js';
-import { say as voice } from '../audio.js';
+import { speak as voice } from '../hlasy/hlas.js';
 
 export default {
   id: 'povahy',

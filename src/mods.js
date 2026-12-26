@@ -101,6 +101,7 @@ export const mods = {
     return this.teams.find(t => t.id === id || t.mate === id) || ((I.mate || I.mt) === id ? t0 : null);
   },
   modSync() {
+    this.send({ k: 'spa', l: this.npcs.filter(n => n.dk).map(n => n.i) }); // who came back may still see creatures that are long gone
     for (const n of this.npcs) if (n.dk) this.send({ k: 'sp', i: n.i, t: n.type, d: n.dk, x: n.pos.x, z: n.pos.z, o: n.so });
     for (const m of MODS) m.sync && this.modOn(m) && m.sync(this, o => this.send(o));
   },

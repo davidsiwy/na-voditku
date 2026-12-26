@@ -258,13 +258,20 @@ export class Vaclav {
       w.T = null;
       const d = +w.d.toFixed(1);
       if (!g.record('hod', d, e, { p: g.vitrK > 1.5 ? 'vítr' : undefined, ticho: 1 })) return;
-      const q = w.f || this.foto('hod', e, { s: 90 }); // nobody expected this one: at least the landing
-      if (!q) return;
-      q.v = d;
-      q.own = w.wall ? HODSTROM : HOD;
-      this.popis(q);
-      q.hotovo.then(() => q.u && g.ceny.vecer.rekord(q));
+      w.r = { d, own: w.wall ? HODSTROM : HOD, t: g.time + 2 };
     }
+    const r = w.r;
+    if (!r) return;
+    // nobody expected this one, or the camera was still busy: at least the landing
+    if (!w.f) this.last = -99;
+    const q = w.f || this.foto('hod', e, { s: 90 });
+    if (!q && g.time < r.t) return;
+    w.r = null;
+    if (!q) return;
+    q.v = r.d;
+    q.own = r.own;
+    this.popis(q);
+    q.hotovo.then(() => q.u && g.ceny.vecer.rekord(q));
   }
   svedek(e, r) {
     let b = null;

@@ -7,9 +7,10 @@ import { G, V3, clamp, damp } from './actors.js';
 import { Game } from './game.js';
 import { UI, DOGS } from './ui.js';
 import { OWNERS } from './roster.js';
-import { Net, roomCode } from './net.js';
+import { Net, roomCode, fork, BUILD } from './net.js';
 import { rooms, lastRoom, crewSum } from './crew.js';
-import { initAudio, ambience, fx, say, audio, layer, unlock } from './audio.js';
+import { get, set, session } from './save.js';
+import { initAudio, ambience, fx, audio, layer, unlock } from './audio.js';
 const qs = new URLSearchParams(location.search),
   ld = document.getElementById('load'),
   bar = ld.querySelector('i');
@@ -51,7 +52,7 @@ const fail = e => {
   ui.game = null;
   const L = { n: '', o: 0, d: 0, ol: 0, dl: 0, r: 'dog' };
   try {
-    Object.assign(L, JSON.parse(localStorage.getItem('navoditkuP') || '{}'));
+    Object.assign(L, JSON.parse(get('navoditkuP') || '{}'));
   } catch {}
   if (!['owner', 'dog', 'both'].includes(L.r)) L.r = 'dog';
   if (!OWNERS[L.o]) L.o = 0;
@@ -105,7 +106,9 @@ const fail = e => {
   let newParty = false;
   const sv = g.load(),
     here = room && rooms()[room];
-  ui.title({
+  // reloaded in the middle of a game (or Safari threw the page away): no title, straight back
+  const back = room && session.get('navoditkuG') === room && L.n;
+  if (!back) ui.title({
     mq: qs.get('mq') ? '&manual=1&q=0&mq=' + encodeURIComponent(qs.get('mq')) : '',
     pick: L,
     room,
@@ -128,22 +131,23 @@ const fail = e => {
     onStart: k => {
       initAudio();
       if (k === 'last') {
-        try {
-          localStorage.setItem('navoditkuP', JSON.stringify(L));
-        } catch {}
+        set('navoditkuP', JSON.stringify(L));
+        session.set('navoditkuG', lastR.room); // the name is known, so straight into the park
         location.href = location.pathname + '?room=' + encodeURIComponent(lastR.room);
         return;
       }
       const party = room ? k === 'solo' : k === 'party';
       newParty = party;
+      if (!party && pre) {
+        pre.close();
+        pre = null;
+      }
       start(party);
     },
   });
   const link = r => location.origin + location.pathname + '?room=' + encodeURIComponent(r);
   const start = party => {
-    try {
-      localStorage.setItem('navoditkuP', JSON.stringify(L));
-    } catch {}
+    set('navoditkuP', JSON.stringify(L));
     menu = false;
     ui.goFull && ui.goFull();
     const t = g.team0;
@@ -161,38 +165,97 @@ const fail = e => {
     const o = t.owner;
     setTimeout(() => g.bubble(o, 'Jdeme jen na jedno.', { force: 1, pitch: o.def.sex === 'f' ? 1.35 : 0.85 }), 1900);
   };
+  const mqs = qs.get('mq') ? '&manual=1&q=0&mq=' + encodeURIComponent(qs.get('mq')) : '';
+  // load the page again and walk straight back into the same party. Everything is written down first
+  const again = (r, v) => {
+    g.flush();
+    session.set('navoditkuG', r);
+    location.replace(location.pathname + '?room=' + encodeURIComponent(r) + mqs + (v ? '&v=' + v : ''));
+  };
+  const info = () => ({ seed: 0, n: L.n, od: OWNERS[L.o].id, dd: DOGS[L.d].id, ol: L.ol, dl: L.dl, r: g.role, w: room ? L.w || 'any' : g.role, mate: null, mt: null, set: 0 });
+  const connect = (r, I) =>
+    new Net(r, I, {
+      join: () => {
+        for (const n of g.npcs) n.sent = null;
+        if (!g.net) return ui.who && ui.who(pre);
+        fx('ukol');
+        g.syncAt = Math.min(g.syncAt || 1e9, g.time + 0.3);
+        g.crDirty = g.time + 0.5;
+        sync(1200);
+      },
+      leave: () => {
+        g.syncAt = g.time;
+        ui.who && ui.who(pre);
+      },
+      update: (id, p, reloaded) => {
+        g.syncAt = Math.min(g.syncAt || 1e9, g.time);
+        g.crDirty = g.time + 0.2;
+        if (reloaded) p.up = Date.now();
+        sync(700);
+        ui.who && ui.who(pre);
+      },
+      sleep: () => {
+        g.syncAt = g.time + 0.1;
+      },
+      wake: (id, p, ms) => {
+        p.up = Date.now();
+        g.syncAt = g.time;
+        g.crDirty = g.time + 0.2;
+        for (const n of g.npcs) n.sent = null;
+        if (ms > 2500) sync(400);
+      },
+      host: mine => g.net && g.onHost(mine),
+      nap: ms => {
+        g.crDirty = g.time + 0.3;
+        g.net && g.onNap(ms);
+      },
+      // a friend has a newer page than I do. Two tries, then play on with what we have
+      old: v => {
+        const k = 'navoditkuU' + v,
+          c = +session.get(k) || 0;
+        if (c > 1 || old_) return;
+        old_ = 1;
+        session.set(k, c + 1);
+        const go = () => (g.net ? again(r, v) : location.replace(location.pathname + '?room=' + encodeURIComponent(r) + mqs + '&v=' + v));
+        ui.toast('Nová verze hry, hned jsem zpátky');
+        setTimeout(go, 900);
+      },
+      twin: () => {
+        fork();
+        location.reload();
+      },
+      msg: (id, o, p) => {
+        if (!g.net) return;
+        try {
+          g.onMsg(id, o, p);
+        } catch (e) {
+          console.warn(e);
+        }
+      },
+    });
+  let old_ = 0,
+    pre = null,
+    syT = 0;
+  // the newcomer hears from the phone that runs the world what is out there
+  const sync = ms => {
+    clearTimeout(syT);
+    syT = setTimeout(() => g.net && g.net.isHost && g.net.others && g.modSync(), ms);
+  };
   const goOnline = r => {
     if (g.net) return;
-    const I = { seed: 0, n: L.n, od: OWNERS[L.o].id, dd: DOGS[L.d].id, ol: L.ol, dl: L.dl, r: g.role, w: room ? L.w || 'any' : g.role, mate: null, mt: null, set: room ? 0 : 1 };
+    const I = info();
+    if (!room) I.set = 1;
     if (!room && !newParty) I.seed = 1;
     newParty = false;
-    g.joinRoom(
-      new Net(r, I, {
-        join: (id, p) => {
-          setTimeout(() => g.net && g.net.isHost && g.modSync(), 1500);
-          fx('ukol');
-          g.syncAt = Math.max(g.syncAt || 0, g.time + 0.3);
-          g.crDirty = g.time + 0.5;
-        },
-        leave: () => {
-          g.syncAt = g.time;
-        },
-        update: () => {
-          g.syncAt = Math.max(g.syncAt || 0, g.time);
-        },
-        msg: (id, o, p) => {
-          try {
-            g.onMsg(id, o, p);
-          } catch (e) {
-            console.warn(e);
-          }
-        },
-      }),
-      I,
-    );
-    history.replaceState(null, '', '?room=' + encodeURIComponent(r) + (qs.get('mq') ? '&manual=1&q=0&mq=' + encodeURIComponent(qs.get('mq')) : ''));
+    // the connection has been running since the title page
+    const n = pre || connect(r, I);
+    pre = null;
+    n.me = I;
+    g.joinRoom(n, I);
+    n.hello();
+    session.set('navoditkuG', r);
+    history.replaceState(null, '', '?room=' + encodeURIComponent(r) + mqs);
     if (!room) setTimeout(() => ui.game && ui.lobbyP(), 900);
-    else ui.toast('Připojuju partu ' + r);
   };
   ui.onInvite = () => {
     if (!g.net) goOnline(roomCode());
@@ -351,6 +414,15 @@ const fail = e => {
     setTimeout(() => ld.remove(), 500);
   }, 120);
   window.__ready = true;
+  if (room) {
+    // meet the others already while the newcomer types his name
+    if (!back) pre = connect(room, { ...info(), look: 1 });
+    else start(true);
+    ui.who && ui.who(pre);
+  }
+  // the phone can be gone any second after this
+  document.addEventListener('visibilitychange', () => document.hidden && !menu && g.flush());
+  addEventListener('pagehide', () => !menu && g.flush());
   if (qs.get('auto')) {
     L.r = qs.get('auto');
     start(!!room);

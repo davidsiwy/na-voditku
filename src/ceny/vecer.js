@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { U } from '../gfx.js';
 import { zvuk } from './zvuk.js';
-import { fx, say } from '../audio.js';
+import { fx } from '../audio.js';
 import { jmeno, cislo } from './rekordy.js';
 import { obrazek, PX, PYY, PSX, PSY } from './deska.js';
 import { karta, poslat } from './sdilet.js';
@@ -360,7 +360,7 @@ export class Vecer {
       if (q && q.id === S.list[i].id && t > 0.6 && q.n < q.w) {
         const k = Math.min(q.w, Math.floor((t - 0.6) / 0.11) + 1);
         if (k !== q.n) {
-          if (!q.n) say(q.t, { pitch: 1.35, rate: 1, force: 1 });
+          // hlasy: a voice for the evening comes with his next slice
           q.n = k;
           S.d.kresli(this.slot(i, n));
           zvuk('stroj', { vol: 0.4 });

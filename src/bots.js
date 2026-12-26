@@ -3,10 +3,39 @@ import * as T from 'three';
 import { V3, clamp, lerp, damp, dampA, wrap } from './actors.js';
 import { LEASHES } from './leash.js';
 import { L, MISS } from './data.js';
-import { fx, sample, every, say } from './audio.js';
+import { fx, sample, every } from './audio.js';
 const hyp = Math.hypot,
   pick = a => a[Math.floor(Math.random() * a.length)];
 const r2 = v => Math.round(v * 100) / 100;
+// zeros at the end of a list say nothing
+const trim = a => {
+  while (a.length && !a[a.length - 1]) a.pop();
+  return a;
+};
+const packBody = e =>
+  trim([
+    e.kind === 'dog' ? 1 : 0,
+    r2(e.pos.x),
+    r2(e.pos.z),
+    r2(e.yaw),
+    r2(e.v),
+    r2(e.vx),
+    r2(e.vz),
+    r2(e.air),
+    e.air > 0.03 ? r2(e.vy) : 0,
+    e.run | 0,
+    r2(Math.max(0, e.down)),
+    (e.a.mode === 'drag' ? 1 : 0) + (e.thr ? 2 : 0),
+    e.a.actn || '',
+    e.brace > 0 ? 1 : 0,
+    e.rocket > 0 ? 1 : 0,
+    e.combo | 0,
+    0, // substances travel in e.x.te (fetaci)
+    r2(e.drunk),
+    r2(e.fat),
+    r2(e.tired || 0),
+    Object.keys(e.x).length ? e.x : 0,
+  ]);
 export const bots = {
   steer(e, x, z, sp, dt, run = false, stop = 0.5) {
     const dx = x - e.pos.x,
@@ -340,70 +369,106 @@ export const bots = {
   send(o) {
     if (this.net && this.net.peers.size) this.net.send(o);
   },
-  sendTeam(t) {
-    if (!this.net || (t && t !== this.team0)) return;
-    const q = this.team0;
-    this.send({ k: 't', id: q.id, d: { money: q.money, lt: q.lt, on: q.on, beer: r2(q.beer), inv: q.inv, ups: q.ups, guns: q.guns, ammo: q.ammo, gun: q.gun, bag: q.bag, sac: q.sac || [], m: q.m, mc: q.mc, tags: q.tags, own: q.own } });
-  },
+  // my bodies, a few times a second. Zeros at the end are cut off, a body that does nothing is sent twice a second
   netStep(dt) {
     const n = this.net;
-    if (!n || !n.peers.size) return;
-    if (every('ns', [...n.peers.values()].every(p => n.live(p)) ? 0.08 : 0.15)) {
+    if (!n || !n.others || !this.info.set) return;
+    let far = 0;
+    for (const p of n.peers.values()) if (!p.zz && !n.live(p)) far = 1;
+    if (every('ns', far ? 0.125 : 0.075)) {
       const a = [];
-      for (const e of this.ents)
-        if (e.mine)
-          a.push([
-            e.kind === 'dog' ? 1 : 0,
-            r2(e.pos.x),
-            r2(e.pos.z),
-            r2(e.yaw),
-            r2(e.v),
-            r2(e.air),
-            r2(e.drunk),
-            r2(e.fat),
-            r2(e.tired || 0),
-            e.run | 0,
-            r2(Math.max(0, e.down)),
-            e.a.mode === 'drag' ? 1 : 0,
-            e.a.actn || '',
-            0,
-            e.brace > 0 ? 1 : 0,
-            e.rocket > 0 ? 1 : 0,
-            e.combo | 0,
-            Object.keys(e.x).length ? e.x : 0,
-          ]);
-      this.send({ k: 's', id: this.team0.id, e: a, b: r2(this.team0.beer) });
-    }
-    if (n.isHost && every('nn', 0.17)) {
-      const a = [],
-        P = this.ents.filter(e => !e.mine);
-      if (P.length) {
-        for (const q of this.npcs) if (P.some(e => e.dist(q) < 78)) a.push([q.i, r2(q.pos.x), r2(q.pos.z), r2(q.yaw), r2(q.v), r2(q.down), r2(q.fat), q.st === 'idle' ? 0 : q.st, q.ballT !== undefined ? 1 : 0, (q.a && q.a.actn) || '', Object.keys(q.x).length ? q.x : 0]);
-        for (let i = 0; i < a.length; i += 16) this.send({ k: 'n', a: a.slice(i, i + 16) });
+      for (const e of this.ents) if (e.mine && !(this.waking && e === this.me)) a.push(packBody(e));
+      const s = JSON.stringify(a);
+      if (a.length && (s !== this.lastS || this.time - (this.lastSt || 0) > 0.45)) {
+        this.lastS = s;
+        this.lastSt = this.time;
+        this.send({ k: 's', id: this.team0.id, e: a, b: r2(this.team0.beer) });
       }
     }
+    if (n.isHost && every('nn', 0.16)) this.netPeople();
   },
+  // people of the park: everybody guesses where they walk, only those who do something else are sent
+  netPeople() {
+    const P = this.ents.filter(e => !e.mine && !e.team.hid),
+      T_ = this.time,
+      a = [];
+    if (!P.length) return;
+    for (const q of this.npcs) {
+      let d = 99;
+      for (const e of P) d = Math.min(d, e.dist(q));
+      if (d > 78) continue;
+      const s = q.sent,
+        st = q.st === 'idle' ? 0 : q.st,
+        key = st + '|' + ((q.a && q.a.actn) || '') + (q.ballT !== undefined ? 'b' : '') + (q.down > 0 ? 'd' : '') + (Object.keys(q.x).length ? JSON.stringify(q.x) : '');
+      if (s && s.key === key) {
+        const t = T_ - s.t,
+          k = d > 40 ? 3 : 1,
+          m = Math.min(t, 1) * s.v;
+        if (t < (q.v > 0.1 || s.v > 0.1 ? 1.1 : 2.6) && hyp(s.x + Math.sin(s.yaw) * m - q.pos.x, s.z + Math.cos(s.yaw) * m - q.pos.z) < 0.14 * k && Math.abs(wrap(s.yaw - q.yaw)) < 0.22 * k && Math.abs(s.v - q.v) < 0.45 * k) continue;
+      }
+      q.sent = { x: q.pos.x, z: q.pos.z, yaw: q.yaw, v: q.v, t: T_, key };
+      a.push(trim([q.i, r2(q.pos.x), r2(q.pos.z), r2(q.yaw), r2(q.v), r2(Math.max(0, q.down)), r2(q.fat), st, q.ballT !== undefined ? 1 : 0, (q.a && q.a.actn) || '', Object.keys(q.x).length ? q.x : 0]));
+    }
+    for (let i = 0; i < a.length; i += 18) this.send({ k: 'n', a: a.slice(i, i + 18) });
+  },
+  // a body from another phone: keep it going the way it went, and slide towards the truth. Never stand still between two messages
   netMove(e, dt) {
-    const N = e.net;
+    const N = e.net,
+      t = e.team;
     if (!N) return;
     N.t += dt;
-    const px = N.x + Math.sin(N.yaw) * N.v * Math.min(N.t, 0.25),
-      pz = N.z + Math.cos(N.yaw) * N.v * Math.min(N.t, 0.25),
-      d = hyp(px - e.pos.x, pz - e.pos.z),
-      k = d > 6 ? 1 : 1 - Math.exp(-11 * dt),
-      ox = e.pos.x,
+    const fly = N.vy || N.air > 0.05,
+      s = Math.min(N.t, fly ? 1.2 : 0.35);
+    // the dog my own owner spins hangs on my leash, not on the message
+    if (t.sp && e.kind === 'dog' && t.owner.mine) {
+      const S = t.sp;
+      e.pos.x = t.owner.pos.x + Math.sin(S.a) * S.R;
+      e.pos.z = t.owner.pos.z + Math.cos(S.a) * S.R;
+      e.air = damp(e.air, 0.35 + Math.min(0.75, (S.w - 2.4) * 0.09), 7, dt);
+      e.yaw = S.a + Math.PI;
+      e.pos.y = this.W.height(e.pos.x, e.pos.z);
+      e.sp = S.w * S.R;
+      return;
+    }
+    let px = N.x + N.vx * s,
+      pz = N.z + N.vz * s;
+    // both ends of a taut leash belong to different phones: do not guess him farther than the leash allows
+    if (t === this.team0 && t.on && !fly && !t.leash.wraps.length) {
+      const o = this.me,
+        L = t.leash.L + 0.45 + t.leash.d.el * 2.5,
+        D = hyp(px - o.pos.x, pz - o.pos.z),
+        D0 = hyp(N.x - o.pos.x, N.z - o.pos.z),
+        M = Math.max(L, D0);
+      if (o !== e && D > M) {
+        px = o.pos.x + ((px - o.pos.x) / D) * M;
+        pz = o.pos.z + ((pz - o.pos.z) / D) * M;
+      }
+    }
+    const ox = e.pos.x,
       oz = e.pos.z;
-    e.pos.x += (px - e.pos.x) * k;
-    e.pos.z += (pz - e.pos.z) * k;
-    e.vx = (e.pos.x - ox) / dt;
-    e.vz = (e.pos.z - oz) / dt;
+    let x = ox,
+      z = oz;
+    if (N.t < 0.35) {
+      x += N.vx * dt;
+      z += N.vz * dt;
+    }
+    const d = hyp(px - x, pz - z),
+      k = d > 7 ? 1 : 1 - Math.exp(-(d > 1.5 ? 12 : 8) * dt);
+    // a wrong guess (he was jerked back by the leash) is walked back quickly, never jumped
+    const c = d > 7 ? 1 : Math.min(k, ((3 + 4 * d) * dt) / (d || 1));
+    e.pos.x = x + (px - x) * c;
+    e.pos.z = z + (pz - z) * c;
+    e.vx = d > 7 ? N.vx : (e.pos.x - ox) / dt;
+    e.vz = d > 7 ? N.vz : (e.pos.z - oz) / dt;
+    if (d > 7) t.leash.init = false;
     e.yaw = dampA(e.yaw, N.yaw, 13, dt);
     e.v = damp(e.v, N.v, 12, dt);
-    e.sp = Math.abs(e.v);
-    e.air = damp(e.air, N.air, 14, dt);
+    e.sp = Math.max(Math.abs(e.v), e.down > 0 || fly ? hyp(e.vx, e.vz) : 0);
+    e.vy = N.vy - 11 * s;
+    e.air = damp(e.air, fly ? Math.max(0, N.air + N.vy * s - 5.5 * s * s) : N.air, fly ? 22 : 14, dt);
     e.pos.y = this.W.height(e.pos.x, e.pos.z);
     if (e.down > 0) e.down -= dt;
-    e.a.spin = e.run === 1 ? 1 : 0;
+    e.a.spin = e.run === 1 || N.thr ? 1 : 0;
   },
   npcNet(n, dt) {
     const N = n.net;
@@ -418,7 +483,7 @@ export const bots = {
     }
     if (N) {
       N.t += dt;
-      const s = Math.min(N.t, 0.3),
+      const s = Math.min(N.t, 1),
         px = N.x + Math.sin(N.yaw) * N.v * s,
         pz = N.z + Math.cos(N.yaw) * N.v * s,
         d = hyp(px - n.pos.x, pz - n.pos.z),
@@ -444,70 +509,23 @@ export const bots = {
       if (t.owner.ctl === 'net' && o.e.some(q => !q[0])) t.beer = o.b;
       for (const q of o.e) {
         const e = q[0] ? t.dog : t.owner;
-        if (e.ctl !== 'net') continue;
-        e.net = { x: q[1], z: q[2], yaw: q[3], v: q[4], air: q[5], t: 0 };
-        e.drunk = q[6];
-        e.fat = q[7];
-        e.tired = q[8];
-        e.run = q[9];
-        e.combo = q[16];
-        e.x = q[17] || {};
-        if (q[10] > 0.2 && e.down <= 0) {
-          e.down = q[10];
-          if (q[0]) {
-            e.a.tumD = e.a.tumble = q[10];
-            e.a.tumN = 1;
-          } else {
-            e.a.fallT = q[10] + 0.4;
-            e.a.setMode('stand');
-            e.a.setMode('fall');
-          }
-        }
-        if (!q[0]) {
-          if (q[11]) e.a.setMode('drag');
-          else if (e.a.mode === 'drag') e.a.setMode('stand');
-          e.brace = q[14] ? 0.3 : 0;
-        }
-        if (q[12] !== (e.lact || '')) {
-          e.lact = q[12];
-          if (q[12]) e.a.do(q[12], q[12] === 'pee' ? 5 : 2.2);
-          else e.a.actn = null;
-          if (q[12] === 'pee') e.pee = 1;
-        }
-        e.rocket = q[15] ? 0.3 : 0;
+        if (e.ctl === 'net') this.unpackBody(e, q, p);
       }
-      return;
-    }
-    if (o.k === 't') {
-      const t = T0;
-      if (!t) return;
-      const d = o.d,
-        lt = d.lt !== t.lt;
-      const on = d.on !== t.on;
-      if (t === this.team0 || who === t) {
-        Object.assign(t, { ...d, on: t.on });
-        if (lt) {
-          t.leash.set(d.lt);
-          t.leash.init = false;
-        }
-        if (on) this.setLeash(t, d.on, 1);
-        if (t === this.team0) {
-          this.ui.money(t.money, 0);
-          if (this.lm !== t.m) {
-            this.lm = t.m;
-            this.ui.mission(this.mText(), 0, '');
-          }
-        }
+      if (t.hid) {
+        t.hid = 0;
+        t.owner.a.mesh.visible = t.dog.a.mesh.visible = true;
+        t.leash.init = false;
       }
       return;
     }
     if (o.k === 'n') {
+      if (id !== this.net.hid) return; // two may run the world for a moment, one of them is right
       for (const q of o.a) {
         const n = this.npcBy(q[0]);
         if (!n) continue;
-        n.net = { x: q[1], z: q[2], yaw: q[3], v: q[4], t: 0 };
+        n.net = { x: q[1], z: q[2], yaw: q[3] || 0, v: q[4] || 0, t: 0 };
         if (q[5] > 0.3 && n.down <= 0) n.fall(q[5], 0, 0);
-        n.fat = q[6];
+        n.fat = q[6] || 0;
         n.st = q[7] || 'idle';
         if (q[8] && n.ballT === undefined) n.ballT = 9;
         if (!q[8]) {
@@ -589,107 +607,41 @@ export const bots = {
       if (o.t === 'duel') this.ui.toast('Partner vyzval alfu');
     }
   },
-  swapSeats() {
-    const t = this.team0,
-      me = this.me === t.owner ? 'dog' : 'owner';
-    t.owner.ctl = me === 'owner' ? 'me' : 'net';
-    t.dog.ctl = me === 'dog' ? 'me' : 'net';
-    this.setRole(me);
-    this.info.r = me;
-    this.net.setMe(this.info);
-    this.ui.toast('Role prohozeny');
-  },
-  // room membership: players pair up in the order they arrive
-  joinRoom(net, info) {
-    this.net = net;
-    this.info = info;
-    const t = this.team0;
-    t.id = net.id;
-    this.syncAt = this.time + 2.4;
-  },
-  syncTeams() {
-    const n = this.net;
-    if (!n) return;
-    const I = this.info,
-      P = [...n.peers.values()];
-    if (!I.mate && !I.mt && !I.set) {
-      const l = P.filter(p => !p.me.mate && (!p.me.mt || p.me.mt === n.id) && p.t < n.t0 && p.me.set).sort((a, b) => a.t - b.t)[0];
-      if (l) {
-        I.mate = l.id;
-        I.r = l.me.r === 'dog' ? 'owner' : 'dog';
-      }
-      I.set = 1;
-      n.setMe(I);
-    }
-    if (I.mate) {
-      const l = n.peers.get(I.mate);
-      if (!l) {
-        I.mate = null;
-        this.team0.id = n.id;
-        for (const e of [this.team0.owner, this.team0.dog]) if (e.ctl === 'net') e.ctl = 'bot';
-        n.setMe(I);
-        this.ui.toast('Partner odešel, hraje robot');
-      } else if (l.me.mt && l.me.mt !== n.id) {
-        I.mate = null;
-        n.setMe(I);
-        this.fresh();
-      } else if (this.team0.id !== l.id) {
-        this.adopt(l);
-      }
-    } else {
-      const c = P.filter(p => p.me.mate === n.id).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
-      const m = I.mt && n.peers.has(I.mt) && n.peers.get(I.mt).me.mate === n.id ? I.mt : (c[0] && c[0].id) || null;
-      if (m !== (I.mt || null)) {
-        I.mt = m;
-        n.setMe(I);
-        const t = this.team0;
-        if (m) {
-          if (this.role === 'both') this.setRole('owner');
-          const o = this.me === t.owner ? t.dog : t.owner;
-          o.ctl = 'net';
-          t.mate = m;
-          I.r = this.role;
-          n.setMe(I);
-          this.ui.toast(n.peers.get(m).me.n + ' hraje s tebou');
-        } else {
-          for (const e of [t.owner, t.dog]) if (e.ctl === 'net') e.ctl = 'bot';
-          t.mate = null;
-          this.ui.toast('Partner odešel, hraje robot');
-        }
+  unpackBody(e, q, p) {
+    const [, x, z, yaw = 0, v = 0, vx = 0, vz = 0, air = 0, vy = 0, run = 0, down = 0, m = 0, act = '', brace, rocket, combo = 0, trip, drunk = 0, fat = 0, tired = 0, ex] = q;
+    // I threw him and see him fly already, his own phone does not know yet
+    if (e.predT > this.time && !(m & 2)) return;
+    e.predT = 0;
+    e.net = { x, z, yaw, v, vx, vz, air, vy, thr: m & 2, t: Math.min(0.12, ((p && p.rtt) || 0) / 2500) };
+    e.drunk = drunk;
+    e.fat = fat;
+    e.tired = tired;
+    e.run = run;
+    e.combo = combo;
+    e.x = ex || {};
+    const dog = e.kind === 'dog';
+    if (down > 0.2 && e.down <= 0) {
+      e.down = down;
+      if (dog) {
+        e.a.tumD = e.a.tumble = down;
+        e.a.tumN = 1;
+      } else {
+        e.a.fallT = down + 0.4;
+        e.a.setMode('stand');
+        e.a.setMode('fall');
       }
     }
-    for (const p of P)
-      if (!p.me.mate && p.me.set && p.id !== I.mate) {
-        let t = this.teams.find(q => q.id === p.id);
-        if (!t) {
-          t = this.addTeam({ id: p.id, owner: p.me.od, dog: p.me.dd, ol: p.me.ol, dl: p.me.dl });
-          t.owner.ctl = t.dog.ctl = 'net';
-        }
-        t.mate = p.me.mt || null;
-        t.name = p.me.n;
-      }
-    for (const t of [...this.teams]) if (t !== this.team0 && !n.peers.has(t.id)) this.removeTeam(t);
-    this.ui.party(this);
-  },
-  adopt(l) {
-    const old = this.team0;
-    this.removeTeam(old);
-    let t = this.teams.find(q => q.id === l.id);
-    if (!t) t = this.addTeam({ id: l.id, owner: l.me.od, dog: l.me.dd, ol: l.me.ol, dl: l.me.dl });
-    this.team0 = t;
-    const r = this.info.r;
-    t.owner.ctl = r === 'owner' ? 'me' : 'net';
-    t.dog.ctl = r === 'dog' ? 'me' : 'net';
-    this.setRole(r);
-    this.snap = 1;
-    this.ui.toast('Hraješ s: ' + l.me.n);
-  },
-  fresh() {
-    const I = this.info,
-      n = this.net;
-    const t = this.addTeam({ id: n.id, owner: I.od, dog: I.dd, ol: I.ol, dl: I.dl });
-    this.team0 = t;
-    this.setRole(I.r === 'dog' ? 'dog' : 'owner');
-    this.snap = 1;
+    if (!dog) {
+      if (m & 1) e.a.setMode('drag');
+      else if (e.a.mode === 'drag') e.a.setMode('stand');
+      e.brace = brace ? 0.3 : 0;
+    }
+    if (act !== (e.lact || '')) {
+      e.lact = act;
+      if (act) e.a.do(act, act === 'pee' ? 5 : 2.2);
+      else e.a.actn = null;
+      if (act === 'pee') e.pee = 1;
+    }
+    e.rocket = rocket ? 0.3 : 0;
   },
 };

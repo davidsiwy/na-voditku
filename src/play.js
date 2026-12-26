@@ -8,7 +8,9 @@ import { item } from './bits.js';
 import { BOSSES } from './roster.js';
 import { Npc } from './npc.js';
 import * as A from './audio.js';
+import { speak } from './hlasy/hlas.js';
 import { rng, toGeo, lin } from './lp.js';
+import { load } from './save.js';
 import { flatMat, U } from './gfx.js';
 const hyp = Math.hypot,
   pick = a => a[Math.floor(Math.random() * a.length)],
@@ -18,8 +20,8 @@ export const play = {
   bubble(e, t, o = {}) {
     const p = e.pos;
     if (!e.a || hyp(p.x - this.cam.p.x, p.z - this.cam.p.z) > 26) return;
-    this.ui.bubble(e, t, o);
-    A.say(t, { x: p.x, z: p.z, pitch: o.pitch, force: o.force, vol: o.lang ? 0 : 0.9 });
+    // the bubble stays as long as he speaks
+    this.ui.bubble(e, t, { ...o, dur: speak(e, t, o) });
   },
   pop(t, p, c) {
     if (hyp(p.x - this.cam.p.x, p.z - this.cam.p.z) < 40) this.ui.pop(t, p, c);
@@ -571,8 +573,9 @@ export const play = {
     const a = e.a,
       hm = a && !a.human,
       br = hm ? a.H.B.bark : 0.66;
-    sample(hm && br > 1.15 ? 'stek' : 'haf', { x: e.pos.x, z: e.pos.z, rate: (hm ? br : 0.72) * (0.94 + Math.random() * 0.12), vol: 0.85 });
-    if (e.team && !hm && Math.random() < 0.25) A.say('Haf!', { pitch: 0.5, rate: 1.3 });
+    // a man on all fours sometimes just says it
+    if (!hm && e.team && Math.random() < 0.3) speak(e, 'Haf!', { force: 1 });
+    else sample(hm && br > 1.15 ? 'stek' : 'haf', { x: e.pos.x, z: e.pos.z, rate: (hm ? br : 0.72) * (0.94 + Math.random() * 0.12), vol: 0.85 });
     this.parts.burst(a ? a.mouth(V3()) : e.pos, 3, [1, 1, 1], { v: 1.4, up: 0.8, s: 0.02 });
     this.bubbleQ(e, hm ? pick(['HAF!', 'VRR!', 'HAF HAF!']) : pick(['HAF!', 'HAF HAF!', 'VRRR!']));
   },
@@ -1523,13 +1526,13 @@ export const play = {
     clearTimeout(this.sv);
     this.sv = setTimeout(() => {
       try {
-        if (this.solo_) localStorage.setItem('navoditku1', JSON.stringify(this.soloState()));
+        if (this.solo_) this.soloSave();
       } catch {}
     }, 400);
   },
   load() {
     try {
-      return JSON.parse(localStorage.getItem('navoditku1') || 'null');
+      return load('navoditku1');
     } catch {
       return null;
     }

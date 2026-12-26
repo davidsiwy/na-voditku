@@ -221,7 +221,7 @@ function touch(g, k, n) {
   if (h('h')) {
     k.vx *= 0.86;
     k.vz *= 0.86;
-    if (k.hit.size === 3) line(g, n, 'koule', { at: 1500 });
+    if (!n.kind && !n.quad && (k.hit.size === 1 || k.hit.size === 3)) line(g, n, k.hit.size === 1 ? 'kuzel' : 'koule', { at: 1500, force: k.hit.size === 3 });
     return resend(g, k);
   }
   if (k.bag && !n.kind && !n.quad && free(n) && !h('f') && !h('s') && !h('a') && !h('g')) effect(g, n, 'hlava', { fl: k.fl });

@@ -1,39 +1,62 @@
-// Sound: real recordings (CC0), cartoon effects made on the fly, ambience, pub music and spoken lines.
-let on0 = true; try { on0 = localStorage.getItem('navoditkuS') !== '0'; } catch { } const S = { ctx: null, on: on0, buf: null, idx: null, voice: null, vol: 1, cool: {} }; const rnd = (a, b) => a + Math.random() * (b - a);
+// Sound: real recordings (CC0), cartoon effects made on the fly, ambience and pub music. Spoken lines are in hlasy/hlas.js.
+let on0 = true; try { on0 = localStorage.getItem('navoditkuS') !== '0'; } catch { } const S = { ctx: null, on: on0, buf: null, idx: null, vol: 1, cool: {} }; const rnd = (a, b) => a + Math.random() * (b - a);
 export const audio = S;
 // iPhones mute web audio with the ring switch unless a media element plays; every touch also wakes a sleeping context
 let med; const silent = () => { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, s) => [...s].forEach((c, i) => b[o + i] = c.charCodeAt(0)); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
-let uT = -9e9,
-  uN = 0;
+const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+// "playback" also plays with the ring switch off, but a running phone call forbids it; "ambient" mixes into the call
+const session = type => {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type;
+  } catch {}
+};
+const running = () => !!S.ctx && S.ctx.state === 'running';
+let tryT = -9e9,
+  firstT = 0,
+  tries = 0,
+  checkT = 0;
+function resume() {
+  const p = S.ctx.resume();
+  p && p.catch && p.catch(() => {});
+}
+// somebody else owns the sound (a call): stop fighting for it and mix in
+function mixIn() {
+  if (!navigator.audioSession || S.amb) return;
+  S.amb = 1;
+  if (med) med.pause();
+  session('ambient');
+  resume();
+}
+// called by every touch. Costs nothing while the sound runs; waking it is expensive on an iPhone, so with pauses
 export function unlock() {
   if (!S.ctx) return;
-  const now = performance.now(),
-    ok = S.ctx.state === 'running',
-    ph = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-  if (ok && !S.woke) {
-    S.woke = 1;
-    const s = S.ctx.createBufferSource();
-    s.buffer = S.ctx.createBuffer(1, 1, 22050);
-    s.connect(S.ctx.destination);
-    s.start(0);
-  }
-  if (ok && (!ph || S.amb || (med && !med.paused))) return;
-  // waking the sound costs a lot on an iPhone, so at most once in a while
-  if (now - uT < (uN > 3 ? 6000 : 900)) return;
-  uT = now;
-  uN++;
-  // a running phone call owns the sound: mix into it instead of fighting for it
-  if (!ok && uN > 1 && !S.amb && navigator.audioSession)
-    try {
-      navigator.audioSession.type = 'ambient';
-      S.amb = 1;
-      if (med) med.pause();
-    } catch {}
+  const ok = running();
+  if (ok) tries = 0;
+  if (ok && (!IPHONE || S.amb || !S.on || (med && !med.paused))) return;
+  const t = performance.now();
+  if (t - tryT < (tries > 4 ? 4000 : tries > 1 ? 1200 : 250)) return;
+  tryT = t;
+  if (!tries++) firstT = t;
   if (!ok) {
-    const p = S.ctx.resume();
-    p && p.catch && p.catch(() => {});
+    if (IPHONE && t - firstT > 900) mixIn();
+    resume();
+    try {
+      const s = S.ctx.createBufferSource();
+      s.buffer = S.ctx.createBuffer(1, 1, 22050);
+      s.connect(S.ctx.destination);
+      s.start(0);
+    } catch {}
+    // still silent a moment after a touch means that a call holds it
+    clearTimeout(checkT);
+    // (a slow start of the page is not a call, so it gets two chances)
+    if (IPHONE)
+      checkT = setTimeout(() => {
+        if (running() || document.hidden) return;
+        resume();
+        checkT = setTimeout(() => !running() && !document.hidden && mixIn(), 700);
+      }, 800);
   }
-  if (ph && !S.amb && S.on) {
+  if (IPHONE && !S.amb && S.on) {
     if (!med) {
       med = document.createElement('audio');
       med.src = silent();
@@ -48,14 +71,40 @@ export function unlock() {
     }
   }
 }
-for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => { if (S.ctx) unlock(); }, { capture: true, passive: true }); document.addEventListener('visibilitychange', () => { if (med) document.hidden ? med.pause() : S.on && med.play().catch(() => { }); });
+// a call that comes in the middle of the game: the browser says "interrupted" and does not come back by itself
+function watch() {
+  S.ctx.addEventListener('statechange', () => {
+    if (S.ctx.state !== 'interrupted' || document.hidden) return;
+    tries = 0;
+    mixIn();
+    for (const d of [300, 1500, 4000]) setTimeout(() => !running() && !document.hidden && resume(), d);
+  });
+}
+for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, unlock, { capture: true, passive: true });
+addEventListener('pointerdown', e => e.pointerType === 'mouse' && unlock(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (med) med.pause();
+    return;
+  }
+  tries = 0;
+  if (!S.ctx) return;
+  // back from another app: the call may be over, so try the full sound once more
+  if (S.amb) {
+    S.amb = 0;
+    session('playback');
+  }
+  if (!running()) resume();
+  if (med && S.on) med.play().catch(() => {});
+});
+export const noise = () => S.noise;
 export async function initAudio() {
-  if (S.ctx) { unlock(); return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = S.ctx = new A(); S.comp = c.createDynamicsCompressor(); S.comp.threshold.value = -14; S.comp.ratio.value = 5; S.comp.connect(c.destination); S.main = c.createGain(); S.main.gain.value = S.on ? .9 : 0; S.main.connect(S.comp);
+  if (S.ctx) { unlock(); return; } session('playback'); const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = S.ctx = new A(); watch(); S.comp = c.createDynamicsCompressor(); S.comp.threshold.value = -14; S.comp.ratio.value = 5; S.comp.connect(c.destination); S.main = c.createGain(); S.main.gain.value = S.on ? .9 : 0; S.main.connect(S.comp);
   const n = c.sampleRate * 1.5, b = S.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const ir = c.createBuffer(2, c.sampleRate * .9, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3; } S.rev = c.createConvolver(); S.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .22; S.rev.connect(rg); rg.connect(S.main); c.resume(); unlock();
-  const [ab, ix] = await Promise.all([fetch('snd/s.mp3').then(r => r.arrayBuffer()), fetch('snd/s.json').then(r => r.json())]); S.idx = ix; S.buf = await new Promise((r, j) => { const p = c.decodeAudioData(ab, r, j); if (p && p.catch) p.catch(j); }).catch(() => null); ambience(); pickVoice();
+  const [ab, ix] = await Promise.all([fetch('snd/s.mp3').then(r => r.arrayBuffer()), fetch('snd/s.json').then(r => r.json())]); S.idx = ix; S.buf = await new Promise((r, j) => { const p = c.decodeAudioData(ab, r, j); if (p && p.catch) p.catch(j); }).catch(() => null); ambience();
 }
 export function menuMusic(on) { S.menu = on; }
-export function setSound(on) { S.on = on; try { localStorage.setItem('navoditkuS', on ? '1' : '0'); } catch { } if (!on && med) med.pause(); else if (on) unlock(); if (S.main) S.main.gain.setTargetAtTime(on ? .9 : 0, S.ctx.currentTime, .05); if (!on && window.speechSynthesis) speechSynthesis.cancel(); }
+export function setSound(on) { S.on = on; try { localStorage.setItem('navoditkuS', on ? '1' : '0'); } catch { } if (!on && med) med.pause(); else if (on) unlock(); if (S.main) S.main.gain.setTargetAtTime(on ? .9 : 0, S.ctx.currentTime, .05); }
 export function listener(x, z, yaw) { S.lx = x; S.lz = z; S.lyaw = yaw; }
 function place(vol, x, z) { const c = S.ctx, g = c.createGain(); let v = vol; if (x !== undefined && S.lx !== undefined) { const dx = x - S.lx, dz = z - S.lz, d = Math.hypot(dx, dz); v *= 1 / (1 + Math.max(0, d - 3) * .16); if (d > 90) v = 0; if (c.createStereoPanner) { const p = c.createStereoPanner(); const a = Math.atan2(dx, dz) - S.lyaw; p.pan.value = Math.max(-.8, Math.min(.8, -Math.sin(a) * Math.min(1, d / 6))); g.connect(p); p.connect(S.main); } else g.connect(S.main); } else g.connect(S.main); g.gain.value = v; return g; }
 // recorded sample
@@ -87,10 +136,7 @@ let night = false; export function ambience(n = night) { night = n; layer('ptaci
 let pee = null; export function stream(v) { if (!S.ctx || !S.on) return; if (!pee) { if (v <= 0) return; const c = S.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = S.noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2300; f.Q.value = .9; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(S.main); s.start(); pee = { s, f, g }; } pee.g.gain.setTargetAtTime(v * .22, S.ctx.currentTime, .06); pee.f.frequency.setTargetAtTime(1900 + Math.random() * 900, S.ctx.currentTime, .05); }
 // pub music: a tiny oom-pah band that only plays near the pub
 const N = f => 440 * 2 ** ((f - 69) / 12); let mus = null; export function music(v) {
-  if (!S.ctx || !S.buf) return; if (!mus) { if (v < .02) return; const c = S.ctx, g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; g.gain.value = 0; f.connect(g); g.connect(S.main); mus = { g, f, t: c.currentTime + .1, i: 0 }; } mus.g.gain.setTargetAtTime(v * .30, S.ctx.currentTime, .4); if (v < .01) { mus.t = Math.max(mus.t, S.ctx.currentTime); return; }
+  if (!S.ctx || !S.buf) return; if (!mus) { if (v < .02) return; const c = S.ctx, g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; g.gain.value = 0; f.connect(g); g.connect(S.main); mus = { g, f, t: c.currentTime + .1, i: 0 }; } mus.g.gain.setTargetAtTime(v * .30 * (S.duck || 1), S.ctx.currentTime, .4); if (v < .01) { mus.t = Math.max(mus.t, S.ctx.currentTime); return; }
   const b = .23, ch = [[48, 64, 67, 72], [48, 64, 67, 72], [43, 62, 65, 71], [43, 62, 65, 71], [43, 62, 65, 71], [43, 62, 65, 71], [48, 64, 67, 72], [48, 64, 67, 72], [53, 65, 69, 72], [53, 65, 69, 72], [48, 64, 67, 72], [48, 64, 67, 72], [43, 62, 65, 71], [43, 62, 65, 71], [48, 64, 67, 72], [48, 64, 67, 72]], mel = [76, 0, 79, 76, 72, 0, 76, 0, 74, 0, 77, 74, 71, 0, 67, 0, 74, 0, 77, 79, 77, 0, 74, 0, 76, 79, 84, 79, 76, 0, 72, 0, 81, 0, 84, 81, 77, 0, 81, 0, 79, 0, 76, 72, 76, 0, 79, 0, 77, 76, 74, 71, 67, 69, 71, 74, 72, 0, 76, 72, 72, 0, 0, 0];
   while (mus.t < S.ctx.currentTime + .5) { const i = mus.i, bar = Math.floor(i / 4) % 16, k = i % 4, C = ch[bar], t = mus.t; if (k === 0) tone(mus.f, N(C[0] - 12), N(C[0] - 12), t, .24, 'triangle', .95, .01); if (k === 2) tone(mus.f, N(C[0] - 5), N(C[0] - 5), t, .22, 'triangle', .8, .01); if (k % 2 === 1) for (const q of C.slice(1)) tone(mus.f, N(q - 12), N(q - 12), t, .12, 'sawtooth', .13, .008); const m = mel[i % 64]; if (m) { tone(mus.f, N(m), N(m), t, .24, 'square', .13, .012); tone(mus.f, N(m) * 1.006, N(m) * 1.006, t, .24, 'sawtooth', .10, .012); } mus.i++; mus.t += b; }
 }
-// spoken lines, in Czech when the device has a Czech voice
-function pickVoice() { if (!window.speechSynthesis) return; const f = () => { const v = speechSynthesis.getVoices().filter(q => /^cs/i.test(q.lang)); S.voice = v[0] || null; S.voices = v; }; f(); speechSynthesis.onvoiceschanged = f; }
-export function say(t, o = {}) { if (!S.on || !window.speechSynthesis || !S.voice || o.vol === 0) return; if (speechSynthesis.speaking && !o.force) return; if (o.x !== undefined && S.lx !== undefined && Math.hypot(o.x - S.lx, o.z - S.lz) > 16) return; const u = new SpeechSynthesisUtterance(t.replace(/[^\p{L}\p{N}\s.,!?]/gu, '')); u.voice = S.voice; u.lang = 'cs-CZ'; u.pitch = o.pitch ?? 1; u.rate = o.rate ?? 1.1; u.volume = o.vol ?? .9; if (o.force) speechSynthesis.cancel(); speechSynthesis.speak(u); }

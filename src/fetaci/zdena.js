@@ -77,14 +77,14 @@ export default {
       o = t.owner,
       d = t.dog,
       on = tr.ph === 2 || tr.ph === 3;
-    if (on && !o.a0 && !d.a0) {
+    if (on && !o.telo0 && !d.telo0) {
       vymen(g, o, naCtyri);
       if (!d.def.breed) vymen(g, d, naDve);
-      for (const q of [o, d]) g.parts.burst(q.a0 ? q.a0.neck((q.jv ||= V3())) : q.pos, 10, [1, 1, 1], { v: 1.6, up: 1.4, s: 0.05, g: 0, d: 0.5 });
+      for (const q of [o, d]) g.parts.burst(q.telo0 ? q.telo0.neck((q.jv ||= V3())) : q.pos, 10, [1, 1, 1], { v: 1.6, up: 1.4, s: 0.05, g: 0, d: 0.5 });
       fx('skyt', { x: o.pos.x, z: o.pos.z });
     } else if (!on) this.zpet(g, t);
     if (!on) return;
-    if (d.a0) {
+    if (d.telo0) {
       const D = d.a;
       D.leashT = t.on ? o.a.neck((d.zl ||= V3())) : null;
       D.tension = 0.5;
@@ -93,7 +93,7 @@ export default {
       if (tah && D.mode === 'stand') D.setMode('drag');
       else if (!tah && D.mode === 'drag' && hyp(d.vx, d.vz) < 2) D.setMode('stand');
     }
-    if (o.a0) {
+    if (o.telo0) {
       o.a.beer = false;
       o.a.fat = o.fat;
       o.a.face.tongue = damp(o.a.face.tongue || 0, Math.abs(o.v) > 3 ? 0.8 : 0.15, 4, dt);
@@ -131,9 +131,9 @@ export default {
   },
   zpet(g, t) {
     const o = t.owner;
-    if (!o.a0 && !t.dog.a0) return;
+    if (!o.telo0 && !t.dog.telo0) return;
     for (const q of [o, t.dog]) {
-      if (q.a0) g.parts.burst(q.a.neck((q.jv ||= V3())), 10, [1, 1, 1], { v: 1.6, up: 1.4, s: 0.05, g: 0, d: 0.5 });
+      if (q.telo0) g.parts.burst(q.a.neck((q.jv ||= V3())), 10, [1, 1, 1], { v: 1.6, up: 1.4, s: 0.05, g: 0, d: 0.5 });
       vrat(g, q);
     }
     o.a.beer = true;

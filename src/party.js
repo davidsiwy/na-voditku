@@ -3,6 +3,7 @@ import { encode } from 'uqr';
 import { rooms, crewSum } from './crew.js';
 import { fx, audio, setSound, initAudio, unlock } from './audio.js';
 import { lvlOf } from './story.js';
+import { get, set } from './save.js';
 const $ = (h, p) => {
     const t = document.createElement('template');
     t.innerHTML = h.trim();
@@ -40,7 +41,7 @@ const b64 = b =>
   un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const pipe = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
 export const packSave = async () => {
-  const s = localStorage.getItem('navoditku1');
+  const s = get('navoditku1');
   if (!s) return '';
   const b = new TextEncoder().encode(s);
   try {
@@ -105,7 +106,7 @@ export const partyUi = {
         return;
       }
       const I = g.info || {},
-        L = [[I.n || 'Ty', g.role, 1], ...[...g.net.peers.values()].map(q => [q.me.n, q.me.r, 0])];
+        L = [[I.n || 'Ty', g.role, 1], ...[...g.net.peers.values()].filter(q => q.me.set).map(q => [q.me.n + (g.net.awake(q) ? '' : ' 💤'), q.me.r, 0])];
       p.querySelector('.pl2').innerHTML =
         L.map(([n, ro, me]) => `<span class=on>${ro === 'dog' ? '🐕' : '🧍'} ${esc(n)}${me ? ' (ty)' : ''}</span>`).join('') +
         (L.length < 6 ? `<span>${L.length < 2 ? 'Čekám na kámoše…' : `ještě ${6 - L.length} ${6 - L.length === 1 ? 'místo' : 6 - L.length < 5 ? 'místa' : 'míst'}`}</span>` : '');
@@ -308,9 +309,9 @@ export const partyUi = {
     const t = await openSave(code);
     history.replaceState(null, '', location.pathname);
     if (!t) return false;
-    const old = localStorage.getItem('navoditku1');
+    const old = get('navoditku1');
     if (!old) {
-      localStorage.setItem('navoditku1', t);
+      set('navoditku1', t);
       return true;
     }
     if (old === t || this.alone) return false;
@@ -327,7 +328,7 @@ export const partyUi = {
         const q = e.target.closest('button');
         if (!q) return;
         if (q.dataset.a === '1') {
-          localStorage.setItem('navoditku1', t);
+          set('navoditku1', t);
           y = true;
         }
         this.close();
@@ -351,6 +352,13 @@ export const partyUi = {
         else this.toast('Ťukni kamkoliv, ať se zvuk rozjede');
       } else this.toast('Zvuk vypnutej');
     }, 260);
+  },
+  // under the name on the title page of a party: who is in the park right now
+  who(n) {
+    const el = this.mn && this.mn.querySelector('#who');
+    if (!el || !n) return;
+    const l = [...n.peers.values()].filter(p => p.me.set && n.awake(p)).map(p => esc(p.me.n));
+    el.innerHTML = l.length ? 'V parku ' + (l.length > 1 ? 'jsou ' : 'je ') + l.join(', ').replace(/, ([^,]*)$/, ' a $1') : '';
   },
   sndIcon() {
     const b = this.sb;

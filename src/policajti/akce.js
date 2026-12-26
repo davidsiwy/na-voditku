@@ -253,7 +253,8 @@ export function canSee(g, n, e, r = sees[n.o.k] || 15) {
   const d = hyp(e.pos.x - n.pos.x, e.pos.z - n.pos.z);
   if (d > r || n.down > 0) return false;
   const hid = g.hidden(e);
-  if (hid && !(e.known === 1 && d < 14)) return false;
+  // Kubátová may not step on the grass, so a bush she knows about must not keep them all waiting for ever
+  if (hid && !(e.known === 1 && d < 14 && n.o.k !== 'kub')) return false;
   // walls and thick trunks
   for (let i = 1.2; i < d - 0.8; i += 1.4) {
     const x = n.pos.x + ((e.pos.x - n.pos.x) * i) / d,
@@ -451,7 +452,6 @@ export function pulled(g, H, id) {
 }
 
 // ---------- how they walk ----------
-const move = (g, n, x, z, sp, dt, stop) => n.go(x, z, sp, dt, stop);
 function leaveStep(g) {
   for (const n of g.npcs) {
     if (n.type !== 'cop' || n.x.off || n.o.k === 'ker') continue;
@@ -488,12 +488,35 @@ function onPath(g, n, tx, tz, sp, dt) {
   else if (n.v < sp * 0.7) n.v += (sp - n.v) * Math.min(1, dt * 4);
   return false;
 }
-// a way round the trees for everybody else
+// a way round the trees for everybody else. Whoever does not get on for a moment tries it sideways,
+// n.stuck counts how many times in a row (Rek then gives up that crumb or sausage)
 export function steer(g, n, x, z, sp, dt, stop) {
-  const r = move(g, n, x, z, sp, dt, stop);
-  if (!r && n.v > 1) {
+  const S = (n.sk ||= { t: 0, x: n.pos.x, z: n.pos.z, side: 1, to: 0 }),
+    dx = x - n.pos.x,
+    dz = z - n.pos.z,
+    d = hyp(dx, dz) || 1;
+  if (d < stop) {
+    S.t = n.stuck = 0;
+    return n.go(x, z, sp, dt, stop);
+  }
+  if ((S.t += dt) > 0.7) {
+    if (hyp(n.pos.x - S.x, n.pos.z - S.z) < sp * 0.15) {
+      n.stuck = (n.stuck || 0) + 1;
+      S.side = -S.side;
+      S.to = g.time + 0.5;
+    } else if (g.time > S.to) n.stuck = 0;
+    S.t = 0;
+    S.x = n.pos.x;
+    S.z = n.pos.z;
+  }
+  if (g.time < S.to) {
+    n.go(n.pos.x + (dz / d) * 3 * S.side - dx / d, n.pos.z - (dx / d) * 3 * S.side - dz / d, sp * 0.8, dt, 0.1);
+    return false;
+  }
+  const r = n.go(x, z, sp, dt, stop);
+  if (n.v > 1) {
     const l = g.W.near(n.pos.x + Math.sin(n.yaw) * 1.1, n.pos.z + Math.cos(n.yaw) * 1.1, 0.35, g.pol.tmp);
-    if (l.length) n.yaw += (((l[0].x - n.pos.x) * Math.cos(n.yaw) - (l[0].z - n.pos.z) * Math.sin(n.yaw) > 0 ? -1 : 1) * dt * 7);
+    if (l.length) n.yaw += ((l[0].x - n.pos.x) * Math.cos(n.yaw) - (l[0].z - n.pos.z) * Math.sin(n.yaw) > 0 ? -1 : 1) * dt * 7;
   }
   return r;
 }

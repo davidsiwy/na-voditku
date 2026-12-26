@@ -15,9 +15,10 @@ html.ceny #map,html.ceny #mon,html.ceny #why,html.ceny #mis,html.ceny #top,html.
 @keyframes kr0{to{opacity:0}}
 .port .krida{top:calc(196px + var(--sat))}
 .blesk{position:absolute;inset:0;z-index:20;background:#fff;animation:kr0 .8s .05s forwards}
-#ui .polaroid{position:absolute;left:50%;bottom:calc(14px + var(--sab));z-index:7;width:148px;margin-left:-74px;background:#fffaf0;padding:6px 6px 5px;box-shadow:0 6px 18px #0007;transform:rotate(-3deg);animation:up .5s var(--sp);transition:transform .5s,opacity .5s}
+#ui .polaroid{position:absolute;right:calc(16px + var(--sar,0px));top:calc(62px + var(--sat));z-index:7;width:138px;background:#fffaf0;padding:6px 6px 5px;box-shadow:0 6px 18px #0007;transform:rotate(-3deg);animation:up .5s var(--sp);transition:transform .5s,opacity .5s}
 .polaroid u{display:block;text-decoration:none;font-size:14px;font-weight:800;line-height:1;padding:2px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.polaroid i{display:block;height:84px;background:#444 center/cover}.polaroid b{display:block;font-size:17px;padding-top:6px;line-height:1}
-#ui .polaroid.pryc{transform:translateY(180px) rotate(9deg);opacity:0}
+#ui .polaroid.pryc{transform:translateX(200px) rotate(9deg);opacity:0}
+.port .polaroid{top:calc(200px + var(--sat))}
 .stz{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .stz button{background:#f3ecd9;padding:8px 8px 9px;text-align:left}.stz i{display:block;aspect-ratio:1.6;background:#555 center/cover}.stz b{display:block;font-size:14px;line-height:1.15;margin:7px 2px 6px;min-height:32px;font-weight:700}.stz u{display:inline-block;background:var(--g);color:#fff;text-decoration:none;padding:7px 14px 5px;font-size:15px}`;
 const panel = g => {

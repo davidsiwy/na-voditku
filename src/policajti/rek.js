@@ -73,8 +73,9 @@ export const roleRek = A => (n, dt, g, op) => {
     return;
   }
   // a sausage is a sausage
-  const f = g.foods.find(q => FOOD.includes(q.k) && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 7);
+  const f = g.foods.find(q => !q.no && FOOD.includes(q.k) && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 7);
   if (f) {
+    if (n.stuck > 3) f.no = 1; // it lies where he cannot get
     if (A.steer(g, n, f.pos.x, f.pos.z, SPEED, dt, 0.7)) {
       g.eatFood(f, n);
       n.x.zr = 2;
@@ -87,6 +88,7 @@ export const roleRek = A => (n, dt, g, op) => {
   // and something left on the grass is an important document, each one once
   const p = g.poops.find(q => !q.rek && hyp(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 4.5);
   if (p) {
+    if (n.stuck > 3) p.rek = 1;
     if (A.steer(g, n, p.pos.x, p.pos.z, SPEED, dt, 0.8)) {
       n.v = 0;
       n.x.zr = 1;
@@ -111,6 +113,7 @@ export const roleRek = A => (n, dt, g, op) => {
     n.end = 0;
     const [x, z] = e ? [e.pos.x, e.pos.z] : [c.x, c.z];
     if (e) n.tt = g.time - 0.3;
+    else if (n.stuck > 1) n.tt = c.t; // over a fence, the next crumb then
     A.steer(g, n, x, z, SPEED, dt, 0.5);
     if (n.v < SPEED * 0.8) n.v += (SPEED - n.v) * Math.min(1, dt * 4); // crumbs are close together, he must not brake at each
     return;
@@ -127,9 +130,9 @@ export const roleRek = A => (n, dt, g, op) => {
 export function towed(n, dt, g, op, A) {
   const r = op.on.includes('rek') && A.cop(g, 'rek');
   if (!r || r.x.off || r.down > 0) return void delete n.x.vl;
-  let dx = n.pos.x - r.pos.x,
-    dz = n.pos.z - r.pos.z;
-  const d = hyp(dx, dz) || 1;
+  const dx = n.pos.x - r.pos.x,
+    dz = n.pos.z - r.pos.z,
+    d = hyp(dx, dz) || 1;
   if (!n.x.vl) {
     if (d > 4.5) return;
     n.x.vl = 1;
@@ -142,6 +145,10 @@ export function towed(n, dt, g, op, A) {
     n.pos.x -= (dx / d) * k;
     n.pos.z -= (dz / d) * k;
     n.face(r.pos.x, r.pos.z, dt, 6);
+  }
+  if (d < 1.7) {
+    n.pos.x += (dx / d) * 3 * dt;
+    n.pos.z += (dz / d) * 3 * dt;
   }
   n.x.vl = pull && r.v > 2.5 ? 2 : 1;
   if (n.x.vl === 2) {

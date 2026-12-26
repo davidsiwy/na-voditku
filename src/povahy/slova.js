@@ -95,4 +95,6 @@ export const MOUDRA = [
   'Ticho je nejlevnější výčep.',
   'Strom stojí, a přece někam dorostl.',
 ];
+// the one word he has for everything, every time it means something else
+export const ZBLEBE = ['Žblebe.', 'Žblebe?', 'Žblebe!', 'Žblebe, žblebe.', 'Žblebe… žblebe.'];
 export const PANICEK = ['Hodnej pejsek. Štěká?', 'Můžu si ho pohladit?', 'A umí sednout?', 'Krásně se mu leskne srst.'];

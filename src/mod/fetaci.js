@@ -16,7 +16,7 @@ import { naCtyri } from '../fetaci/modely.js';
 import { hry, pujci, slouciPujcku } from '../fetaci/hrnce.js';
 
 const T_ = { jarmila, miluska, olga, zdena, vlasta, libuse };
-const MAM = TETY.filter(k => T_[k]); // aunts that are finished
+const MAM = ['jarmila', 'miluska', 'zdena']; // aunts they really carry; the others are built, not tuned yet
 const DOMA = { x: 110, z: 47 }; // their clearing by the shed
 const LES = 0.3; // W.litter above this is a wood, they never leave it
 const PAUZA = 240; // seconds between two visits
@@ -138,13 +138,13 @@ function ukaz(g, e, dt) {
     e.naf = e.naf > 0.02 ? damp(e.naf, 0, 5, dt) : 0;
     if (e.hb && e.hb.parent) T_.miluska.vidi(g, e, { ph: 0 }, dt);
     if (e.vsk) T_.miluska.kde(g, e);
-    if (e.a0 && !(pal(e).trip && pal(e).trip.id === 'zdena')) T_.zdena.zpet(g, e.team);
+    if (e.telo0 && !(pal(e).trip && pal(e).trip.id === 'zdena')) T_.zdena.zpet(g, e.team);
   }
   // the thing nobody tells him about
   if (e.vlM && !(tr && tr.id === 'vlasta')) e.x.zl === 5 ? T_.vlasta.vidi(g, e, { ph: 0 }) : T_.vlasta.uklid(e);
   const zl = e.x.zl && TETY[e.x.zl - 1];
   e.size = (e.x.sz || (zl === 'miluska' && !ho ? 82 : 100)) / 100;
-  if (ho) e.mugS = zl === 'miluska' ? 0.45 : 1;
+  if (ho) e.mugS = e.x.ve ? 1.7 : zl === 'miluska' ? 0.45 : 1;
   // a sandwich lies across the glass
   if (ho) {
     const c = e.x.ch;
@@ -597,7 +597,21 @@ export default {
     g.camera = dt => {
       const m = g.me,
         S = m && m.te && m.te.id === 'olga' && T_.olga.kamera(m, m.te);
-      if (!S) return camera.call(g, dt);
+      if (!S) {
+        // my friend hangs in the air above me: step back and look up to him
+        const p = m && !m.trip && m.team && pal(m),
+          h = p && p.trip && m.team.on ? Math.min(6, Math.max(0, p.air - 1)) : 0;
+        this.kam = damp(this.kam || 0, h, 2.5, dt);
+        if (this.kam < 0.03 || !m) return camera.call(g, dt);
+        const a0 = m.air,
+          z0 = g.cam.zoom;
+        m.air += this.kam * 0.5;
+        g.cam.zoom = (z0 || 1) * (1 + this.kam * 0.22);
+        camera.call(g, dt);
+        m.air = a0;
+        g.cam.zoom = z0;
+        return;
+      }
       const { x, y, z } = m.pos,
         air = m.air;
       m.pos.set(S.x, g.W.height(S.x, S.z), S.z);

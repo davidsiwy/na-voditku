@@ -5,7 +5,7 @@ import { toGeo, lin } from '../lp.js';
 import { ITEMS, item } from '../bits.js';
 import { fx, sample, every } from '../audio.js';
 import { zbl } from './zbl.js';
-import { SLOVA, DLOUHE, MOUDRA, PANICEK } from './slova.js';
+import { SLOVA, DLOUHE, MOUDRA, PANICEK, ZBLEBE } from './slova.js';
 import { NOCI, oknoMode, zlatoStep } from './okno.js';
 import { frogOn, croak } from './zviratka.js';
 
@@ -24,6 +24,8 @@ export const prom = e => Math.min(5, (e.drunk || 0) * 5);
 // 0 sober, 1 merry, 2 hiccups, 3 pinball, 4 burps, 5 enlightened
 export const stage = e => { const p = prom(e); return p < .3 ? 0 : p < 1.5 ? 1 : p < 2.5 ? 2 : p < 3.5 ? 3 : p < 4.6 ? 4 : 5; };
 
+// the meter of the police goes by halves, so that every number has its recording
+const vykon = p => `${String(Math.max(.5, Math.round(p * 2) / 2)).replace('.', ',')} promile. To už je výkon.`;
 const D = (a, b) => hyp(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const rot = (k, a) => a[(S[k] = ((S[k] ?? -1) + 1) % a.length)];
 // a joke once, the second time only a look
@@ -128,20 +130,18 @@ export function speak(g, e) {
 export function wise(g, e, m) {
   if (hyp(e.pos.x - g.cam.p.x, e.pos.z - g.cam.p.z) > 24) return;
   g.ui.bubble(e, m, {});
-  S.voice(m, { x: e.pos.x, z: e.pos.z, pitch: .9, rate: .9, force: 1 });
+  S.voice(e, m, { v: 'moudry', force: 1 });
 }
 export function say(g, e, w) {
-  const z = w.z || zbl(w.cz), sub = w.long ? rot('dl', DLOUHE) : w.cz.replace(/[.!]$/, '');
+  const z = w.long ? rot('zb', ZBLEBE) : w.z || zbl(w.cz), sub = w.long ? rot('dl', DLOUHE) : w.cz.replace(/[.!]$/, '');
   if (hyp(e.pos.x - g.cam.p.x, e.pos.z - g.cam.p.z) > 24) return;
-  g.ui.bubble(e, `${z} (${sub})`, {});
-  sample('haf', { x: e.pos.x, z: e.pos.z, rate: .6 + Math.random() * .1, vol: .5 });
-  S.voice(z, { x: e.pos.x, z: e.pos.z, pitch: .7, force: 1 });
+  g.ui.bubble(e, `${z} (${sub})`, { dur: S.voice(e, z, { force: 1, now: 1 }) });
 }
 export function use(g, e, w, n, mine) {
   if (!n) return;
   if (g.simHost()) w.host && w.host(g, e, n);
   w.all && w.all(g, e, n);
-  if (n.type === 'cop') return reply(g, n, prom(e) < .3 ? 'cop0' : 'cop1', prom(e) < .3 ? TXT.cop0 : [`${prom(e).toFixed(1).replace('.', ',')} promile. To už je výkon.`]);
+  if (n.type === 'cop') return reply(g, n, prom(e) < .3 ? 'cop0' : 'cop1', prom(e) < .3 ? TXT.cop0 : [vykon(prom(e))]);
   if (w.pivo) {
     if (stage(e) >= 3) return reply(g, n, 'dost', TXT.dost);
     if (g.time - (n.nalil ?? -999) < 90) return reply(g, n, 'dostal', TXT.dostal);
@@ -216,7 +216,9 @@ function hiccup(g, e, dt) {
   e.v += 4 * k;
   e.vy = Math.max(e.vy, 2.6 * Math.sqrt(k));
   fx('boing', { x: e.pos.x, z: e.pos.z, vol: .6 });
-  g.ui.bubble(e, k > 1 ? 'ŽBLIK!' : 'Žblik.', { q: 1 });
+  const z = k > 1 ? 'ŽBLIK!' : 'Žblik.';
+  g.ui.bubble(e, z, { q: 1 });
+  S.voice(e, z, { now: 1 });
   g.shake(.12 * k, e);
   g.emit('skyt', { e, k });
 }

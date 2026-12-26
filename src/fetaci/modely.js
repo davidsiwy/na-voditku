@@ -62,23 +62,23 @@ export function naDve(def) {
 }
 // puts a different model on a player's body, the old one waits
 export function vymen(g, e, dela) {
-  if (e.a0) return;
+  if (e.telo0) return;
   const n = dela(e.def);
-  e.a0 = e.a;
+  e.telo0 = e.a;
   n.pos.copy(e.pos);
   n.yaw = n.lastYaw = e.yaw;
-  n.beer = e.a0.beer;
-  n.onStep = e.a0.onStep;
-  e.a0.mesh.visible = false;
-  e.a0.mesh.removeFromParent();
+  n.beer = e.telo0.beer;
+  n.onStep = e.telo0.onStep;
+  e.telo0.mesh.visible = false;
+  e.telo0.mesh.removeFromParent();
   g.scene.add(n.mesh);
   e.a = n;
 }
 export function vrat(g, e) {
-  if (!e.a0) return;
+  if (!e.telo0) return;
   const s = e.a;
-  e.a = e.a0;
-  e.a0 = null;
+  e.a = e.telo0;
+  e.telo0 = null;
   e.a.pos.copy(e.pos);
   e.a.mesh.visible = true;
   g.scene.add(e.a.mesh);

@@ -3,7 +3,8 @@ import * as T from 'three';
 import { V3, clamp, damp, dampA, wrap } from './actors.js';
 import { toGeo, lin, mulc } from './lp.js';
 import { flatMat } from './gfx.js';
-import { fx, sample, every, say } from './audio.js';
+import { fx, sample, every } from './audio.js';
+import { speak } from './hlasy/hlas.js';
 import { LEASHES } from './leash.js';
 const hyp = Math.hypot,
   pick = a => a[Math.floor(Math.random() * a.length)],
@@ -216,7 +217,13 @@ export const coop = {
     const d = t.dog;
     this.setLeash(t, false);
     t.fl = this.time;
-    if (d.ctl === 'net') this.send({ k: 'ev', t: 'hod', dir, p: k });
+    if (d.ctl === 'net') {
+      this.send({ k: 'ev', t: 'hod', dir, p: k });
+      // he flies on my screen at once, his phone hears of it a moment later
+      const S = 8 + k * 15;
+      d.net = { x: d.pos.x, z: d.pos.z, yaw: dir, v: 0, vx: Math.sin(dir) * S, vz: Math.cos(dir) * S, air: Math.max(d.air, 0.8), vy: 4.5 + k * 6.8, thr: 2, t: 0 };
+      d.predT = this.time + 0.7;
+    }
     else this.thrown(d, dir, k);
     this.pop(k > 0.85 ? 'LETÍ, LETÍ PES!' : 'HOD PSEM!', t.owner.a.headTop(V3()), '#ffd23e');
     fx('start', { x: d.pos.x, z: d.pos.z });
@@ -236,7 +243,7 @@ export const coop = {
     e.pant = 0;
     if (e.a.human) {
       this.ui.bubble(e, 'ÁÁÁÁÁÁÁ!', { q: 1 });
-      say('Áááááááá!', { pitch: 1.5, rate: 0.8, x: e.pos.x, z: e.pos.z, force: 1 });
+      speak(e, 'Áááááááá!', { force: 1 });
     } else this.barkAt(e);
     for (const n of this.npcs)
       if (n.a && !n.quad && e.dist(n) < 22 && every('letí', 3)) {

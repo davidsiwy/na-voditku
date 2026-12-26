@@ -1,7 +1,8 @@
 // Quest interface: level ring, cards, phone messages, talking to people, the diary.
 import { STORY, SIDE, BIZ, ACH, RANK, CH, LOCK, xpFor, lvlOf } from './story.js';
 import { FINDS, RAR, GOAL } from './data.js';
-import { fx, say } from './audio.js';
+import { fx } from './audio.js';
+import { speak, speaking, hush } from './hlasy/hlas.js';
 import { V3 } from './actors.js';
 import { TERR } from './coop.js';
 import { NEWS } from './news.js';
@@ -121,7 +122,7 @@ export const uiq = {
       this.dlgEnd(b ? +b.dataset.y : -1);
     });
     fx('klik');
-    say(s.say, { pitch: n.def.sex === 'f' ? 1.35 : 0.8, force: 1 });
+    speak(n, s.say, { force: 1, now: 1 });
   },
   dlgTick(dt, g) {
     const d = this.dl_,
@@ -132,7 +133,7 @@ export const uiq = {
       if (k !== d.i) {
         d.i = k;
         d.p.textContent = l.slice(0, k);
-        if ((k & 3) === 0) fx('hlas', { p: d.n.def.sex === 'f' ? 1.7 : 0.9, vol: 0.18 });
+        if ((k & 3) === 0 && !speaking(d.n)) fx('hlas', { p: d.n.def.sex === 'f' ? 1.7 : 0.9, vol: 0.18 });
       }
       if (d.n.a) {
         d.n.a.face.talk = 0.3;
@@ -152,6 +153,7 @@ export const uiq = {
     }
     if (y < 0) return;
     this.dl_ = null;
+    hush();
     this.close();
     if (y) {
       g.accept(d.s);

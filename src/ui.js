@@ -3,7 +3,7 @@ import * as T from 'three';
 import { OWNERS, DOGMEN, REALDOGS } from './roster.js';
 import { LEASHES } from './leash.js';
 import { FINDS, FOOD, UPS, GUNS, LEAGUE, GOAL, RAR, MISS } from './data.js';
-import { fx, setSound, audio, say } from './audio.js';
+import { fx, setSound, audio } from './audio.js';
 import { findMesh } from './finds.js';
 import { ITEMS, item } from './bits.js';
 import { gunGeo } from './play.js';
@@ -11,6 +11,7 @@ import { COUNTER } from './munice/data.js';
 import { flatMat, TIMES, Q } from './gfx.js';
 import { uiq, kgs } from './uiq.js';
 import { partyUi } from './party.js';
+import { session } from './save.js';
 import { BIZ, UPLOCK } from './story.js';
 const $ = (h, p) => {
     const t = document.createElement('template');
@@ -637,7 +638,7 @@ export class UI {
       this.labs.splice(this.labs.indexOf(l), 1);
     }
     const el = $(`<div class="bub${o.q ? ' q' : ''}"><span>${esc(t)}</span></div>`, this.lab);
-    this.labs.push({ el, e, b: 1, t: o.q ? 0.9 : 1.5 + t.length * 0.055, pri: o.force, w: el.offsetWidth, h: el.offsetHeight });
+    this.labs.push({ el, e, b: 1, t: o.q ? 0.9 : Math.max(1.5 + t.length * 0.055, (o.dur || 0) + 0.4), pri: o.force, w: el.offsetWidth, h: el.offsetHeight });
   }
   pop(t, p, c = '#fff') {
     const ps = this.labs.filter(l => !l.b);
@@ -991,7 +992,7 @@ export class UI {
   swapP() {
     const g = this.game;
     if (!g || g.paused || g.duel || g.tug) return;
-    if ((g.net && g.team0.mate) || (g.net && g.info.mate)) {
+    if (g.net && g.mateUp()) {
       g.send({ k: 'ev', t: 'swap' });
       this.toast('Ptám se partnera na výměnu');
       return;
@@ -1069,7 +1070,12 @@ export class UI {
         g.place(g.team0);
         g.snap = 1;
       }
-      if (a === 'quit') location.href = location.pathname;
+      if (a === 'quit') {
+        g.net && g.leave();
+        g.flush();
+        session.set('navoditkuG', null);
+        setTimeout(() => (location.href = location.pathname), 250);
+      }
       if (a === 'oo' || a === 'od') {
         const t = g.team0,
           k = a === 'oo' ? 'ol' : 'dl';
@@ -1084,11 +1090,6 @@ export class UI {
     };
   }
   party(g) {
-    const n = g.net.peers.size;
-    if (this.pcn !== n) {
-      this.pcn = n;
-      this.toast(n ? `V parku je vás ${n + 1}` : 'Čekáš na partu');
-    }
     this.lobDraw && this.lobDraw();
   }
   // ---------- map ----------
@@ -1343,7 +1344,7 @@ export class UI {
       kc = v => v.toLocaleString('cs-CZ') + ' Kč';
     if (o.room) s.w = ['any', 'owner', 'dog'].includes(s.w) ? s.w : 'any';
     const m = (this.mn = $(
-      `<div id=menu><button id=snd>🔊</button><div id=logo><span>NA</span> <span>VODÍTKU</span><small>${o.room ? 'Parta ' + esc(o.room) + (o.saved !== null ? ', uloženo ' + kc(o.saved) : '') : 'Parukářka, Žižkov. Jeden drží, druhej táhne.'}</small></div><input id=nm maxlength=14 placeholder="Přezdívka" value="${esc(s.n)}" autocomplete=off><div id=pick class=pt><div class=row><div class=ch data-w=o></div><div class=ch data-w=d></div></div><div class=seg>${(o.room
+      `<div id=menu><button id=snd>🔊</button><div id=logo><span>NA</span> <span>VODÍTKU</span><small>${o.room ? 'Parta ' + esc(o.room) + (o.saved !== null ? ', uloženo ' + kc(o.saved) : '') : 'Parukářka, Žižkov. Jeden drží, druhej táhne.'}</small>${o.room ? '<small id=who></small>' : ''}</div><input id=nm maxlength=14 placeholder="Přezdívka" value="${esc(s.n)}" autocomplete=off><div id=pick class=pt><div class=row><div class=ch data-w=o></div><div class=ch data-w=d></div></div><div class=seg>${(o.room
         ? [
             ['any', 'VOLNÝ MÍSTO', 'půlka dvojice kámoše'],
             ['owner', 'PÁNÍČEK', 'vlastní dvojice'],
