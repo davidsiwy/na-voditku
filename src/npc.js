@@ -304,7 +304,14 @@ export class Npc {
     if (this.rag) return; // flying, see telo
     this.down = Math.max(0, this.down - dt);
     this.fat = Math.max(0, this.fat - dt * 0.018);
-    if (this.ov && this.ov(this, dt, g)) {
+    let ov = false;
+    try {
+      ov = this.ov && this.ov(this, dt, g);
+    } catch (e) {
+      if (!this.ovE) console.error('ov ' + this.type, e); // one broken head must not stop the park
+      this.ovE = 1;
+    }
+    if (ov) {
       // a module moves this one right now
       this.pos.y = g.W.height(this.pos.x, this.pos.z);
       return;

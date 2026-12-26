@@ -82,10 +82,11 @@ export function core(g) {
         c = d < 3 ? cone * 2.2 : cone; // somebody at arm's length is never missed by angle
       if (w > c) return;
       let s = 0.6 * (1 - w / c) + 0.4 * (1 - d / range);
-      if (n.type === 'potvora') s += 0.4;
+      if (n.type === 'havet') s += n.mrt ? -9 : 0.9;
+      else if (n.type === 'potvora') s += 0.4;
       else if (n.team) s -= n === e.team?.dog ? 0.7 : 0.12; // your own dog only when nobody else is there
       else if (n.type === 'vendor' || n.type === 'sit') s -= 0.25;
-      if (n.down > 0 && n.type !== 'potvora') s -= 0.3;
+      if (n.down > 0 && n.type !== 'potvora' && n.type !== 'havet') s -= 0.3;
       if (n.x.zlodej || (g.duel && g.duel.n === n)) s += 0.25;
       if (n === Z.hold && g.time < Z.holdT) s += 0.35; // the target is held for a moment, it must not jump around
       if (s > bs && clear(e.pos.x, e.pos.z, n.pos.x, n.pos.z)) {

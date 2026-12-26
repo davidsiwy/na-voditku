@@ -142,7 +142,7 @@ const HOST = {
       if (o.type === 'boss' && S.t > 1.1) {
         // the alphas do not put up with it and send him back
         const e = g.ents.filter(legs).sort((a, b) => dist(a, o) - dist(b, o))[0];
-        o.say(T.drncani.boss, { force: 1 });
+        o.say?.(T.drncani.boss, { force: 1 });
         return shoot(n, Math.atan2(e.pos.x - o.pos.x, e.pos.z - o.pos.z), Math.min(24, dist(e, o)), Math.min(0.8, S.r + 0.1), o);
       }
       if (!S.said && S.r > 0.3) {
@@ -266,7 +266,7 @@ const HOST = {
         o.a.play('wave', { dur: 1.4 });
         if (!P.hi || P.t - P.hi > 9) {
           P.hi = P.t;
-          o.say(T.pan, { force: 1 });
+          o.say?.(T.pan, { force: 1 });
         }
         if (P.shop && P.t > 40 && o.type === 'walker' && !o.x.kal && !o.x.kalh) return sold(g, n, o);
       }
@@ -308,11 +308,11 @@ const HOST = {
       if (v.type === 'bookie') {
         P.w = Math.random() < 0.6 ? P.w * 2 : Math.ceil(P.w / 2);
         P.bet = 1;
-        v.say(T.sazka, { force: 1 });
+        v.say?.(T.sazka, { force: 1 });
       } else {
         if (P.w >= 30) P.w -= 30;
         P.shop = 1;
-        v.say(T.stanek, { force: 1 });
+        v.say?.(T.stanek, { force: 1 });
         if (v.a) v.a.play('wave', { dur: 1.2 });
       }
       if (P.shop && P.bet) P.goal = { pos: n.home };
@@ -362,7 +362,7 @@ function trousers(g, n, o) {
   n.pos.z += Math.cos(o.yaw + 2) * 1.1;
   if (!o.team) {
     o.x.kal = v;
-    setTimeout(() => o.a && o.say(T.bez, { force: 1 }), 1500);
+    setTimeout(() => o.a && o.say?.(T.bez, { force: 1 }), 1500);
   }
   set(n, 'oblika');
   tell(g, 'pryc', { h: key(o), v, x: o.pos.x, z: o.pos.z });
@@ -381,7 +381,7 @@ function returned(g, own, w) {
   const o = find(g, own);
   if (o && !o.team) {
     delete o.x.kal;
-    if (o.a) o.say(T.dik, { force: 1 });
+    if (o.a) o.say?.(T.dik, { force: 1 });
   }
   tell(g, 'zpet', { h: own, w });
 }
@@ -392,7 +392,7 @@ const CMD = {
     const has = n.x.h && find(g, n.x.h),
       volley = S.m === 'tlama' && has !== e;
     if (!['noha', 'tlama', 'ruka', 'omr', 'klid', 'start', 'honi'].includes(S.m)) return;
-    if (has && !has.team && every('mopsD' + has.i, 300)) has.say(T.dik, { force: 1 });
+    if (has && !has.team && every('mopsD' + has.i, 300)) has.say?.(T.dik, { force: 1 });
     if (has) S.cool[key(has)] = S.time + 4;
     S.cool[key(e)] = S.time + 4;
     n.pos.x = e.pos.x + Math.sin(o.d) * 0.5;
@@ -403,7 +403,7 @@ const CMD = {
   },
   vem(g, n, e) {
     if (e.kind === 'dog' ? !['noha', 'omr', 'klid', 'ruka'].includes(S.m) : !['omr', 'klid'].includes(S.m)) return;
-    if (S.who && S.who.team === undefined && every('mopsD' + S.who.i, 300)) S.who.say(T.dik, { force: 1 });
+    if (S.who && S.who.team === undefined && every('mopsD' + S.who.i, 300)) S.who.say?.(T.dik, { force: 1 });
     set(n, e.kind === 'dog' ? 'tlama' : 'ruka', { who: e });
   },
   hod(g, n, e, o) {
@@ -909,7 +909,7 @@ export default {
               q.yaw = Math.atan2(q.pos.x - e.pos.x, q.pos.z - e.pos.z);
               if (!q.pardon && every('mopsPar', 45)) {
                 q.pardon = 1;
-                q.say(T.pardon, { force: 1 });
+                q.say?.(T.pardon, { force: 1 });
               }
             }
   },
@@ -952,7 +952,7 @@ export default {
         delete n.x.pen;
         delete n.x.maj;
         n.x.kal = 2;
-        setTimeout(() => n.a && n.say(T.novy, { force: 1 }), 1400);
+        setTimeout(() => n.a && n.say?.(T.novy, { force: 1 }), 1400);
         returned(g, own, w);
       }
     },

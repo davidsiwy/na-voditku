@@ -613,6 +613,7 @@ export class UI {
     this.hj.style.borderColor = Math.min(p, 1 - p) < 0.2 ? '#7fe06b' : '#ffb01f';
   }
   mission(t, p, s) {
+    t = ''; // no more orders on the screen: the game is about what bursts out of the ground
     const m = this.el.mis;
     clearTimeout(this.miT);
     this.miT = setTimeout(() => m.classList.add('gone'), 7000);
@@ -1261,7 +1262,7 @@ export class UI {
   wayMark(g) {
     // icon with metres, slides along the edge when the place is out of view
     const e = this.el.wp,
-      w = !g.paused && g.way && g.way(),
+      w = null, // no arrows with metres
       me = g.me;
     const d = w ? Math.hypot(w.x - me.pos.x, w.z - me.pos.z) : 0;
     if (!w || d < 8 || this.tg || this.pn) {

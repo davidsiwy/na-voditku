@@ -383,7 +383,7 @@ export const play = {
     if (e.a.act) return;
     e.a.play('drink', { from: 1.2, dur: 3.4 });
     t.beer = Math.max(0, t.beer - 0.12);
-    e.drunk = Math.min(1, e.drunk + 0.06);
+    e.drunk = Math.min(1, e.drunk + 0.1);
     [0, 0.35, 0.7].forEach(d => setTimeout(() => sample('lok', { vol: 0.5, x: e.pos.x, z: e.pos.z }), 700 + d * 1000));
     if (Math.random() < 0.45)
       setTimeout(() => {
@@ -909,6 +909,7 @@ export const play = {
       if (id === 'pivo') {
         t.beer = 1;
         sample('nalit', { vol: 0.6 });
+        this.emit('panak', { t }); // down it goes, right at the counter
         this.prog(t, 'beer');
       } else if (id === 'kafe') {
         o.drunk = d.drunk = 0;
@@ -939,7 +940,7 @@ export const play = {
       const u = UPS.find(q => q.id === id),
         n = t.ups[id] || 0;
       const ul = [1, 6, 12][n] || 1;
-      if (this.lvl < ul) return this.ui.toast('Až od levelu ' + ul);
+      
       if (n >= u.p.length || !pay(u.p[n])) return;
       t.ups[id] = n + 1;
       fx('bod');

@@ -905,7 +905,7 @@ export class Game {
   }
   // ---------- needs, drink, trips ----------
   needs(e, dt) {
-    e.drunk = Math.max(0, e.drunk - dt * 0.0065);
+    e.drunk = Math.max(0, e.drunk - dt * 0.0035);
     if (e.kind === 'dog') {
       e.pee = Math.min(1, e.pee + dt * 0.01);
       e.poo = Math.min(1, e.poo + dt * 0.004);
@@ -1063,7 +1063,7 @@ export class Game {
         }
       } else if (!(this.duel && this.duel.n === n)) this.npcNet(n, dt);
       const vis = d < (n.a ? 88 : 80);
-      if (vis && !n.a && every('mk', 0.05)) n.make();
+      if (vis && !n.a && (n.type === 'havet' || every('mk', 0.05))) n.make();
       else if (!vis && n.a) n.kill();
       if (n.a) {
         const beh = (n.pos.x - c.x) * Math.sin(this.cam.yaw) + (n.pos.z - c.z) * Math.cos(this.cam.yaw) < -4;

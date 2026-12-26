@@ -19,8 +19,8 @@ import { hry, pujci, slouciPujcku } from '../fetaci/hrnce.js';
 const T_ = { jarmila, miluska, olga, zdena, vlasta, libuse };
 const MAM = ['jarmila', 'libuse', 'miluska', 'zdena']; // aunts they really carry; the others are built, not tuned yet
 const DOMA = { x: 110, z: 47 }; // their clearing by the shed
-const LES = 0.3; // W.litter above this is a wood, they never leave it
-const PAUZA = 240; // seconds between two visits
+const LES = 0.14; // W.litter above this is a wood, they never leave it
+const PAUZA = 95; // seconds between two visits
 const ZLOZVYK = 180; // a habit stays for three minutes
 const komu = (g, o) => {
   const t = g.teams.find(q => q.id === o.tm);
@@ -212,7 +212,7 @@ const P = { st: 'doma', t: 0, kdy: -140, e: null, hafy: 0 };
 const dva = g => {
   const N = P.n;
   if (N && N[0] && N[0].g === g && g.npcs.includes(N[0])) return N;
-  P.kdy = g.time - PAUZA + 150; // peace at the start
+  P.kdy = g.time - PAUZA + 45; // peace at the start
   P.st = 'doma';
   P.e = null;
   return (P.n = g.npcs.filter(n => n.type === 'fet'));
@@ -227,6 +227,24 @@ const doOchozu = g => {
   P.kdy = g.time;
   stav('odchod');
 };
+// their camp moves with the players: any wood or bushes, never the same place
+function prestehuj(g, a, b) {
+  const e = g.ents[Math.floor(Math.random() * g.ents.length)];
+  for (let i = 0; i < 14; i++) {
+    const w = Math.random() * 6.28,
+      r = 30 + Math.random() * 28,
+      x = e.pos.x + Math.sin(w) * r,
+      z = e.pos.z + Math.cos(w) * r;
+    if (g.W.dist(x, z) < 2 || g.W.litter(x, z) < LES + 0.1 || g.W.near(x, z, 1.2, []).length) continue;
+    DOMA.x = x;
+    DOMA.z = z;
+    [a, b].forEach((n, k) => {
+      n.pos.set(x + k * 1.4, g.W.height(x, z), z - k * 0.8);
+      n.a && n.a.pos.copy(n.pos);
+    });
+    return;
+  }
+}
 function parta(g, dt) {
   const [a, b] = dva(g);
   if (!a || !b) return;
@@ -241,8 +259,9 @@ function parta(g, dt) {
     const uz = g.ents.find(e => dst(e, a) < 9 && muze(g, e) && vLese(g, e.pos.x, e.pos.z));
     if (uz) return zacni(g, uz, a, 1);
     // once in a long while they come to see you, but only among trees
-    if (near < 45) return;
-    const e = g.ents.find(q => q.ctl !== 'bot' && muze(g, q) && !pal(q).trip && g.W.litter(q.pos.x, q.pos.z) > 0.36);
+    if (near > 45 && every('fetdom', 25)) prestehuj(g, a, b);
+    if (near < 14) return;
+    const e = g.ents.find(q => q.ctl !== 'bot' && muze(g, q) && !pal(q).trip && g.W.litter(q.pos.x, q.pos.z) > LES);
     if (!e || !(g.bother?.('fet', 60) ?? true)) return;
     let s = null;
     for (let i = 0; i < 5 && !s; i++) {

@@ -51,10 +51,12 @@ export const uiq = {
     this.cq.push({ i, t, s, d: 3.4, ...o });
   },
   phone(s) {
+    if (s) return; // no orders by phone
     this.card('📱', s.w, s.say, { d: 8, ph: 1, id: s.id });
   },
   // ---------- big announcements wait until nothing else is in the way ----------
   levelUp(l, un) {
+    if (l) return; // no levels
     this.bq = this.bq.filter(b => b.k !== 'l');
     this.bq.push({ k: 'l', d: 3.6, h: `<small>LEVEL</small><b>${l}</b><em>${esc(rank(l))}</em>${un.length ? `<p>${un.map(u => `<span>🔓 ${esc(u)}</span>`).join('')}</p>` : ''}` });
   },

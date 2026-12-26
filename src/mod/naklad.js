@@ -147,6 +147,7 @@ const M = {
     a.commit();
   },
   hud(g, n) {
+    return; // the debt is gone
     const m = g.ui.el && g.ui.el.mon;
     if (!m) return;
     let q = m.querySelector('i');
@@ -155,7 +156,7 @@ const M = {
       q.style.cssText = 'display:block;font-style:normal;font-size:.62em;font-weight:700;opacity:.72;margin-top:2px;white-space:nowrap';
       m.appendChild(q);
     }
-    q.textContent = n > 0 ? `dluh ${cz(n)}` : 'bez dluhu';
+    q.remove(); // no debt any more, money is money
   },
   // ---------- prices ----------
   val(x) {
@@ -186,6 +187,7 @@ const M = {
   },
   debt(g) {
     const d = g.md('naklad');
+    if (d) return 0; // there is no debt, he found it silly (26 Dec)
     return Math.max(0, GOAL + total(d.owe) - Math.min(PART, total(d.pay)) - Math.min(3, (g.team0.tags || []).length) * PART);
   },
   // how much of Milan's quarter is paid, 0..1. The chair at Šéf's table hangs by it
@@ -342,7 +344,7 @@ const M = {
     const v = M.val(o),
       d = g.md('naklad'),
       left = Math.min(v, Math.max(0, PART - total(d.pay))), // what still goes off the debt, the rest is money
-      cash = Math.round((left * CASH + v - left) / 5) * 5,
+      cash = Math.round(v / 5) * 5,
       kg = o.kg + o.guests.length * 70;
     const pay = M.paid(g, v),
       w = (d.w ||= {});

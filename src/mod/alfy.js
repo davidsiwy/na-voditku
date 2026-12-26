@@ -55,7 +55,7 @@ export const api = {
     const t = g.team0;
     g.emit('alfa', { id });
     t.tags = [...new Set([...(t.tags || []), id])];
-    if (!g.debt) g.earn(t, 500, 'Vyrovnáno'); // with the story: one part of the debt less
+    g.earn(t, 2500, 'Výhra');
     g.save();
     g.sendTeam(t);
   },

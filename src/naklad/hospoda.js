@@ -134,6 +134,7 @@ export class Pub {
   }
   // k 0..1 how far the sponge got
   draw(n, k = 0) {
+    this.hist.length = 0;
     const x = this.cv.getContext('2d'),
       w = 512,
       h = 288;
@@ -144,7 +145,8 @@ export class Pub {
     x.strokeStyle = '#fff';
     x.textAlign = 'center';
     x.font = '800 44px Hra, sans-serif';
-    x.fillText(n > 0 ? 'NA DLUH' : 'ČISTEJ STŮL', w / 2, 54);
+    x.fillText('VÝKUP', w / 2, 54);
+    n = this.g.md('naklad').kg || 0;
     x.lineWidth = 4;
     x.beginPath();
     x.moveTo(120, 68);
@@ -155,7 +157,7 @@ export class Pub {
       x.translate(w / 2, 172);
       x.rotate(-0.02);
       x.font = '900 118px Hra, sans-serif';
-      x.fillText(cz(n), 0, 34);
+      x.fillText(cz(n) + ' kg', 0, 34);
       x.restore();
     }
     // what stood there before, crossed out
@@ -431,7 +433,7 @@ export class Pub {
       if (J.m.mine) g.earn(g.team0, J.m.cash, o.D.n);
     }
     if (at(2.9)) {
-      this.rub = { t: 0, to: g.debt() };
+      this.draw(0);
       const n = g.npcs.find(q => q.type === 'milan');
       }
     if (at(1.5)) {

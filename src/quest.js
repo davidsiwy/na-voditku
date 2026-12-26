@@ -180,7 +180,7 @@ export const quest = {
     return deviceId();
   },
   get lvl() {
-    return lvlOf(this.team0?.xp || 0);
+    return 99; // nothing is locked behind levels
   },
   sumOf(k) {
     return sum(this.team0.q.c[k]);
@@ -351,7 +351,7 @@ export const quest = {
       let s = 0;
       for (let l = q.lv + 1; l <= lv; l++) s += 80 * l;
       q.lv = lv;
-      this.earn(t, s, 'Level ' + lv);
+
     }
     if (this.mSeen !== undefined && this.mSeen !== t.m && this.mTeam === t.q) {
       const o = STORY[this.mSeen];
@@ -804,7 +804,7 @@ export const quest = {
   },
   // ---------- levels and shops ----------
   lock(k, id) {
-    const l = k === 'up' ? 1 : LOCK[id] || 1;
+    const l = 1;
     return this.lvl >= l ? 0 : l;
   },
   unlocks(l) {
@@ -828,7 +828,7 @@ export const quest = {
     return r;
   },
   challenge(n) {
-    const l = ALFALV[n.b.id] || 1;
+    const l = 1;
     if (this.lvl < l) {
       n.say([`Vrať se, až budeš level ${l}.`, 'Napřed ti musej narůst zuby.'], { force: 1 });
       this.ui.toast(`${n.b.name} bere jen level ${l} a víc`);

@@ -2,10 +2,13 @@
 // A module: export default { id, order, init(g), step(g, dt), host(g, dt), act(g, e), bot(g, e, dt), msg: { name(g, o, who, peer) }, on: { event(o, g) }, sync(g, send), merge(mine, theirs), islands: ['park'] }
 import { every } from './audio.js';
 import { Npc } from './npc.js';
+// switched off after the creator played it (26 Dec): cleaners and cops were not fun
+const OFF = ['uklid', 'policajti'];
 const found = import.meta.glob('./mod/*.js', { eager: true });
 export const MODS = Object.values(found)
   .map(m => m.default)
   .filter(Boolean)
+  .filter(m => !OFF.includes(m.id))
   .sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
 const byId = Object.fromEntries(MODS.map(m => [m.id, m]));
 // shared progress of a party: numbers keep the higher value, flags stay on, lists join

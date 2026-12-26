@@ -454,7 +454,7 @@ export default {
     bufet.step(g, dt);
   },
   act(g, e) {
-    if (V.dev && !kde(g, e) && e.dist(V.vuz) < 3.4) return { i: '🛎️', n: 'NASTOUPIT', pri: 6, f: () => jed(g, 1) };
+    if (V.dev && !kde(g, e) && e.dist(V.vuz) < 3.4) return { i: '🛎️', n: 'NASTOUPIT', pri: 6, f: () => (g.hony && !g.md('hony').zub ? V.sof?.say?.(['Vista je pro kance zavřená. Pro lidi, co ho maj, otevřená.'], { force: 1 }) || g.ui.toast('Jen s Bohoušovým zubem') : jed(g, 1)) };
     if (!V.w || !vHale(g, e)) return null;
     return bufet.act(g, e);
   },
